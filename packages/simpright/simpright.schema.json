@@ -18,11 +18,12 @@
     },
     "project": {
       "type": "object",
+      "description": "What the project is written in and where its rules are.",
       "required": ["language", "runner", "conventions"],
       "additionalProperties": false,
       "properties": {
-        "language": { "type": "string", "enum": ["typescript", "javascript"] },
-        "runner": { "type": "string", "enum": ["playwright"] },
+        "language": { "type": "string", "enum": ["typescript", "javascript"], "description": "The language of the tests and the framework's code." },
+        "runner": { "type": "string", "enum": ["playwright"], "description": "The test runner." },
         "conventions": {
           "type": "array",
           "description": "Files with the prose conventions, the project's own and the framework's; agents read them before writing code.",
@@ -33,18 +34,19 @@
     },
     "paths": {
       "type": "object",
+      "description": "Where the project's files are, relative to the repository root. simpright init moves only the folders outside the core: the scenarios, the bugs, the contracts, the user stories, the analyses and the wiki.",
       "required": ["scenarios", "scenarioSchema", "tests"],
       "additionalProperties": false,
       "properties": {
         "scenarios": { "$ref": "#/definitions/path", "description": "Scenario folder: <layer>/<area>/<name>.yml." },
-        "scenarioSchema": { "$ref": "#/definitions/path" },
+        "scenarioSchema": { "$ref": "#/definitions/path", "description": "The scenario files' JSON schema, in node_modules: @simpright/scenarios ships it." },
         "bugs": { "$ref": "#/definitions/path", "description": "Bug folder: one <ID>.yml per bug in the app under test; a scenario with a knownIssue names its bug." },
-        "bugSchema": { "$ref": "#/definitions/path" },
+        "bugSchema": { "$ref": "#/definitions/path", "description": "The bug files' JSON schema, in node_modules: @simpright/scenarios ships it." },
         "contracts": { "$ref": "#/definitions/path", "description": "API contracts, one markdown file per area." },
         "contractFormat": { "$ref": "#/definitions/path", "description": "The contract format specification the contract writer follows." },
         "tests": { "$ref": "#/definitions/path", "description": "Spec folder: <layer>/<area>/<name>.spec.ts." },
-        "apiTests": { "$ref": "#/definitions/path" },
-        "uiTests": { "$ref": "#/definitions/path" },
+        "apiTests": { "$ref": "#/definitions/path", "description": "The API layer's spec folder (the Playwright project api)." },
+        "uiTests": { "$ref": "#/definitions/path", "description": "The UI layer's spec folder (the Playwright project ui)." },
         "pages": { "$ref": "#/definitions/path", "description": "Page objects, with components/ and dialogs/ inside." },
         "flows": { "$ref": "#/definitions/path", "description": "Multi-page user journeys." },
         "userStories": { "$ref": "#/definitions/path", "description": "User stories, bug reports and acceptance criteria: input for the requirements analyst and the UI scenario writer." },
@@ -61,10 +63,10 @@
       "required": ["typecheck", "validateScenarios", "runSpec", "runScenario"],
       "additionalProperties": false,
       "properties": {
-        "typecheck": { "type": "string", "minLength": 1 },
-        "validateScenarios": { "type": "string", "minLength": 1 },
-        "runSpec": { "type": "string", "pattern": "\\{spec\\}" },
-        "runScenario": { "type": "string", "pattern": "\\{id\\}" },
+        "typecheck": { "type": "string", "minLength": 1, "description": "Type-checks the project; the generated verify job and the agents run it." },
+        "validateScenarios": { "type": "string", "minLength": 1, "description": "Runs the scenario validator; the generated verify job and the agents run it." },
+        "runSpec": { "type": "string", "pattern": "\\{spec\\}", "description": "Runs one spec file ({spec})." },
+        "runScenario": { "type": "string", "pattern": "\\{id\\}", "description": "Runs the test of one scenario, by its ID ({id})." },
         "ciRunInfo": {
           "type": "string",
           "pattern": "\\{run\\}",
@@ -117,8 +119,8 @@
             "required": ["prefix", "digits"],
             "additionalProperties": false,
             "properties": {
-              "prefix": { "$ref": "#/definitions/code" },
-              "digits": { "type": "integer", "minimum": 2, "maximum": 6 }
+              "prefix": { "$ref": "#/definitions/code", "description": "The ID prefix, in capitals (API, UI, BUG)." },
+              "digits": { "type": "integer", "minimum": 2, "maximum": 6, "description": "How many digits an ID's number has: 4 for API-0001." }
             }
           }
         },
@@ -134,8 +136,8 @@
           "required": ["prefix", "digits"],
           "additionalProperties": false,
           "properties": {
-            "prefix": { "$ref": "#/definitions/code" },
-            "digits": { "type": "integer", "minimum": 2, "maximum": 6 }
+            "prefix": { "$ref": "#/definitions/code", "description": "The ID prefix, in capitals (API, UI, BUG)." },
+            "digits": { "type": "integer", "minimum": 2, "maximum": 6, "description": "How many digits an ID's number has: 4 for API-0001." }
           }
         },
         "fileNames": {
@@ -170,11 +172,11 @@
               "required": ["client", "service", "dto", "fixtures", "spec"],
               "additionalProperties": false,
               "properties": {
-                "client": { "$ref": "#/definitions/path" },
-                "service": { "$ref": "#/definitions/path" },
-                "dto": { "$ref": "#/definitions/path" },
-                "fixtures": { "$ref": "#/definitions/path" },
-                "spec": { "$ref": "#/definitions/path" },
+                "client": { "$ref": "#/definitions/path", "description": "A client the agents copy: one public method per endpoint." },
+                "service": { "$ref": "#/definitions/path", "description": "A service the agents copy: happy paths that return parsed results." },
+                "dto": { "$ref": "#/definitions/path", "description": "A DTO module the agents copy: an area's request and response types." },
+                "fixtures": { "$ref": "#/definitions/path", "description": "Where clients and services are registered as fixtures." },
+                "spec": { "$ref": "#/definitions/path", "description": "The spec whose style the agents copy." },
                 "helpers": { "$ref": "#/definitions/path", "description": "Assertion and attachment helpers." },
                 "checks": { "$ref": "#/definitions/path", "description": "Shared checks for steps (status, body, errors), reused by every spec." },
                 "steps": { "$ref": "#/definitions/path", "description": "Shared step helpers: send and attach, auth labels, templates for tests that differ only in data." },
@@ -207,7 +209,7 @@
               "required": ["page", "component", "fixtures", "spec"],
               "additionalProperties": false,
               "properties": {
-                "page": { "$ref": "#/definitions/path" },
+                "page": { "$ref": "#/definitions/path", "description": "A page object the agents copy." },
                 "basePage": { "$ref": "#/definitions/path", "description": "The base class pages extend." },
                 "component": { "$ref": "#/definitions/path", "description": "A reusable part of a page." },
                 "baseComponent": { "$ref": "#/definitions/path", "description": "The base class components extend." },
@@ -216,7 +218,7 @@
                 "fixtures": { "$ref": "#/definitions/path", "description": "Where page, component, dialog and flow fixtures are registered." },
                 "preconditionFixture": { "$ref": "#/definitions/path", "description": "A fixture that starts a test on a prepared page." },
                 "fixturesIndex": { "$ref": "#/definitions/path", "description": "Where precondition fixtures are exported." },
-                "spec": { "$ref": "#/definitions/path" },
+                "spec": { "$ref": "#/definitions/path", "description": "The spec whose style the agents copy." },
                 "constants": { "$ref": "#/definitions/path", "description": "Shared seeded test values." }
               }
             },
@@ -327,6 +329,7 @@
       "properties": {
         "branches": {
           "type": "object",
+          "description": "The default branch, and the work branch when changes reach it through one.",
           "required": ["default"],
           "additionalProperties": false,
           "properties": {
@@ -382,8 +385,8 @@
           "description": "Layer -> failure rate in percent below which its latest regression counts as healthy; one per run with a trend.",
           "additionalProperties": false,
           "properties": {
-            "ui": { "type": "number", "minimum": 0, "maximum": 100 },
-            "api": { "type": "number", "minimum": 0, "maximum": 100 }
+            "ui": { "type": "number", "minimum": 0, "maximum": 100, "description": "The UI layer's threshold, in percent." },
+            "api": { "type": "number", "minimum": 0, "maximum": 100, "description": "The API layer's threshold, in percent." }
           }
         }
       }

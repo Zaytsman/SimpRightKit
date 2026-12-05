@@ -15,23 +15,28 @@
       "id": "ui-regression",
       "label": "UI regression",
       "note": "Latest nightly run",
-      "trend": "ui"
+      "trend": "ui",
+      "published": true
     },
     {
       "id": "api-regression",
       "label": "API regression",
       "note": "Latest nightly run",
-      "trend": "api"
+      "trend": "api",
+      "published": true
     },
     {
       "id": "smoke",
       "label": "Smoke",
-      "note": "UI + API"
+      "note": "UI + API",
+      "published": true
     },
     {
       "id": "custom-ui",
       "label": "Custom UI",
-      "note": "Latest custom run"
+      "note": "Latest custom run",
+      "published": true
     }
-  ]
+  ],
+  "coverage": false
 }

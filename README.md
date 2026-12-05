@@ -34,6 +34,14 @@ npx simpright-scenarios validate
 
 A Playwright project that didn't start from the template can use the parts too: `npm install --save-dev simpright`, a `simpright.yml` (its schema ships with the package), then `npx simpright apply` and `npx simpright doctor`; only `init` needs a copy of the template. Each part's README lists what it checks or writes and the `simpright.yml` keys it reads. After a kit upgrade, run `npx simpright apply`: each release's steps are in the [CHANGELOG](CHANGELOG.md).
 
+## Documentation
+
+- [Build your framework](docs/build-your-framework.md): from "Use this template" to tests of your own app that run on a schedule and publish a portal.
+- A page per part, each with what the part does, what it needs, its keys, and how to turn it on and off: [`simpright`](packages/simpright), [`@simpright/scenarios`](packages/scenarios), [`@simpright/portal`](packages/portal), [the CI part](actions), [the setup](plugins/simpright), [the QA agents](plugins/simpright-qa), [the wiki](docs/wiki.md) and [API coverage](docs/coverage.md).
+- [`simpright.yml`](docs/simpright-yml.md): every key, generated from its schema.
+- [Versions and upgrades](docs/versions.md): what a release may change, and how a project upgrades the kit and its core.
+- [The framework docs](https://github.com/Zaytsman/SimpRightTemplate/blob/main/docs/framework/README.md), in the template: how the core works, area by area.
+
 ## See it working
 
 - The [demo portal](https://zaytsman.github.io/SimpRightKit/): the portal with the kit's sample project, a made-up shop. `npx @simpright/portal preview --sample` shows the same on your machine.
@@ -41,7 +49,7 @@ A Playwright project that didn't start from the template can use the parts too: 
 
 ## Status
 
-Version 0.4: the setup (`simpright init` and the `/simpright-setup` skill), every part through `apply` and `doctor`, and the plugins as plain project files, on top of 0.3's QA agents, 0.2's GitHub Actions and 0.1's packages (the parts that were scripts in SimpRight). Next come the docs (a page per part and a guide to building your framework) and 1.0.
+Version 0.5 is the release candidate for 1.0: the docs (a page per part, the guide, `simpright.yml`'s reference, versions and upgrades), `simpright upgrade` for a project's core files, and the portal on a fresh project, on top of 0.4's setup (`simpright init` and `/simpright-setup`, every part through `apply` and `doctor`), 0.3's QA agents, 0.2's GitHub Actions and 0.1's packages (the parts that were scripts in SimpRight). 1.0 follows once a trial of the guide on a fresh repository is done: [versions](docs/versions.md) says what it will promise.
 
 ## Development
 

@@ -5,6 +5,7 @@
 // README.
 
 import type { BearerLogin, Layer } from './answers.ts';
+import { isNewerVersion } from './kit.ts';
 import { withLf, withoutRefs } from './state.ts';
 
 /** The template's repository on GitHub; `template` in simpright.yml names one of its tags. */
@@ -18,6 +19,19 @@ export async function fetchTemplateFile(version: string, file: string, fetchFile
   if (response.status === 404) return undefined;
   if (!response.ok) throw new Error(`${url}: ${response.status} ${response.statusText}`);
   return withLf(await response.text());
+}
+
+/**
+ * The newest tag of SimpRightTemplate in `major` (v<major>.<minor>.<patch>), read from GitHub's API without a token;
+ * undefined when the template has none yet. A kit of one major version works with any template of the same major.
+ */
+export async function newestTemplateTag(major: number, fetchFile: typeof fetch): Promise<string | undefined> {
+  const url = `https://api.github.com/repos/${TEMPLATE_REPO}/tags?per_page=100`;
+  const response = await fetchFile(url, { headers: { accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  if (!response.ok) throw new Error(`${url}: ${response.status} ${response.statusText}`);
+  const pattern = new RegExp(`^v${major}\\.\\d+\\.\\d+$`);
+  const tags = ((await response.json()) as { name?: unknown }[]).map((tag) => String(tag.name)).filter((name) => pattern.test(name));
+  return tags.reduce<string | undefined>((newest, tag) => (newest === undefined || isNewerVersion(tag, newest) ? tag : newest), undefined);
 }
 
 /** Whether a project's `file` is still the template's: a workflow apart from its action pins, which Dependabot bumps. */
@@ -138,8 +152,8 @@ const NO_LOGIN =
 ${PROJECT_INTRO}
  *
  * No login is set up yet. To log users in, replace \`login\` (an API login that returns a bearer token) and
- * \`browserState\` (where a logged-in page keeps that token), and add \`uiLogin\` for UI_AUTH_MODE=storageState. SimpRight's
- * project file does all of it, plus a user registered for each run in \`beforeRun\`:
+ * \`browserState\` (where a logged-in page keeps that token), and add \`uiLogin\` for the storageState mode (\`uiAuthMode\`
+ * in src/envs/<ENV>.json). SimpRight's project file does all of it, plus a user registered for each run in \`beforeRun\`:
  * https://github.com/Zaytsman/SimpRight/blob/main/src/config/project.ts
  */
 export const project = defineProject({

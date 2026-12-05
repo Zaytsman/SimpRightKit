@@ -92,6 +92,25 @@ describe('simpright-portal publish-run', () => {
     assert.ok(existsSync(path.join(site, 'index.html')) && existsSync(path.join(site, '.nojekyll')));
   });
 
+  it("tells the dashboard which runs have a report and whether there's coverage, so a fresh site links and loads only those", () => {
+    silently(() => buildPages(project.root, readConfig(project.root), site));
+    const fresh = json('portal.json');
+    assert.deepEqual(
+      fresh.runs.map((run: { id: string; published: boolean }) => [run.id, run.published]),
+      [['ui-regression', false], ['api-regression', false], ['smoke', false], ['custom-ui', false]],
+      'no run has a report yet',
+    );
+    assert.equal(fresh.coverage, false);
+    runOutputs('one', { coverage: true });
+    publish('api-regression', '1');
+    const after = json('portal.json');
+    assert.deepEqual(
+      after.runs.filter((run: { published: boolean }) => run.published).map((run: { id: string }) => run.id),
+      ['api-regression'],
+    );
+    assert.equal(after.coverage, true, 'the run published the latest coverage');
+  });
+
   it("keeps the run's number of newest runs (custom-ui keeps 5)", () => {
     for (const number of ['1', '2', '3', '4', '5', '6', '7']) {
       runOutputs(number);

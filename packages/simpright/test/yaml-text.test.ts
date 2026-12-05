@@ -148,4 +148,23 @@ describe('YamlText', () => {
     const yaml = new YamlText(SAMPLE.replace(/\n/g, '\r\n'));
     assert.equal(yaml.toString(), SAMPLE);
   });
+
+  it("replaces a block with another document's text, its comments included, and leaves the lines around it", () => {
+    const other = new YamlText('commands:\n  # Type-checks.\n  typecheck: tsc --noEmit   # the new one\n  runSpec: npx playwright test {spec}\nroles: [admin]\n');
+    const block = other.pairText(['commands']);
+    assert.equal(block, 'commands:\n  # Type-checks.\n  typecheck: tsc --noEmit   # the new one\n  runSpec: npx playwright test {spec}\n');
+    const yaml = new YamlText(SAMPLE);
+    yaml.replacePair(['commands'], block!);
+    assert.equal(yaml.toString(), SAMPLE.replace(/commands:\n(?: {2}.*\n)+/, block!));
+    assert.equal(yaml.pairText(['nothing']), undefined);
+  });
+
+  it('adds a block that is missing at the end of the file, and keeps a file without a final newline that way', () => {
+    const yaml = new YamlText('a: 1\n');
+    yaml.replacePair(['core'], 'core:\n  files: [x.ts]\n');
+    assert.equal(yaml.toString(), 'a: 1\n\ncore:\n  files: [x.ts]\n');
+    const last = new YamlText('a: 1\ncore:\n  files: [x.ts]');
+    last.replacePair(['core'], 'core:\n  files: [y.ts]\n');
+    assert.equal(last.toString(), 'a: 1\ncore:\n  files: [y.ts]');
+  });
 });

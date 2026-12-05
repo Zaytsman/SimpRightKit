@@ -9,6 +9,14 @@ The setup and the check of a [SimpRight Kit](https://github.com/Zaytsman/SimpRig
 | `/simpright-setup [change]` | `/simpright:setup` | In a fresh copy of the template: an interview in seven rounds (the app, the parts, the login and roles, the folders and examples, CI and runs, the portal, GitHub), then `simpright init` and `simpright apply`, each after you've seen its changes; a first test run; the project's README and CLAUDE.md; and the GitHub settings, one at a time. In a project already set up: turns a part on or off, changes the runs or the portal, points the agents' exemplars at your own files |
 | `/simpright-doctor [--offline]` | `/simpright:doctor` | `simpright doctor`, each problem explained with its fix, plus the GitHub settings the parts need (the secrets by name, Actions, Pages, the wiki, the rulesets) checked with `gh`; then the fixes you pick |
 
+## What it needs
+
+- Claude Code, in the desktop app, the terminal, VS Code or a cloud session.
+- Node.js 22 or later and npm, and for the first setup a fresh copy of SimpRightTemplate. `simpright init` reads the template's files from GitHub, so the first setup needs the network.
+- For the GitHub settings, `gh` logged in with access to the repository. Without it, the setup lists the settings with their click paths, for later.
+
+It reads and writes `simpright.yml` (every key: [the reference](../../docs/simpright-yml.md)): the first setup through `simpright init`'s answers file, a later change line by line.
+
 ## How it works
 
 - **The CLI does the work:** the skill writes the interview's answers to a file for `simpright init --answers`, and later changes go into `simpright.yml` for `simpright apply`. The same answers give the same project, and everything the skill does can be done by hand with the same commands.
@@ -18,7 +26,7 @@ The setup and the check of a [SimpRight Kit](https://github.com/Zaytsman/SimpRig
 
 ## Install
 
-In a kit project there's nothing to install: `npx simpright apply` writes the plugin into `.claude/` (and keeps it current with each kit version), and `npx simpright doctor` checks it. To try it at your user level instead, from the kit's main branch:
+In a kit project there's nothing to install: `npx simpright apply` writes the plugin into `.claude/` (and keeps it current with each kit version), and `npx simpright doctor` checks it. It has no switch in `parts`: it's how a project turns the other parts on and off. To try it at your user level instead, from the kit's main branch:
 
 ```text
 /plugin install simpright --marketplace Zaytsman/SimpRightKit

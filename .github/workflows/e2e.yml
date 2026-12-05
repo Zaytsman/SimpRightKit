@@ -1,6 +1,6 @@
 name: E2E
 
-# Two jobs, both on this commit's own packages and actions.
+# Three jobs, all on this commit's own packages and actions.
 # - e2e runs the kit's actions for real, as a project's generated workflows do, on the sample project
 #   (examples/sample-project): the install, its smoke tests and the step-title check, publishing the run and the
 #   portal's pages to this repository's gh-pages branch, and squashing that branch's history; then it checks what
@@ -9,7 +9,10 @@ name: E2E
 #   repository's wiki, so only its page copy (sync-pages.sh) is checked, on two temporary folders.
 # - init sets up a fresh copy of SimpRightTemplate (the tag in e2e/template.json) per case, as /simpright-setup does:
 #   init from the case's answers (e2e/answers/), apply, and the checks, with the packages packed from this commit
-#   (e2e/init-case.sh has the steps, and runs a case locally too).
+#   (e2e/init-case.sh has the steps, and runs a case locally too). The frozen case keeps its own template tag
+#   (template: in its matrix entry) for a whole major version: every release must set up, apply and check it as it is.
+# - upgrade moves a copy of an older SimpRightTemplate tag to e2e/template.json's with simpright upgrade, then checks
+#   it, doctor online included (e2e/upgrade-case.sh).
 
 on:
   pull_request:
@@ -156,6 +159,9 @@ jobs:
           - { case: no-examples, tests: none }
           - { case: custom-folders, tests: api }
           - { case: custom-runs, tests: none }
+          # Every part on, from the template a major version promises to keep working (docs/versions.md): v1.0.0 for
+          # all of 1.x. Until 1.0.0, the latest template tag.
+          - { case: frozen, tests: none, template: v0.4.1 }
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -185,5 +191,33 @@ jobs:
         env:
           CASE: ${{ matrix.case }}
           TESTS: ${{ matrix.tests }}
+          TEMPLATE: ${{ matrix.template }}
           KIT_REF: ${{ github.event.pull_request.head.sha || github.sha }}
         run: bash e2e/init-case.sh "$CASE" "$TESTS"
+
+  # simpright upgrade from an older template tag to e2e/template.json's. No token: nothing here pushes; doctor reads
+  # the template from GitHub without one.
+  upgrade:
+    name: upgrade (from ${{ matrix.from }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        from: [v0.4.0]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the kit
+        uses: ./actions/setup
+        with:
+          node-version: 24
+
+      - name: Upgrade a copy and check it
+        env:
+          FROM: ${{ matrix.from }}
+          KIT_REF: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: bash e2e/upgrade-case.sh "$FROM"

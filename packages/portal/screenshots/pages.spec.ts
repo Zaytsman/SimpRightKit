@@ -62,6 +62,24 @@ test.describe('the dashboard', () => {
     await expect(page.locator('[data-repo-link="wiki"]'), 'No wiki link: the sample publishes none').toBeHidden();
   });
 
+  test('links and loads only the runs that have a report, and the coverage only when the site has it', async ({ page }) => {
+    const requested: string[] = [];
+    page.on('request', (request) => requested.push(new URL(request.url()).pathname));
+    // As on a site where Custom UI hasn't run yet: portal.json says so (the sample site has no coverage either).
+    await page.route(`${SAMPLE}/portal.json`, async (route) => {
+      const portal = (await (await route.fetch()).json()) as { runs: { id: string; published?: boolean }[] };
+      await route.fulfill({ json: { ...portal, runs: portal.runs.map((run) => (run.id === 'custom-ui' ? { ...run, published: false } : run)) } });
+    });
+    await page.goto(SAMPLE);
+    await expect(page.locator('#api-status'), "The API regression's status").toHaveClass(/healthy/);
+    await expect(page.locator('#history-list .run-empty'), 'Only the run without a report has no history').toHaveText(['No runs published yet']);
+    await expect(page.locator('[data-no-report="custom-ui"]'), 'Custom UI is listed, without a link').toContainText('Custom UI');
+    await expect(page.locator('#latest-reports a[href="latest/custom-ui/"]'), "No link to a report that isn't there").toHaveCount(0);
+    await expect(page.locator('#latest-reports a[href="latest/smoke/"]'), 'A run with a report keeps its link').toHaveCount(1);
+    expect(requested, 'No request for the history of a run without a report').not.toContain('/custom-ui-history.json');
+    expect(requested, "No request for coverage totals the site doesn't have").not.toContain('/latest/api-coverage/totals.json');
+  });
+
   test('looks the same (desktop)', async ({ page }) => {
     await openDashboard(page, SAMPLE);
     await expect(page).toHaveScreenshot('dashboard-desktop.png', { fullPage: true });

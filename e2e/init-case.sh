@@ -14,86 +14,28 @@
 #               WORK/<case>, is made anew
 #   TARBALLS    a folder with the three packages' npm pack tarballs (default: the kit is built and packed into
 #               WORK/tarballs)
+#   TEMPLATE    a tag of SimpRightTemplate to set up instead of e2e/template.json's: the frozen case's, which stays put
+#               for a whole major version
 #   KIT_REF     the kit commit apply pins the kit's actions to (default: the kit's HEAD)
 #   ACTIONLINT  the actionlint binary (default: actionlint on PATH; without one the workflows aren't linted, except on
 #               GitHub Actions, where that fails the case)
 set -Eeuo pipefail
-
 usage='usage: bash e2e/init-case.sh <case> <none | api | ui | all>'
 CASE=${1:?$usage}
 TESTS=${2:?$usage}
 case $TESTS in none | api | ui | all) ;; *) echo "$usage" >&2; exit 2 ;; esac
-
 KIT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 ANSWERS=$KIT/e2e/answers/$CASE.yml
 if [ "$CASE" != defaults ] && [ ! -f "$ANSWERS" ]; then echo "No answers for the case '$CASE' ($ANSWERS)." >&2; exit 2; fi
-
-# GitHub Actions folds each step's output in the log; elsewhere each step gets a header line.
-open_group=false
-step() {
-  if [ -n "${GITHUB_ACTIONS:-}" ]; then
-    if $open_group; then echo '::endgroup::'; fi
-    echo "::group::$*"
-    open_group=true
-  else
-    printf '\n=== %s: %s\n' "$CASE" "$*"
-  fi
-}
-fail() {
-  if [ -n "${GITHUB_ACTIONS:-}" ]; then
-    if $open_group; then echo '::endgroup::'; open_group=false; fi
-    echo "::error title=init ($CASE)::$*"
-  else
-    echo "FAILED ($CASE): $*" >&2
-  fi
-  exit 1
-}
+LABEL="init ($CASE)"
+# shellcheck source=e2e/lib.sh
+source "$KIT/e2e/lib.sh"
 trap 'fail "this command failed: $BASH_COMMAND"' ERR
 
-# A path as npm and Node take it: Git Bash's /c/... becomes C:/... on Windows.
-native() { if command -v cygpath > /dev/null; then cygpath -m "$1"; else printf '%s\n' "$1"; fi; }
-# A value from a JSON file: json <file> <property access, e.g. .tag>.
-json() { node -p "require(process.argv[1])$2" "$(native "$1")"; }
-# The project's files as git sees them (ignored ones left out), as a tree hash: what a command must not change.
-snapshot() { git -c core.safecrlf=false add --all && git write-tree; }
-# Fails with `message` when the project's files differ from the snapshot `before`, and lists the files that changed.
-unchanged_since() {
-  local now
-  now=$(snapshot)
-  if [ "$now" != "$1" ]; then
-    git --no-pager diff --stat "$1" "$now"
-    fail "$2"
-  fi
-}
-
-WORK=${WORK:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/simpright-e2e}
-mkdir -p "$WORK"
-VERSION=$(json "$KIT/packages/simpright/package.json" .version)
-KIT_REF=${KIT_REF:-$(git -C "$KIT" rev-parse HEAD)}
-REPOSITORY=$(json "$KIT/e2e/template.json" .repository)
-TAG=$(json "$KIT/e2e/template.json" .tag)
-
-if [ -z "${TARBALLS:-}" ]; then
-  TARBALLS=$WORK/tarballs
-  step "Build and pack the kit's packages ($VERSION)"
-  rm -rf "$TARBALLS"
-  mkdir -p "$TARBALLS"
-  (cd "$KIT" && npm run build && npm pack --workspaces --ignore-scripts --loglevel=warn --pack-destination "$(native "$TARBALLS")")
-fi
-
+TAG=${TEMPLATE:-$(json "$KIT/e2e/template.json" .tag)}
+pack_kit
 PROJECT=$WORK/$CASE
-step "SimpRightTemplate $TAG, with kit $VERSION from the tarballs (its actions at ${KIT_REF:0:7})"
-rm -rf "$PROJECT"
-git clone --quiet --depth 1 --branch "$TAG" -c advice.detachedHead=false "https://github.com/$REPOSITORY.git" "$PROJECT"
-cd "$PROJECT"
-# All three, the portal too: apply leaves a kit package installed from a file: spec alone, while one it added at the
-# kit's version would come from npm, which doesn't have a release branch's version yet.
-for name in simpright @simpright/scenarios @simpright/portal; do
-  tarball=$TARBALLS/$(printf '%s' "${name#@}" | tr / -)-$VERSION.tgz
-  [ -f "$tarball" ] || fail "No tarball $tarball: build and pack the kit, or point TARBALLS at the right folder."
-  npm pkg set "devDependencies.$name=file:$(native "$tarball")"
-done
-npm install --ignore-scripts --no-audit --no-fund
+template_copy "$PROJECT" "$TAG"
 
 if [ "$CASE" = defaults ]; then init_args=(--defaults); else init_args=(--answers "$(native "$ANSWERS")"); fi
 step "init --dry-run, which must write nothing"
@@ -120,8 +62,7 @@ npx --no-install simpright apply --dry-run --kit-ref "$KIT_REF"
 unchanged_since "$before" "apply --dry-run changed the project"
 
 step "apply"
-npx --no-install simpright apply --kit-ref "$KIT_REF" | tee "$WORK/$CASE-apply.log"
-if grep -q 'Then run npm install' "$WORK/$CASE-apply.log"; then npm install --ignore-scripts --no-audit --no-fund; fi
+apply_kit "$CASE"
 for skill in simpright-setup simpright-doctor; do
   [ -f ".claude/skills/$skill/SKILL.md" ] || fail "apply wrote no /$skill skill."
 done
@@ -165,5 +106,5 @@ before=$(snapshot)
 npx --no-install simpright apply --kit-ref "$KIT_REF"
 unchanged_since "$before" "a second apply changed the project"
 
-if $open_group; then echo '::endgroup::'; fi
+done_steps
 echo "init ($CASE): every check passed."
