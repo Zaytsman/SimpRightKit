@@ -2,7 +2,7 @@
 
 The kit's packages share one version; each release lists what changed in each of them.
 
-## 0.5.0 (unreleased)
+## 0.5.0 (2026-12-05)
 
 The release candidate for 1.0: the docs (a page per part, `simpright.yml`'s reference, the guide to building your framework, versions and upgrades), `simpright upgrade` for a project's core files, and the portal on a fresh project. What 1.0 will promise is in [docs/versions.md](https://github.com/Zaytsman/SimpRightKit/blob/main/docs/versions.md); until 1.0.0 it can still change.
 
