@@ -13,6 +13,14 @@ npx simpright doctor [--root <dir>] [--offline]
 
 `--root` is the project's folder: by default, the nearest folder up that holds `simpright.yml`. Each command exits with 0 when it succeeds, 1 when a check fails, `apply` stops on a conflict or `init` on a copy that isn't fresh, and 2 on a usage error.
 
+## What it needs
+
+- Node.js 22 or later, and a `simpright.yml` at the project's root, which every command reads and checks against the schema this package ships. Every key is in [the reference](../../docs/simpright-yml.md).
+- For `init`: a fresh copy of SimpRightTemplate, and the network (it reads the template's files from GitHub at the `template` tag).
+- For `doctor`: the network for the template check only (`--offline` leaves it out). `apply` works offline.
+
+It's the one kit package every kit project has. The parts are turned on and off in `simpright.yml` (`parts`), and `apply` adds or removes what each needs: its package, its scripts, its workflows, its skills and agents. Each part's page says what it needs and how to turn it on or off (the kit's [README](../../README.md) lists them), and [versions](../../docs/versions.md) says what a release may change and how a project upgrades.
+
 ## What `init` does
 
 It turns a fresh copy of the template into your project, from the answers of the setup's interview. `--dry-run` shows each change as a diff and writes nothing.
@@ -74,7 +82,7 @@ The files of the parts that are on, and nothing for a part that's off: it remove
 - **Kit 0.3.0's entries** in `.claude/settings.json` (the kit's marketplace and the plugin, enabled) are removed when `apply` wrote them; the rest of that file stays.
 - `--dry-run` prints every change as a diff and writes nothing. A config whose parts don't fit together stops it, one line per rule (the next section has them).
 
-Keys it reads besides `parts`, `ci`, `runs` and `paths`: `runs[].workflow` (a caller's file name, default `<id>.yml`; keep it once the workflow has run, because GitHub numbers runs per workflow file), `paths.wiki` (the wiki's pages, with `parts.wiki`), `commands.typecheck` and `commands.validateScenarios` (the checks' commands).
+Keys it reads besides `parts`, `ci`, `runs` and `paths`: `runs[].workflow` (a caller's file name, default `<id>.yml`; keep it once the workflow has run, because GitHub numbers runs per workflow file), `paths.wiki` (the wiki's pages, with `parts.wiki`), `commands.typecheck` and `commands.validateScenarios` (the checks' commands). Every key: [the reference](../../docs/simpright-yml.md).
 
 ## What `doctor` checks
 

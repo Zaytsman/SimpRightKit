@@ -16,6 +16,7 @@
     "check:packages": "node scripts/check-packages.ts",
     "validate:plugins": "node scripts/validate-plugins.ts",
     "sample:build": "npm run build && node scripts/sample-site.ts",
+    "docs:build": "node scripts/config-reference.ts",
     "test:screenshots": "npm run sample:build && playwright test -c packages/portal/screenshots",
     "release": "node scripts/release.ts"
   },

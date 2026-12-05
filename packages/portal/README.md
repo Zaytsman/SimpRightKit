@@ -13,6 +13,17 @@ npx simpright-portal preview --site .gh-pages
 
 See the [demo portal](https://zaytsman.github.io/SimpRightKit/) (the sample's data) and SimpRight's [Automation Portal](https://zaytsman.github.io/SimpRight/) (a real project's).
 
+## What it needs
+
+- Node.js 22 or later, and [`simpright`](../simpright) at the same kit version: it reads `simpright.yml` through it (the keys below, and [the reference](../../docs/simpright-yml.md)).
+- Playwright's `html` and `json` reporters: a run's HTML report in `playwright-report/` and its JSON report in `test-results/results.json` (a project made from the template writes both on every run).
+- In a kit project, the CI part (`parts.ci`): its workflows publish each run and the pages. The Test Cases and Bugs pages need the scenarios part (`parts.scenarios`), and the Bugs page `paths.bugs`.
+- On GitHub, Pages serving the `gh-pages` branch, which the first publish creates. A private repository needs a paid plan for Pages, and a Pages site is public on most plans, so its reports are public too (the framework masks the test users' credentials in them).
+
+## Install and turn off
+
+In a kit project: `parts.portal: { testCases: true, bugs: true }` (`{}` for the dashboard alone) and a `portal` section with its `title` in `simpright.yml`, then `npx simpright apply`. It adds the package, the scripts `test-cases:build`, `bugs:build` and `portal:build`, the publishing step of the test runs' workflow, and the workflows that publish the pages and squash the `gh-pages` history ([the CI part](../../actions)). Then turn on Pages once the first publish has made `gh-pages`: Settings → Pages → Deploy from a branch → `gh-pages`, `/ (root)`. With `parts.portal: false`, `apply` removes them; the `gh-pages` branch and the Pages setting stay as they are.
+
 ## Commands
 
 - `publish-run --site <dir> --run <id> --number <N> [--keep <N>] [--latest-coverage] [--report <dir>] [--results <file>] [--coverage <dir>]`: copies a run's HTML report into `<id>/run-<N>/` and writes its small summary from the JSON report. It keeps the newest runs (default: the run's `keep`, else 10) and refreshes the dashboard. The run's outputs default to `playwright-report/`, `test-results/results.json` and `test-results/api-coverage/`. `--latest-coverage` (default: the run's `publishCoverage`) also publishes the run's API coverage report as the latest.
@@ -43,6 +54,8 @@ bugs/                     the Bugs page
 ```
 
 A run's full `results.json` isn't published (an API regression's is about 8 MB): the pages read the small summaries.
+
+`site.json` records the layout above as version 1. Every 1.x release publishes into a layout-1 site, so runs published earlier stay readable; a new layout would come in a major release, with `publish-run` moving an older site to it ([versions](../../docs/versions.md)).
 
 ## License
 

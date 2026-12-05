@@ -13,6 +13,18 @@ GitHub Actions composite actions for a Playwright project, plus the workflows `s
 
 Each `action.yml` describes its inputs. Every action takes `working-directory` (default `.`), for a project in a subfolder of its repository.
 
+## What it needs
+
+- A GitHub repository whose Actions may run the kit's actions: Settings → Actions → General, "Allow all actions and reusable workflows", or the selected actions with those created by GitHub and `Zaytsman/SimpRightKit/*`.
+- In `simpright.yml` ([the reference](../docs/simpright-yml.md)): `parts.ci`; `ci` (`branches.default`, `branches.work` for a work branch, `node`, and `secrets`: the names of the repository secrets the tests read); `runs`, one entry per test run; `commands.typecheck` and `commands.validateScenarios` for the `verify` job; `paths.wiki` with the wiki.
+- The repository secrets themselves, one per name in `ci.secrets`, which you set (`gh secret set <NAME>`, or Settings → Secrets and variables → Actions).
+- With the portal, GitHub Pages from the `gh-pages` branch ([the portal](../packages/portal)); with the wiki, its first page, made on GitHub ([the wiki part](../docs/wiki.md)).
+- With the coverage part, a private package on GitHub Packages, which the workflows install with the job's own token (`packages: read`) and Dependabot with a `PACKAGES_READ_TOKEN` secret ([the coverage part](../docs/coverage.md)).
+
+## Install and turn off
+
+`parts.ci: true`, with `ci` and `runs`, in `simpright.yml`; then `npx simpright apply --dry-run` and `npx simpright apply` (the files are listed below). A project made from the template has CI of its own (`.github/workflows/pr-checks.yml` and `tests.yml`, `.github/dependabot.yml`): `simpright init` removes it when its answers turn the CI part on; later, delete those three files first, since `apply` doesn't overwrite files it didn't write. With `parts.ci: false`, `apply` removes the files it wrote; the runs, the portal and the wiki need the CI part, so they go first.
+
 ## Using the actions
 
 Pin each action to the commit of a kit release, with the version in a comment, as for any third-party action:

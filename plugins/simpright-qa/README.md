@@ -19,7 +19,7 @@ As a kit project has them:
 | `/simpright-qa-heal-tests [CI run, PR, spec or IDs]` | Diagnoses failing tests, then fixes the ones you approve | `simpright-qa-test-healer` |
 | `/simpright-qa-report-bug <description, IDs, import or recheck>` | Records bugs as bug files and links the scenarios that hit them; also imports a contract's suspected bugs and re-checks open bugs | `simpright-qa-bug-reporter` |
 
-The two test engineers preload the skills that hold how the framework builds its code: `simpright-qa-api-scaffolding` and `simpright-qa-api-test-from-scenario` for the API, `simpright-qa-ui-scaffolding` and `simpright-qa-ui-test-from-scenario` for the UI. A plain request ("automate UI-012") starts the matching skill too, from its description.
+The two test engineers preload the skills that hold how the framework builds its code: `simpright-qa-api-scaffolding` and `simpright-qa-api-test-from-scenario` for the API, `simpright-qa-ui-scaffolding` and `simpright-qa-ui-test-from-scenario` for the UI. A plain request ("automate UI-012") starts the matching skill too, from its description. SimpRight's wiki has a page for each command, with an example of its run on a real app: [the skills](https://github.com/Zaytsman/SimpRight/wiki#skills).
 
 Installed as a plugin instead (below), the same commands and agents carry the plugin's prefix with a colon: `/simpright-qa:analyze-requirements`, `simpright-qa:requirements-analyst`. That's how the plugin's own files name them; `apply` turns the colon into a hyphen.
 
@@ -35,6 +35,8 @@ Installed as a plugin instead (below), the same commands and agents carry the pl
 - **For the contract commands** (convert a spec, compare, validate), the optional API coverage package (`parts.coverage`). Without it, contracts are still written from the source.
 - **Claude Code 2.1.271 or later.**
 
+Every key the agents read is in [the `simpright.yml` reference](../../docs/simpright-yml.md#agents).
+
 ## Install
 
 In a kit project, turn the agents part on: `parts.agents: true` in `simpright.yml`, with the agents' facts under `agents` (`/simpright-setup` asks for them and does the rest). Then `npx simpright apply` writes the plugin into `.claude/` as plain files:
@@ -42,7 +44,7 @@ In a kit project, turn the agents part on: `parts.agents: true` in `simpright.ym
 - its skills as folders named `simpright-qa-<skill>` and its agents as files named `simpright-qa-<agent>.md`, in the skills and agents folders there, next to any of your own;
 - its shared rules in `.claude/simpright-qa/`.
 
-Commit them: everyone who clones the project has the agents in their next session, in the desktop app, the terminal, VS Code or the cloud, with no install and no folder to trust. Never edit them by hand. `apply` writes them again for each kit version, and stops with the diff when one has changed; `npx simpright doctor` checks them.
+Commit them: everyone who clones the project has the agents in their next session, in the desktop app, the terminal, VS Code or the cloud, with no install and no folder to trust. Never edit them by hand. `apply` writes them again for each kit version, and stops with the diff when one has changed; `npx simpright doctor` checks them. With `parts.agents: false`, `apply` removes them.
 
 Kit 0.3.0 enabled the plugin from the kit's marketplace in `.claude/settings.json` instead. A plugin that a repository supplies that way loads only in a folder the user has trusted, and Claude Code's desktop app never asks, so kit 0.4.0 writes plain files. To upgrade, follow [the CHANGELOG](../../CHANGELOG.md)'s 0.4.0 steps.
 

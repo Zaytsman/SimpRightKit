@@ -10,6 +10,16 @@ npx simpright-scenarios check-step-titles [<results.json>] [--root <dir>]
 
 Exits with 0 when everything checks out, 1 when something doesn't, and 2 on a usage error.
 
+## What it needs
+
+- Node.js 22 or later, and [`simpright`](../simpright) at the same kit version: it reads `simpright.yml` through it.
+- In `simpright.yml` ([the reference](../../docs/simpright-yml.md)): `paths.scenarios`, `paths.scenarioSchema` and `paths.tests`; `ids` (the layers' prefixes and digits, the areas, the file-name patterns) and `roles`; for bugs, `paths.bugs`, `paths.bugSchema` and `ids.bugs`; and a layer's known-issue line from `agents.<layer>.knownIssue` when the project has the agents' facts.
+- For `check-step-titles`: a Playwright JSON report of a run (`test-results/results.json` in a project made from the template, which writes one on every run).
+
+## Install and turn off
+
+In a kit project the part is `parts.scenarios` in `simpright.yml`, on in the template: `npx simpright apply` adds the package, the scripts `validate:scenarios` and `check:step-titles`, and the scenario layers' and the bugs' folders. With `parts.scenarios: false`, `apply` removes the package and the scripts and leaves the files; the QA agents and the portal's Test Cases and Bugs pages need the part, so they go off first. Any other Playwright project: `npm install --save-dev @simpright/scenarios` and a `simpright.yml`.
+
 ## The files
 
 - `<paths.scenarios>/<layer>/<area>/<name>.yml`: a suite of scenarios (`suite`, `tags`, `scenarios`), with a layer and area from `simpright.yml`'s `ids`. Each scenario has an `id` numbered across its layer (`API-0001`, `UI-001`), a `name`, a `status` (`manual` or `automated` with `automatedIn`), optional `tags`, `role`, `preconditions` and `knownIssue` with its `bug`, and `steps`, of which at least one starts with `Verify`.

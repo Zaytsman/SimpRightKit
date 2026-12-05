@@ -2,8 +2,14 @@
 
 The kit's packages share one version; each release lists what changed in each of them.
 
-## 0.4.2 (unreleased)
+## 0.5.0 (unreleased)
 
+- **Docs:**
+  - a page per part, each with what the part does, what it needs, its keys, and how to turn it on and off: the READMEs of the packages, the CI part and the plugins, and new pages for the wiki (`docs/wiki.md`) and API coverage (`docs/coverage.md`);
+  - `docs/simpright-yml.md`: every key of `simpright.yml`, generated from its schema (`npm run docs:build`; a test fails while it's stale);
+  - `docs/build-your-framework.md`: the guide, from "Use this template" to tests that run on a schedule and publish a portal;
+  - `docs/versions.md`: what a release may change from 1.0 on, and how a project upgrades the kit and its core.
+- **simpright:** every key in `simpright.yml`'s schema has a description of its own (26 had none, or only the generic one of a path), which editors show and the reference lists.
 - **The kit's checks:** the E2E's `init` cases set up SimpRightTemplate v0.4.1, the template that ships with this kit (`e2e/template.json`). It lists every part in `simpright.yml`, so `init` now flips `agents`, `portal` and `wiki` where they stand.
 
 ## 0.4.1 (2026-12-05)

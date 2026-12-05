@@ -20,13 +20,15 @@ plugins/simpright-qa/     the agents part: the QA plugin (agents/, skills/, shar
                           kit's marketplace, .claude-plugin/marketplace.json
 examples/sample-project/  a made-up shop's simpright.yml, scenarios, bugs, specs and workflows: what the tests run on;
                           its package.json links the packages, for the e2e workflow
+docs/                     the guide (build-your-framework.md), versions.md, the pages of the wiki and coverage parts, and
+                          simpright-yml.md, generated from the schema (npm run docs:build)
 e2e/                      init's E2E cases: the template's tag (template.json), each case's answers (answers/), and
                           the script that sets up and checks one case (init-case.sh)
 test/helpers.ts           sampleProject(): a fresh copy of the sample project for a test to change
 test/plugin.test.ts       the plugins' checks: their fields, names, paths and simpright.yml keys, the shared files'
                           copies, the setup interview's example answers, and no app's facts
-scripts/                  the repo's own scripts: check-packages.ts, sample-site.ts, kit-data.ts, release.ts,
-                          validate-plugins.ts
+scripts/                  the repo's own scripts: check-packages.ts, config-reference.ts, sample-site.ts, kit-data.ts,
+                          release.ts, validate-plugins.ts
 ```
 
 ## Working on the kit
@@ -37,6 +39,7 @@ npm test             # builds the packages, then runs every packages/*/test/*.te
 npm run typecheck    # builds, then checks the sources, the tests and the scripts
 npm run check:packages   # what each package would publish
 npm run validate:plugins # Claude Code's own checks of the marketplace and the plugins
+npm run docs:build       # docs/simpright-yml.md from simpright.yml's schema
 ```
 
 - The sources are TypeScript (Node 22.18 or later runs them directly in the repo). `tsc` builds each package into `dist/` for publishing, because Node doesn't strip types inside `node_modules`.
@@ -78,6 +81,13 @@ It builds and packs the kit into a temporary folder (`WORK`, by default `simprig
   - under the project's names: `npm run build` here, then the built `apply` on the project (`node ../SimpRightKit/packages/simpright/dist/cli.js apply --root <project>`, with `--kit-ref <commit>` when it has the CI part), which writes the plain files from your working copy; `git restore` the project afterwards;
   - **`/simpright-setup` end to end:** a new folder with the template at its tag (no remote, one commit), and the three packages packed after a build with a temporary `packages/simpright/dist/release.json` (`{ "version": "<the kit's version>", "commit": "<a kit commit that has the actions>" }`, so that the setup's own `apply` pins the actions without `--kit-ref`; delete it right after, since the tests expect a repository build). In the copy, point `simpright`, `@simpright/scenarios` and `@simpright/portal` at the tarballs (`file:` specs, all three: `apply` leaves those alone, but would add a missing one from npm), `npm install`, run the packed `apply` once to write the plain files, and commit. Then open a Claude Code session there and run `/simpright-setup`.
   - A resumed agent runs on its current text: don't edit an agent while one of its runs may still be resumed.
+
+## The docs
+
+- A part's page is its README (the packages', `actions/`' and the plugins'): what the part does, what it needs, its keys, and how to turn it on and off. A part without a folder of its own has a page in `docs/` (`wiki.md`, `coverage.md`), next to the guide (`build-your-framework.md`) and `versions.md`. How the framework's core works is SimpRightTemplate's `docs/framework/`, not the kit's.
+- `docs/simpright-yml.md` is generated from `packages/simpright/simpright.schema.json` by `npm run docs:build` (`scripts/config-reference.ts`): after a change to the schema, run it and commit the page. `test/config-reference.test.ts` fails while the page is stale, and when a key has no description of its own.
+- Links stay relative inside the repository: npmjs.com resolves a package README's relative links against the repository (`repository.directory` in its `package.json`).
+- A plugin's README is one of the plugin's texts: `test/plugin.test.ts` checks its names, keys and words like the others'.
 
 ## The sample site and the screenshots
 
