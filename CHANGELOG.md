@@ -2,9 +2,11 @@
 
 The kit's packages share one version; each release lists what changed in each of them.
 
-## 0.4.1 (unreleased)
+## 0.4.1 (2026-12-05)
 
 The fixes from the first trial of `/simpright-setup` on a repository of its own, made from SimpRightTemplate v0.4.0.
+
+To upgrade from 0.4.0: the three packages at 0.4.1 (one Dependabot pull request, group `simpright-kit`), `npm install`, then `npx simpright apply`. It rewrites the setup's files in `.claude/`, and with the CI part the actions' pins; `doctor` fails until it has run.
 
 - **simpright:** `init` keeps a comment in `simpright.yml` at its column when it changes the value before it, so a column of comments stays aligned (`ci: false` to `ci: true` moved the comment one column left).
 - **The `simpright` plugin** (the setup):
