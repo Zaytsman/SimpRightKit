@@ -60,12 +60,23 @@ function changedLines(before: string, after: string): { added: string[]; removed
 }
 
 describe('YamlText', () => {
-  it('replaces a scalar in place and keeps its comment and spacing', () => {
+  it('replaces a scalar in place and keeps its comment at its column', () => {
     const yaml = new YamlText(SAMPLE);
     yaml.set(['paths', 'scenarios'], 'qa/scenarios');
+    yaml.set(['parts', 'scenarios'], false);
     assert.deepEqual(changedLines(SAMPLE, yaml.toString()), {
-      added: ['  scenarios: qa/scenarios      # <layer>/<area>/<name>.yml'],
-      removed: ['  scenarios: test-scenarios      # <layer>/<area>/<name>.yml'],
+      added: ['  scenarios: qa/scenarios        # <layer>/<area>/<name>.yml', '  scenarios: false               # the scenarios part'],
+      removed: ['  scenarios: test-scenarios      # <layer>/<area>/<name>.yml', '  scenarios: true                # the scenarios part'],
+    });
+  });
+
+  it('leaves one space before a comment that a longer value reaches', () => {
+    const yaml = new YamlText(SAMPLE);
+    yaml.set(['template'], 'v0.4.0-a-very-long-prerelease.1');
+    yaml.set(['parts', 'inspector'], { ui: true });
+    assert.deepEqual(changedLines(SAMPLE, yaml.toString()), {
+      added: ['template: v0.4.0-a-very-long-prerelease.1 # the template version', '  inspector: { ui: true }'],
+      removed: ['template: v0.3.0                 # the template version', '  inspector: true'],
     });
   });
 

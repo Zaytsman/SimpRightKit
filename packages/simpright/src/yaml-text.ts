@@ -95,8 +95,9 @@ export class YamlText {
   }
 
   /**
-   * Sets the value at `path`. An existing scalar or flow value is replaced where it stands, its comment kept; a block
-   * value is rewritten whole. A missing key is added at the end of its mapping (which must exist), or of the file.
+   * Sets the value at `path`. An existing scalar or flow value is replaced where it stands, its comment kept at its
+   * column; a block value is rewritten whole. A missing key is added at the end of its mapping (which must exist), or
+   * of the file.
    */
   set(path: YamlPath, value: Value): void {
     const pair = this.pairAt(path);
@@ -107,7 +108,7 @@ export class YamlText {
     const node = pair.value as Node;
     const inPlace = isScalar(node) || ((isMap(node) || isSeq(node)) && node.flow === true);
     if (inPlace && fitsFlow(value)) {
-      this.splice(node.range![0], node.range![1], flowText(value));
+      this.replaceKeepingComment(node.range![0], node.range![1], flowText(value));
       return;
     }
     const key = pair.key as Node;
@@ -204,6 +205,23 @@ export class YamlText {
   private splice(start: number, end: number, insert: string): void {
     this.text = this.text.slice(0, start) + insert + this.text.slice(end);
     this.parse();
+  }
+
+  /**
+   * Replaces a one-line value (`start` to `end`) with `insert`. A comment after it on the same line keeps its column,
+   * so a column of comments stays aligned when the value's length changes (`false` to `true`); a value that reaches
+   * the column leaves one space before it.
+   */
+  private replaceKeepingComment(start: number, end: number, insert: string): void {
+    const gap = /^ +(?=#)/.exec(this.text.slice(end, this.lineEnd(end)));
+    if (!gap) {
+      this.splice(start, end, insert);
+      return;
+    }
+    const lineStart = this.lineStart(start);
+    const commentColumn = end + gap[0].length - lineStart;
+    const valueEnd = start - lineStart + insert.length;
+    this.splice(start, end + gap[0].length, insert + ' '.repeat(Math.max(1, commentColumn - valueEnd)));
   }
 
   private lineStart(offset: number): number {

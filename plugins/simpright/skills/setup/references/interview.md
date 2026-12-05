@@ -1,6 +1,6 @@
 # The interview
 
-Seven rounds. Each is one AskUserQuestion call with up to four questions, then, when the round has values to type, one plain message listing them. The recommended options are the defaults: taking all of them gives a project that works, with the template's examples.
+Seven rounds. Each is one AskUserQuestion call with up to four questions (round 3's roles and users come in a second call, and only with a login), then, when the round has values to type, one plain message listing them. The recommended options are the defaults: taking all of them gives a project that works, with the template's examples.
 
 **Read first,** so the defaults are this project's: `simpright.yml` (`paths`, `roles`, `parts`, `ci`), `src/envs/TEST.json` (the URLs), `testIdAttribute` in `src/config/project.ts`, the scripts in `package.json`, and with `gh` logged in `gh repo view --json nameWithOwner,visibility,hasWikiEnabled,defaultBranchRef`.
 
@@ -40,7 +40,7 @@ The parts' rules, which init and apply enforce: the agents need the scenarios, a
 1. **Login:** "None yet: tests run logged out", "An API login that returns a token", "A login page only (no API token)", "Something else (SSO, a cookie session, ...)". Recommend "None yet" only for the examples' site or an app without a login.
    - An API token → `login.preset: bearer`, with the values below. When the token isn't a top-level field of a JSON body, or the lifetime is neither a number of seconds nor a constant, write `none` here and the login after init (`login.md`).
    - A login page, or something else → `login: { preset: none }`, and the login after init (`login.md`).
-2. **Roles** (the users tests act as; `guest`, a logged-out visitor, is always there): "One role: default (Recommended)", "default and admin"; other names, in kebab-case, in "Other". The first is the default role. → the keys of `roles`.
+2. **Roles** (with a login: the users tests act as; `guest`, a logged-out visitor, is always there): "One role: default (Recommended)", "default and admin"; other names, in kebab-case, in "Other". The first is the default role. → the keys of `roles`. Ask it with question 3, in a second call once the login's answer is in. Without a login no role has a user, so the template's one role, `default`, stays: say so, and ask neither.
 3. **Users** (with a login): "A user per role in .env (Recommended)": its username and password in `.env`, never committed, and in CI secrets of the same names; "Created for each run": the project's `beforeRun` registers them through the app's API (written after init, `login.md`).
 
 To type, with the API token:
