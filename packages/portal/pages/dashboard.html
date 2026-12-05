@@ -139,6 +139,8 @@
     .side-link svg { flex: none; color: var(--muted); }
     .side-link .text { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
     .side-link .sub { font-size: 12px; font-weight: 400; color: var(--muted); }
+    /* A run with no report yet: no link, so it doesn't light up. */
+    .side-link.no-report:hover { background: rgba(240, 246, 252, 0.03); border-color: transparent; }
 
     /* A family's latest run: green healthy or without failures, red unhealthy or with failures, grey unknown. */
     .run-dot {
@@ -819,15 +821,22 @@
       description.hidden = !portal.description;
     }
 
-    // Latest reports: one link per run, with a dot for its latest result.
+    // Latest reports: one link per run, with a dot for its latest result. A run with no report yet (portal.json's
+    // published: false, a fresh project's) is the same entry without a link.
     function renderLatestReports(runs) {
       const nav = document.getElementById('latest-reports');
       runs.forEach((run) => {
-        const link = document.createElement('a');
-        link.className = 'side-link';
-        link.href = `latest/${run.id}/`;
-        link.target = '_blank';
-        link.rel = 'noreferrer';
+        const hasReport = run.published !== false;
+        const link = document.createElement(hasReport ? 'a' : 'div');
+        link.className = hasReport ? 'side-link' : 'side-link no-report';
+        if (hasReport) {
+          link.href = `latest/${run.id}/`;
+          link.target = '_blank';
+          link.rel = 'noreferrer';
+        } else {
+          link.title = 'No report yet';
+          link.dataset.noReport = run.id;
+        }
         const dot = document.createElement('span');
         dot.className = 'run-dot';
         dot.dataset.familyDot = run.id;
@@ -1199,9 +1208,10 @@
     // portal.json first (it names the runs), then every run's history. Only the charts wait for DOMContentLoaded,
     // which fires after Chart.js has run.
     const chartsReady = new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve));
-    const coverage = loadApiCoverage();
     loadTestCaseLinks();
     const portalLoaded = loadPortal();
+    // The coverage totals only when portal.json says the site has them (an older portal.json doesn't say: try).
+    const coverage = portalLoaded.then((portal) => (portal && portal.coverage === false ? false : loadApiCoverage()));
     // The intro waits for both, so it's written once.
     Promise.all([portalLoaded, coverage]).then(([portal, hasCoverage]) => {
       if (portal) renderIntro(portal.runs.map((run) => run.trend).filter(Boolean), hasCoverage);
@@ -1219,7 +1229,8 @@
       const thresholds = portal.healthThreshold || {};
       renderLayers(regressions);
 
-      const histories = Object.fromEntries(portal.runs.map(run => [run.id, loadHistory(run.id)]));
+      // A run with no report yet has no history to load either.
+      const histories = Object.fromEntries(portal.runs.map(run => [run.id, run.published === false ? Promise.resolve(null) : loadHistory(run.id)]));
       portal.runs.forEach(run => histories[run.id].then(history => renderHistoryList(run, history)));
       const seriesByLayer = Object.fromEntries(Object.entries(regressions).map(([layer, run]) => [layer, histories[run.id].then(history => toSeries(history))]));
       bindTrendToggles(seriesByLayer, chartsReady, thresholds);

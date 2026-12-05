@@ -22,8 +22,9 @@ examples/sample-project/  a made-up shop's simpright.yml, scenarios, bugs, specs
                           its package.json links the packages, for the e2e workflow
 docs/                     the guide (build-your-framework.md), versions.md, the pages of the wiki and coverage parts, and
                           simpright-yml.md, generated from the schema (npm run docs:build)
-e2e/                      init's E2E cases: the template's tag (template.json), each case's answers (answers/), and
-                          the script that sets up and checks one case (init-case.sh)
+e2e/                      the E2E cases: the template's tag (template.json), each init case's answers (answers/), the
+                          script that sets up and checks one case (init-case.sh), the upgrade case (upgrade-case.sh)
+                          and what both share (lib.sh)
 test/helpers.ts           sampleProject(): a fresh copy of the sample project for a test to change
 test/plugin.test.ts       the plugins' checks: their fields, names, paths and simpright.yml keys, the shared files'
                           copies, the setup interview's example answers, and no app's facts
@@ -61,7 +62,10 @@ bash e2e/init-case.sh api-only api      # <case> <none | api | ui | all>: the ex
 It builds and packs the kit into a temporary folder (`WORK`, by default `simpright-e2e` in the temp folder; `TARBALLS` reuses packed tarballs), clones the template at the tag in `e2e/template.json`, and pins the generated workflows to the kit's `HEAD` (`KIT_REF`). Without `actionlint` on the PATH (or `ACTIONLINT`), it says so and leaves the workflows unlinted. The examples call the template's demo app, logged out; a run during its hourly re-seed (around :00 UTC) can fail for that reason.
 
 - A new case: an answers file, plus a line in the job's matrix with the examples it runs.
-- After a template release, move `e2e/template.json` to its tag in a pull request: `init` must handle the template users start from.
+- After a template release, move `e2e/template.json` to its tag in a pull request: `init` must handle the template users start from. Move the `upgrade` job's `from` to the tag before it, so the job upgrades the previous release to the new one.
+- **The frozen case** (`e2e/answers/frozen.yml`, every part on) sets up the template at its own tag, `template:` in its matrix entry (the script's `TEMPLATE`), not `e2e/template.json`'s. From 1.0.0 that tag stays v1.0.0 for all of 1.x: every 1.x release must set the project up, apply and check it with nothing to change by hand (docs/versions.md). Never move it within a major version; until 1.0.0 it follows the latest tag.
+- **The `upgrade` job** (`bash e2e/upgrade-case.sh <older tag>`) installs this commit's packages into a copy of an older template tag, runs `apply`, then `upgrade` to `e2e/template.json`'s tag after a dry run that must write nothing, and checks it with `doctor` online (the core against the new tag), the typecheck, the validator and a second `upgrade` with nothing to do.
+- Both scripts source `e2e/lib.sh` (the log steps, the snapshots, packing the kit and making a template copy).
 
 ## The actions
 

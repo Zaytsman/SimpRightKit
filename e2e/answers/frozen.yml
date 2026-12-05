@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../packages/simpright/init-answers.schema.json
+# The frozen project: every part on, set up from the template version that the matrix pins for this case (template:
+# in .github/workflows/e2e.yml), which stays put for a whole major version. Every release of that major version must
+# set it up, apply, doctor and validate it with nothing to change by hand: what docs/versions.md promises. No tests to
+# run.
+config:
+  parts: { scenarios: true, inspector: true, agents: true, ci: true, portal: { testCases: true, bugs: true }, wiki: true }
+  ci: { node: 24, secrets: [], branches: { default: main, work: develop } }
+  runs:
+    - { id: ui-regression, label: UI regression, note: Latest nightly run, project: ui, schedule: '15 6 * * 1-5', trend: ui }
+    - { id: api-regression, label: API regression, note: Latest nightly run, project: api, schedule: '15 2 * * 1-5', trend: api }
+    - { id: smoke, label: Smoke, note: UI + API, project: all, grep: '@smoke' }
+    - { id: custom-ui, label: Custom UI, note: Latest custom run, project: ui, areaPicker: true }
+  portal: { title: Frozen Shop, titleAccent: Shop, healthThreshold: { ui: 1, api: 1 } }
+folders:
+  wiki: docs/wiki
+  userStories: docs/user-stories
+  analysis: docs/analysis
+  contracts: docs/api/contracts

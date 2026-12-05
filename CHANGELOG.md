@@ -9,7 +9,12 @@ The kit's packages share one version; each release lists what changed in each of
   - `docs/simpright-yml.md`: every key of `simpright.yml`, generated from its schema (`npm run docs:build`; a test fails while it's stale);
   - `docs/build-your-framework.md`: the guide, from "Use this template" to tests that run on a schedule and publish a portal;
   - `docs/versions.md`: what a release may change from 1.0 on, and how a project upgrades the kit and its core.
-- **simpright:** every key in `simpright.yml`'s schema has a description of its own (26 had none, or only the generic one of a path), which editors show and the reference lists.
+- **simpright:**
+  - **`simpright upgrade [--template <tag>] [--dry-run]`** moves a project's core files to a newer SimpRightTemplate version. They must be the template's at the version `simpright.yml` names (`doctor`'s check), so it replaces files and merges nothing: it writes the new version's core files and sets `template` and `core` in `simpright.yml`, keeping the rest of the file, and never touches the seams. Without `--template`, it moves to the template version the kit release was tested with, which the release records in `dist/release.json`.
+  - every key in `simpright.yml`'s schema has a description of its own (26 had none, or only the generic one of a path), which editors show and the reference lists.
+- **@simpright/portal:** a fresh project's portal links and loads only what's there. `portal.json` says which runs have a report on the site (`published`) and whether it has coverage (`coverage`); the dashboard lists a run without a report without a link, loads no history for it, and fetches the coverage totals only when they exist, so a new site leaves no 404s in the console. A `portal.json` from before keeps the old behaviour.
+- **The `simpright` plugin** (the setup): an app that logs in only through its login page gets `"uiAuthMode": "storageState"` in its env files (SimpRightTemplate v0.5.0's `env.ts` reads it), so its runs need no `UI_AUTH_MODE`, locally or on CI.
+- **The kit's checks:** the E2E has a frozen case, a project with every part from the template version a major release keeps working (until 1.0.0, the latest tag), and an `upgrade` job that moves a copy of an older template tag to the current one and checks it, `doctor` online included. The case scripts share `e2e/lib.sh`.
 - **The kit's checks:** the E2E's `init` cases set up SimpRightTemplate v0.4.1, the template that ships with this kit (`e2e/template.json`). It lists every part in `simpright.yml`, so `init` now flips `agents`, `portal` and `wiki` where they stand.
 
 ## 0.4.1 (2026-12-05)

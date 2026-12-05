@@ -152,9 +152,7 @@ export async function doctor(root: string, config: Config, options: DoctorOption
       const outcome = await checkTemplate(config.template, core.files, exists, read, options.fetch ?? fetch);
       result.problems.push(...outcome.problems);
       if (outcome.problems.length > 0) {
-        result.hints.push(
-          `Core files stay as SimpRightTemplate ${config.template} ships them: undo the change, or move the code into the project's own files. A change the core itself needs goes into the template first (https://github.com/${TEMPLATE_REPO}), in a version that template in ${CONFIG_FILE} then names.`,
-        );
+        result.hints.push(coreChangedHint(config.template));
       } else {
         result.notes.push(`Template OK: ${core.files.length} core file(s) match SimpRightTemplate ${config.template}.`);
       }
@@ -657,8 +655,13 @@ function checkCore(root: string, core: NonNullable<Config['core']>, exists: Exis
 
 // --- The template ---
 
-/** Compares every core file with the template's copy at `version`. */
-async function checkTemplate(version: string, files: string[], exists: Exists, read: Read, fetchFile: typeof fetch): Promise<{ problems: string[] }> {
+/** What to do about a core file that isn't the template's at `version` (doctor's and upgrade's hint). */
+export function coreChangedHint(version: string): string {
+  return `Core files stay as SimpRightTemplate ${version} ships them: undo the change, or move the code into the project's own files. A change the core itself needs goes into the template first (https://github.com/${TEMPLATE_REPO}), in a version that template in ${CONFIG_FILE} then names.`;
+}
+
+/** Compares every core file with the template's copy at `version` (simpright upgrade checks the core with it too). */
+export async function checkTemplate(version: string, files: string[], exists: Exists, read: Read, fetchFile: typeof fetch): Promise<{ problems: string[] }> {
   /** What's wrong with `file`, or undefined when both copies match. */
   const compareFile = async (file: string): Promise<string | undefined> => {
     const ours = exists(file) ? withLf(read(file)) : undefined;

@@ -28,7 +28,7 @@ export function buildTime(): string {
  * portal.json, what the dashboard (index.html) shows: its brand and description and the health thresholds
  * (simpright.yml portal), the test runs it lists (simpright.yml runs) and the repository it links to.
  */
-export function portalConfig(root: string, config: Config) {
+export function portalConfig(root: string, config: Config, site?: string) {
   const { portal, runs } = config;
   if (!portal || !runs) throw new Error('simpright.yml needs a portal section and runs to build the portal.');
   return {
@@ -39,8 +39,11 @@ export function portalConfig(root: string, config: Config) {
     // The side panel links the repository's wiki only when the project publishes one (simpright.yml parts.wiki).
     wiki: config.parts?.wiki === true,
     healthThreshold: portal.healthThreshold ?? {},
-    // Only what the page shows: the Latest reports links, the Run history rows and the layers' regressions.
-    runs: runs.map(({ id, label, note, trend }) => ({ id, label, note, trend })),
+    // Only what the page shows: the Latest reports links, the Run history rows and the layers' regressions. With the
+    // site at hand, whether each run has a report there yet: the page links and loads only those (a fresh project's
+    // portal has none), and fetches the coverage totals only when the site has them.
+    runs: runs.map(({ id, label, note, trend }) => ({ id, label, note, trend, ...(site ? { published: existsSync(path.join(site, `${id}-history.json`)) } : {}) })),
+    ...(site ? { coverage: existsSync(path.join(site, 'latest', 'api-coverage', 'totals.json')) } : {}),
   };
 }
 
@@ -49,7 +52,7 @@ export function portalConfig(root: string, config: Config) {
  * Jekyll) and, when the site has none yet, site.json with the layout version.
  */
 export function writeDashboard(root: string, config: Config, site: string) {
-  const portal = portalConfig(root, config);
+  const portal = portalConfig(root, config, site);
   mkdirSync(site, { recursive: true });
   copyFileSync(path.join(PAGES_DIR, 'dashboard.html'), path.join(site, 'index.html'));
   writeFileSync(path.join(site, 'portal.json'), `${JSON.stringify(portal, null, 2)}\n`);

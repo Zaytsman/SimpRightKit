@@ -138,8 +138,8 @@ const NO_LOGIN =
 ${PROJECT_INTRO}
  *
  * No login is set up yet. To log users in, replace \`login\` (an API login that returns a bearer token) and
- * \`browserState\` (where a logged-in page keeps that token), and add \`uiLogin\` for UI_AUTH_MODE=storageState. SimpRight's
- * project file does all of it, plus a user registered for each run in \`beforeRun\`:
+ * \`browserState\` (where a logged-in page keeps that token), and add \`uiLogin\` for the storageState mode (\`uiAuthMode\`
+ * in src/envs/<ENV>.json). SimpRight's project file does all of it, plus a user registered for each run in \`beforeRun\`:
  * https://github.com/Zaytsman/SimpRight/blob/main/src/config/project.ts
  */
 export const project = defineProject({

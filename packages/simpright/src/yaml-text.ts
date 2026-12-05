@@ -157,6 +157,44 @@ export class YamlText {
     this.splice(start, end, '');
   }
 
+  /**
+   * The text of the pair at `path`, from its key's line to the end of its value, with the comments inside the value:
+   * for replacePair() in another document. Undefined when there's no such key.
+   */
+  pairText(path: YamlPath): string | undefined {
+    const pair = this.pairAt(path);
+    if (!pair) return undefined;
+    const key = pair.key as Node;
+    return this.text.slice(this.lineStart(key.range![0]), this.pairEnd(pair));
+  }
+
+  /**
+   * Replaces the pair at `path`, from its key's line to the end of its value, with `text`: another document's
+   * pairText() at the same indentation, whose comments come along. The comment lines above the key stay. A missing key
+   * is added at the end of the file, after a blank line.
+   */
+  replacePair(path: YamlPath, text: string): void {
+    const pair = this.pairAt(path);
+    const block = withLf(text).replace(/\n*$/, '\n');
+    if (!pair) {
+      if (path.length !== 1) throw new Error(`Can't add ${path.join('.')} as text: only a top-level key`);
+      const body = this.text.trimEnd();
+      this.text = `${body}${body === '' ? '' : '\n\n'}${block}`;
+      this.parse();
+      return;
+    }
+    const key = pair.key as Node;
+    const end = this.pairEnd(pair);
+    // At the end of a file without a final newline, the new text doesn't add one either.
+    this.splice(this.lineStart(key.range![0]), end, end < this.text.length || this.text.endsWith('\n') ? block : block.trimEnd());
+  }
+
+  /** Where the pair's value ends: after its last line's newline, or the end of the key's line when it has no value. */
+  private pairEnd(pair: Pair): number {
+    const value = pair.value as Node | null;
+    return value?.range ? value.range[2] : this.lineEnd((pair.key as Node).range![1]);
+  }
+
   /** Adds `path`'s key at the end of its parent mapping, or, for a top-level key, after a blank line at the end of the file. */
   private insert(path: YamlPath, value: Value): void {
     const key = path.at(-1)!;
