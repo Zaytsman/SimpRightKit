@@ -303,7 +303,7 @@ describe('simpright init', () => {
       assert.equal(config.runs?.[0]?.id, 'nightly-ui');
       assert.equal(config.portal?.title, 'Example Shop');
       assert.deepEqual(changedLines(before, after).removed, ['  branches: { default: main }', '  secrets: []                               # names of the repository secrets the tests read, never values']);
-      assert.match(after, / {2}secrets: \[USER_PASSWORD\] {31}# names of the repository secrets the tests read, never values\n/, 'the comment stays');
+      assert.match(after, / {2}secrets: \[USER_PASSWORD\] {18}# names of the repository secrets the tests read, never values\n/, 'the comment stays at its column');
     } finally {
       project.dispose();
     }

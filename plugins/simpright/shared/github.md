@@ -19,6 +19,7 @@ Applies with the CI part: the generated workflows use the kit's actions (`Zaytsm
 Applies with the wiki part: `publish-wiki.yml` copies the pages in `paths.wiki` into the repository's GitHub wiki, whose git repository exists only once its first page was created on the web. Until then each publish fails, the one the first push starts included.
 - **Check:** `hasWikiEnabled` from `gh repo view`; then `git ls-remote https://github.com/<owner>/<repo>.wiki.git`, which fails until the first page exists.
 - **Set:** `gh repo edit --enable-wiki` when it's off (after an OK). Then the user creates the first page: the repository's Wiki tab → "Create the first page" → Save, with any text: the first publish replaces it with `Home.md` from the folder. A private repository needs a paid plan for a wiki.
+- **GitHub can take a moment** to create the wiki's repository after the save: when the check right after the user's "done" still fails, say so and offer "Check again (Recommended)" and "Later" rather than calling the page missing. Push only once the check passes, or the push's Publish Wiki fails.
 
 ## 3. The code on GitHub
 
@@ -26,6 +27,7 @@ Applies always: the workflows run, and Pages publishes, from what's pushed.
 - **Check:** `git status -sb` (the branch ahead of its remote, or no upstream yet).
 - **Set:** `git push` (with `-u origin <branch>` the first time), after an OK that names the remote and the branch, and the workflows the push starts. With a work branch (`ci.branches.work`): also create and push it (`git switch -c <work>`, `git push -u origin <work>`), and say that work happens there from now on, merged into the default branch with a pull request.
 - **Then:** `gh run list --limit 5` shows the runs the push started; a failed one is worth a look (`gh run view <id> --log-failed`) before the next setting.
+- **A Dependabot pull request** may be open already in a repository made from the template: the template's own `dependabot.yml` can open one within a minute of the repository's creation, before the setup. After the push Dependabot rebases it onto the setup, and the project's `verify` checks it. Read it again before saying anything about it (`gh pr view <number> --json baseRefName,commits`, `gh pr checks <number>`), and once its checks pass, it can be merged like any other.
 
 ## 4. Secrets
 
@@ -56,7 +58,11 @@ Applies with the portal, once `gh-pages` exists.
 
 ## 7. Rulesets, last
 
-Applies when the user wants the default branch protected: changes only through a pull request that passes `verify` (the PR checks' job), no deletion, no force push. Ask first (one call): whether to require pull requests (a one-person project may keep only the deletion and force-push rules), and which merge methods to allow ("Merge commits only", "Squash only", "All three").
+Applies when the user wants the default branch protected: changes only through a pull request that passes `verify` (the PR checks' job), no deletion, no force push. `verify` runs on pull requests only, so a push straight to the branch skips it. Ask first, as one question:
+- "Pull requests that pass verify (Recommended)": changes reach the branch only through a pull request whose `verify` passed, merged with a merge commit; no deletion or force push.
+- "Pull requests, squash merges": the same, merged by squashing. Other merge methods, or all three, in "Other".
+- "No deletion or force push only": direct pushes stay possible, without `verify`. For a repository only one person pushes to, or a test one.
+- "No ruleset for now".
 - **Check:** `gh api repos/{owner}/{repo}/rules/branches/<branch>`: the rules in force, each with its `type` (`pull_request`, `required_status_checks`, `deletion`, `non_fast_forward`); `[]` means none.
 - **Set:** Settings → Rules → Rulesets → New ruleset → New branch ruleset: the name "Protect <branch>", Enforcement status "Active", Target branches → Add target → Include default branch; rules: Restrict deletions, Require a pull request before merging (its allowed merge methods as chosen), Require status checks to pass (Add checks: `verify`), Block force pushes → Create. With `gh`, the same as JSON, without the `pull_request` and `required_status_checks` rules when the user doesn't want them:
 

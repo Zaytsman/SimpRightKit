@@ -4,6 +4,15 @@ The kit's packages share one version; each release lists what changed in each of
 
 ## 0.4.1 (unreleased)
 
+The fixes from the first trial of `/simpright-setup` on a repository of its own, made from SimpRightTemplate v0.4.0.
+
+- **simpright:** `init` keeps a comment in `simpright.yml` at its column when it changes the value before it, so a column of comments stays aligned (`ci: false` to `ci: true` moved the comment one column left).
+- **The `simpright` plugin** (the setup):
+  - The README's runs table gives the times in UTC only: no local time or time zone in a file that's often public.
+  - The interview asks about roles and users only with a login, in a call of their own once the login's answer is in. Without a login, the template's one role stays.
+  - The ruleset is one question with four options, the recommended one first: changes only through pull requests that pass `verify`, which runs on pull requests only.
+  - After the push, a Dependabot pull request that the template's own `dependabot.yml` opened before the setup is read again before the report says anything about it: Dependabot rebases it onto the setup, and `verify` checks it.
+  - When the wiki's first page isn't there right after the user saved it, the setup offers to check again (GitHub can take a moment) and pushes only once it's there.
 - **The kit's checks:** the E2E's `init` cases set up SimpRightTemplate v0.4.0, the template that ships with this kit (`e2e/template.json`).
 
 ## 0.4.0 (2026-11-27)
