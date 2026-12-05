@@ -2,6 +2,10 @@
 
 The kit's packages share one version; each release lists what changed in each of them.
 
+## 0.4.2 (unreleased)
+
+- **The kit's checks:** the E2E's `init` cases set up SimpRightTemplate v0.4.1, the template that ships with this kit (`e2e/template.json`). It lists every part in `simpright.yml`, so `init` now flips `agents`, `portal` and `wiki` where they stand.
+
 ## 0.4.1 (2026-12-05)
 
 The fixes from the first trial of `/simpright-setup` on a repository of its own, made from SimpRightTemplate v0.4.0.
