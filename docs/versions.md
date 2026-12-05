@@ -41,7 +41,7 @@ A project never edits a core file (`core.files`): `npm run doctor` compares them
 
 ```bash
 npx simpright upgrade --dry-run                 # the core files that change, and the steps of the release's notes
-npx simpright upgrade [--template <tag>]        # without --template: the template version this kit was released with
+npx simpright upgrade [--template <tag>]        # without --template: the template's newest tag of this kit's major version
 ```
 
 It stops when a core file differs from the recorded tag; it writes the new version's core files, updates `template` and `core` in `simpright.yml` (comments kept), and never touches the seams. A core file the new version drops stays as your own file, and the report names it. The template's release notes say when a seam needs a change; the typecheck shows where.

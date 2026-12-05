@@ -26,8 +26,6 @@ export interface Kit {
   version: string;
   /** The release's commit (dist/release.json), or undefined in a build from the kit's repository. */
   commit?: string;
-  /** The SimpRightTemplate version the release was tested with (dist/release.json): simpright upgrade's default. */
-  template?: string;
   /** The kit's actions by name, as their action.yml declares them. */
   actions: Record<string, LocalAction['action']>;
   /** Third-party action (actions/checkout) → its pin in the kit's own workflows. */
@@ -54,12 +52,11 @@ export function currentKit(): Kit {
   const { version } = readJson<{ version: string }>(fromPackage('package.json'));
   const data = readJson<Pick<Kit, 'actions' | 'pins'>>(fromPackage('dist/kit-data.json'));
   const releaseFile = fromPackage('dist/release.json');
-  const release = existsSync(releaseFile) ? readJson<{ version?: string; commit?: string; template?: string }>(releaseFile) : undefined;
+  const release = existsSync(releaseFile) ? readJson<{ version?: string; commit?: string }>(releaseFile) : undefined;
   const plugins = fromPackage('dist/plugins');
   return {
     version,
     commit: release?.version === version ? release.commit : undefined,
-    template: release?.version === version ? release.template : undefined,
     actions: data.actions,
     pins: data.pins,
     plugins: existsSync(plugins) ? fileURLToPath(plugins) : undefined,

@@ -4,13 +4,17 @@ The kit's packages share one version; each release lists what changed in each of
 
 ## 0.5.0 (unreleased)
 
+The release candidate for 1.0: the docs (a page per part, `simpright.yml`'s reference, the guide to building your framework, versions and upgrades), `simpright upgrade` for a project's core files, and the portal on a fresh project. What 1.0 will promise is in [docs/versions.md](https://github.com/Zaytsman/SimpRightKit/blob/main/docs/versions.md); until 1.0.0 it can still change.
+
+To upgrade from 0.4.x: the three packages at 0.5.0 (one Dependabot pull request, group `simpright-kit`), `npm install`, then `npx simpright apply`, which rewrites the setup's files in `.claude/` and, with the CI part, the actions' pins (`doctor` fails until it has run). Then take SimpRightTemplate v0.5.0's core, with the framework docs as core files and `uiAuthMode` in the env file: `npx simpright upgrade --dry-run`, then `npx simpright upgrade`.
+
 - **Docs:**
   - a page per part, each with what the part does, what it needs, its keys, and how to turn it on and off: the READMEs of the packages, the CI part and the plugins, and new pages for the wiki (`docs/wiki.md`) and API coverage (`docs/coverage.md`);
   - `docs/simpright-yml.md`: every key of `simpright.yml`, generated from its schema (`npm run docs:build`; a test fails while it's stale);
   - `docs/build-your-framework.md`: the guide, from "Use this template" to tests that run on a schedule and publish a portal;
   - `docs/versions.md`: what a release may change from 1.0 on, and how a project upgrades the kit and its core.
 - **simpright:**
-  - **`simpright upgrade [--template <tag>] [--dry-run]`** moves a project's core files to a newer SimpRightTemplate version. They must be the template's at the version `simpright.yml` names (`doctor`'s check), so it replaces files and merges nothing: it writes the new version's core files and sets `template` and `core` in `simpright.yml`, keeping the rest of the file, and never touches the seams. Without `--template`, it moves to the template version the kit release was tested with, which the release records in `dist/release.json`.
+  - **`simpright upgrade [--template <tag>] [--dry-run]`** moves a project's core files to a newer SimpRightTemplate version. They must be the template's at the version `simpright.yml` names (`doctor`'s check), so it replaces files and merges nothing: it writes the new version's core files and sets `template` and `core` in `simpright.yml`, keeping the rest of the file, and never touches the seams. Without `--template`, it moves to the template's newest tag of the kit's major version, read from GitHub's API (no token).
   - every key in `simpright.yml`'s schema has a description of its own (26 had none, or only the generic one of a path), which editors show and the reference lists.
 - **@simpright/portal:** a fresh project's portal links and loads only what's there. `portal.json` says which runs have a report on the site (`published`) and whether it has coverage (`coverage`); the dashboard lists a run without a report without a link, loads no history for it, and fetches the coverage totals only when they exist, so a new site leaves no 404s in the console. A `portal.json` from before keeps the old behaviour.
 - **The `simpright` plugin** (the setup): an app that logs in only through its login page gets `"uiAuthMode": "storageState"` in its env files (SimpRightTemplate v0.5.0's `env.ts` reads it), so its runs need no `UI_AUTH_MODE`, locally or on CI.

@@ -12,7 +12,6 @@ import { apply, report } from './apply.ts';
 import { ConfigError, projectRoot, readConfig, UsageError } from './config.ts';
 import { doctor } from './doctor.ts';
 import { init, initReport } from './init.ts';
-import { currentKit } from './kit.ts';
 import { upgrade, upgradeReport } from './upgrade.ts';
 
 const USAGE = `usage: simpright init [--root <dir>] (--answers <file> | --defaults) [--dry-run]
@@ -35,8 +34,8 @@ const USAGE = `usage: simpright init [--root <dir>] (--answers <file> | --defaul
   --defaults  init: keep the template as it is
   --offline   doctor: leave out the template check, the only one that needs the network
   --dry-run   init, apply, upgrade: show the changes, write nothing
-  --template  upgrade: the version to move to, a tag of SimpRightTemplate (default: the one this kit release was
-              tested with)
+  --template  upgrade: the version to move to, a tag of SimpRightTemplate (default: its newest tag of this kit's major
+              version, read from GitHub)
   --force     apply: also overwrite files or entries that apply didn't write or that changed since (read --dry-run's
               diff first)
   --kit-ref   apply, with parts.ci: the kit commit to pin the kit's actions to (default: this release's)`;
@@ -104,7 +103,7 @@ async function main(argv: string[]): Promise<number> {
     return options.dryRun || result.written ? 0 : 1;
   }
   if (command === 'upgrade') {
-    const options = { template: values.template, defaultTemplate: currentKit().template, dryRun: values['dry-run'] };
+    const options = { template: values.template, kitVersion: version(), dryRun: values['dry-run'] };
     const result = await upgrade(root, readConfig(root), options);
     for (const line of upgradeReport(result, options)) (result.problems.length > 0 ? console.error : console.log)(line);
     return result.problems.length > 0 ? 1 : 0;

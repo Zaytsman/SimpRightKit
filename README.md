@@ -49,7 +49,7 @@ A Playwright project that didn't start from the template can use the parts too: 
 
 ## Status
 
-Version 0.4: the setup (`simpright init` and the `/simpright-setup` skill), every part through `apply` and `doctor`, and the plugins as plain project files, on top of 0.3's QA agents, 0.2's GitHub Actions and 0.1's packages (the parts that were scripts in SimpRight). Next come the docs (a page per part and a guide to building your framework) and 1.0.
+Version 0.5 is the release candidate for 1.0: the docs (a page per part, the guide, `simpright.yml`'s reference, versions and upgrades), `simpright upgrade` for a project's core files, and the portal on a fresh project, on top of 0.4's setup (`simpright init` and `/simpright-setup`, every part through `apply` and `doctor`), 0.3's QA agents, 0.2's GitHub Actions and 0.1's packages (the parts that were scripts in SimpRight). 1.0 follows once a trial of the guide on a fresh repository is done: [versions](docs/versions.md) says what it will promise.
 
 ## Development
 

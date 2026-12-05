@@ -98,17 +98,15 @@ jobs:
         run: npm run build
 
       # simpright apply pins the kit's actions to this commit, and a commit can't hold its own SHA, so the release run
-      # records it in the package it publishes (the tag's run has the tagged commit as GITHUB_SHA). It records the
-      # SimpRightTemplate version the E2E checks set up too (e2e/template.json): simpright upgrade's default.
-      - name: Record the release's commit and template
+      # records it in the package it publishes (the tag's run has the tagged commit as GITHUB_SHA).
+      - name: Record the release's commit
         run: |
           node -e '
             const fs = require("fs");
             const { version } = require("./packages/simpright/package.json");
-            const { tag: template } = require("./e2e/template.json");
-            const release = { version, commit: process.env.GITHUB_SHA, template };
+            const release = { version, commit: process.env.GITHUB_SHA };
             fs.writeFileSync("packages/simpright/dist/release.json", JSON.stringify(release, null, 2) + "\n");
-            console.log("simpright " + version + ": its actions are at " + release.commit + ", its template is " + template);
+            console.log("simpright " + version + ": its actions are at " + release.commit);
           '
 
       # In dependency order, so a package's sibling is on npm before it.

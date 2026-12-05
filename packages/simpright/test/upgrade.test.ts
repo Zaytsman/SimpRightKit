@@ -46,7 +46,12 @@ const TEMPLATE: Record<string, Record<string, string>> = {
   'v0.2.0': { 'src/core.ts': 'export const core = 2;\n', 'docs/rules.md': '# Rules\n', 'docs/new.md': '# New\n', 'simpright.yml': V2_CONFIG },
 };
 
+/** The template's tags as GitHub's API lists them: another major version and a pre-release are never the default. */
+const TAGS = [{ name: 'v1.0.0' }, { name: 'v0.10.0-rc.1' }, { name: 'v0.2.0' }, { name: 'v0.1.0' }];
+const TAGS_URL = 'https://api.github.com/repos/Zaytsman/SimpRightTemplate/tags';
+
 const templateFetch = (async (url: string | URL) => {
+  if (String(url).startsWith(TAGS_URL)) return Response.json(TAGS);
   const match = /\/refs\/tags\/([^/]+)\/(.+)$/.exec(String(url));
   const text = match ? TEMPLATE[match[1]!]?.[match[2]!] : undefined;
   return text === undefined ? new Response('404: Not Found', { status: 404 }) : new Response(text);
@@ -133,13 +138,19 @@ describe('simpright upgrade', () => {
     assert.match(older.problems[0]!, /v0\.0\.9 isn't newer than v0\.1\.0/);
   });
 
-  it('takes the kit release template by default, and needs --template without one', async () => {
-    const root = project();
-    const byDefault = await upgrade(root, config(), { fetch: templateFetch, defaultTemplate: 'v0.2.0' });
-    assert.equal(byDefault.to, 'v0.2.0');
+  it("moves to the newest template tag of the kit's major version by default", async () => {
+    const byDefault = await upgrade(project(), config(), { fetch: templateFetch, kitVersion: '0.5.0' });
+    assert.equal(byDefault.to, 'v0.2.0', 'not v1.0.0 (another major version) nor a pre-release');
     assert.equal(byDefault.written, true);
-    const none = await upgrade(project(), config(), { fetch: templateFetch });
-    assert.match(none.problems[0]!, /pass --template <tag>/);
+    const noKit = await upgrade(project(), config(), { fetch: templateFetch });
+    assert.match(noKit.problems[0]!, /pass --template <tag>/);
+    const noTag = await upgrade(project(), config(), { fetch: templateFetch, kitVersion: '7.1.0' });
+    assert.match(noTag.problems[0]!, /no v7\.x\.y tag yet/);
+    const limited = (async (url: string | URL) =>
+      String(url).startsWith(TAGS_URL) ? new Response('rate limited', { status: 403, statusText: 'Forbidden' }) : templateFetch(url)) as typeof fetch;
+    const unread = await upgrade(project(), config(), { fetch: limited, kitVersion: '0.5.0' });
+    assert.match(unread.problems[0]!, /Couldn't read SimpRightTemplate's tags: .*403 Forbidden\. Pass --template <tag>\./);
+    assert.equal(unread.written, false);
   });
 
   it('names a tag the template does not have', async () => {

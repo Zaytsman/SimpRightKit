@@ -13,14 +13,14 @@ import { unifiedDiff } from './diff.ts';
 import { checkTemplate, coreChangedHint } from './doctor.ts';
 import { isNewerVersion } from './kit.ts';
 import { withLf } from './state.ts';
-import { fetchTemplateFile, TEMPLATE_REPO } from './template.ts';
+import { fetchTemplateFile, newestTemplateTag, TEMPLATE_REPO } from './template.ts';
 import { YamlText } from './yaml-text.ts';
 
 export interface UpgradeOptions {
-  /** The SimpRightTemplate version to move to (a tag); `defaultTemplate` when left out. */
+  /** The SimpRightTemplate version to move to (a tag); when left out, the newest tag of the kit's major version. */
   template?: string;
-  /** The version this kit release was tested with (dist/release.json); undefined in a build from the kit's repository. */
-  defaultTemplate?: string;
+  /** The installed kit's version, whose major version picks the default tag. */
+  kitVersion?: string;
   /** Shows the changes and writes nothing. */
   dryRun?: boolean;
   /** Reads the template's files (tests pass a stub); the global fetch by default. */
@@ -52,8 +52,7 @@ const message = (error: unknown) => (error instanceof Error ? error.message : St
 /** Moves the core files of the project in `root` to the template version `options.template` names. */
 export async function upgrade(root: string, config: Config, options: UpgradeOptions = {}): Promise<UpgradeResult> {
   const from = config.template;
-  const to = options.template ?? options.defaultTemplate;
-  const result: UpgradeResult = { from, to, changed: [], added: [], dropped: [], missingSeams: [], diffs: [], problems: [], hints: [], written: false };
+  const result: UpgradeResult = { from, changed: [], added: [], dropped: [], missingSeams: [], diffs: [], problems: [], hints: [], written: false };
   const fetchFile = options.fetch ?? fetch;
   const exists = (file: string) => existsSync(path.join(root, file));
   const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
@@ -62,10 +61,25 @@ export async function upgrade(root: string, config: Config, options: UpgradeOpti
     result.problems.push(`${CONFIG_FILE}: no template and core, so there's no core to upgrade (a project made from SimpRightTemplate has both).`);
     return result;
   }
+  let to = options.template;
   if (!to) {
-    result.problems.push("No version to move to: pass --template <tag> (a build of simpright from the kit's repository doesn't know the template its release was tested with).");
-    return result;
+    const major = Number(options.kitVersion?.split('.')[0]);
+    if (!Number.isInteger(major)) {
+      result.problems.push('No version to move to: pass --template <tag>.');
+      return result;
+    }
+    try {
+      to = await newestTemplateTag(major, fetchFile);
+    } catch (error) {
+      result.problems.push(`Couldn't read SimpRightTemplate's tags: ${message(error)}. Pass --template <tag>.`);
+      return result;
+    }
+    if (!to) {
+      result.problems.push(`SimpRightTemplate has no v${major}.x.y tag yet.`);
+      return result;
+    }
   }
+  result.to = to;
   if (to === from) return result;
   if (!isNewerVersion(to, from)) {
     result.problems.push(`SimpRightTemplate ${to} isn't newer than ${from}, the version the core files came from.`);

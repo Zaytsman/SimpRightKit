@@ -110,10 +110,11 @@ It moves the project's core files to a newer SimpRightTemplate version. They mus
 
 ```bash
 npx simpright upgrade --dry-run          # the core files that change, as diffs, and simpright.yml's change
-npx simpright upgrade [--template <tag>] # without --template: the template version this kit release was tested with
+npx simpright upgrade [--template <tag>] # without --template: the template's newest tag of this kit's major version
 ```
 
 - It stops when a core file differs from the recorded version, with `doctor`'s hint, and writes nothing.
+- Without `--template` it takes SimpRightTemplate's newest tag of the kit's own major version (kit 1.x: the newest v1.x.y), which it reads from GitHub's API with no token.
 - It reads the new version's `simpright.yml` and core files from GitHub, writes the core files that differ (new ones too), and sets `template` and `core` in `simpright.yml` (the new version's list with its comments; the rest of the file stays as it is).
 - It never touches the seams (`src/config/project.ts`, `src/config/roles.ts`); a seam the new core needs that the project doesn't have is named in its report. A file the new version drops from the core stays, as the project's own.
 - Then `npm run typecheck` (a changed seam shows there), `npx simpright doctor`, and the release's notes, which name any step for the project's own files. [Versions and upgrades](../../docs/versions.md) has the whole routine.
