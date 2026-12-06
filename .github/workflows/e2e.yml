@@ -161,7 +161,7 @@ jobs:
           - { case: custom-runs, tests: none }
           # Every part on, from the template a major version promises to keep working (docs/versions.md): v1.0.0 for
           # all of 1.x. Until 1.0.0, the latest template tag.
-          - { case: frozen, tests: none, template: v0.4.1 }
+          - { case: frozen, tests: none, template: v0.5.0 }
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -204,7 +204,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        from: [v0.4.0]
+        from: [v0.4.1]
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

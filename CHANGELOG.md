@@ -2,6 +2,10 @@
 
 The kit's packages share one version; each release lists what changed in each of them.
 
+## 0.5.1 (unreleased)
+
+- **The kit's checks:** the E2E sets up SimpRightTemplate v0.5.0, the template that ships with this kit (`e2e/template.json`), with the framework docs as core files and `uiAuthMode` in the env file. The frozen case moves to it too (until 1.0.0 it follows the latest tag), and the `upgrade` job moves a copy of v0.4.1 to v0.5.0: the first upgrade that changes core files (the 11 docs new in the core; `conventions.md`, `env.ts` and four more changed).
+
 ## 0.5.0 (2026-12-05)
 
 The release candidate for 1.0: the docs (a page per part, `simpright.yml`'s reference, the guide to building your framework, versions and upgrades), `simpright upgrade` for a project's core files, and the portal on a fresh project. What 1.0 will promise is in [docs/versions.md](https://github.com/Zaytsman/SimpRightKit/blob/main/docs/versions.md); until 1.0.0 it can still change.
