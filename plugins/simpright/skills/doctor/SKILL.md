@@ -35,7 +35,7 @@ Group them by kind; for each, say what it means and the fix:
 | A core file that differs from SimpRightTemplate at the version `template` names | The core changed. It stays as the template ships it, so the project's changes stay apart from the framework's | Undo the change (the file at the `template` tag), or move the code into the project's own files. A change the core itself needs goes into the template first. When the project's `CLAUDE.md` says how its core changes are made, follow that |
 | The template can't be read (no tag, no network) | `template` names a version that doesn't exist, or GitHub can't be reached | Check the version; run with `--offline` meanwhile |
 
-Notes aren't problems: "Exemplars: N still point into `docs/exemplars/`" means the agents copy the template's examples until the project has its own files; `/simpright:setup` points them at the project's.
+Notes aren't problems: "Exemplars: N still point into `docs/exemplars/`" means the agents copy the template's examples until the project has its own files; `/simpright:setup` points them at the project's. "No tests: <run> selects no automated scenario" means that run (by its layer, grep and paths) would find no test, so Playwright stops with "No tests found" and the run fails, a scheduled one on its schedule too. Normal in a new project; otherwise the fix is to automate a scenario the run selects, or tag one for a run with a grep such as `@smoke` (the user picks the smoke set).
 
 ## 3. GitHub
 

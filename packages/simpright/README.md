@@ -36,6 +36,7 @@ It turns a fresh copy of the template into your project, from the answers of the
     baseUrl: https://shop.example.com
     apiBaseUrl: https://api.shop.example.com
     testIdAttribute: data-testid
+    source: ../shop                       # optional: a checkout of the app's code, read by the QA agents
   login:                                  # none, or bearer: an API login that returns a bearer token
     preset: bearer
     path: /auth/login
@@ -52,7 +53,7 @@ It turns a fresh copy of the template into your project, from the answers of the
   ```
 
 - **What it changes** (these files are yours from then on):
-  - `simpright.yml`, edited in place with its comments and layout kept: the layers' keys, the areas, the roles, the folders' paths, the agents' facts and exemplars, and the `config` block;
+  - `simpright.yml`, edited in place with its comments and layout kept: the layers' keys, the areas, the roles, the folders' paths, the app's source (`paths.appSource`), the agents' facts and exemplars, and the `config` block;
   - `src/envs/TEST.json` (the URLs, the roles' users), `.env.example` (their variables), `src/config/roles.ts`, and `src/config/project.ts` with the test-id attribute and the login: `none`, or `bearer`, which also writes `src/api/clients/AuthClient.ts`. Any other login stays `none`, and `/simpright-setup` writes it with you;
   - **the layers:** a dropped layer's examples and keys go. The core stays whole, its other layer's files included, since `doctor` compares every core file with the template;
   - **the examples:** without them, the files that registered them (the fixtures, `src/fixtures/index.ts`, `src/data/TestConstants.ts`) become empty skeletons with a how-to comment. With the agents part (`parts.agents`) the examples move to `docs/exemplars/` instead, and the agents' exemplars point there, so the agents have a style to copy until your own files exist;

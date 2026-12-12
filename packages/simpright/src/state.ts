@@ -5,11 +5,21 @@
 // comment), so a Dependabot pin bump is never an edit.
 
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { type Dirent, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { PackageEntries } from './package-json.ts';
 
 export const STATE_FILE = '.simpright/state.json';
+
+/** The files below `dir` (relative to `root`, with / separators), sorted; none when it doesn't exist. */
+export function filesUnder(root: string, dir: string): string[] {
+  const base = path.join(root, dir);
+  if (!existsSync(base)) return [];
+  return (readdirSync(base, { recursive: true, withFileTypes: true }) as Dirent[])
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.relative(root, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
+    .sort();
+}
 
 export interface State {
   /** The kit version that last applied. */
