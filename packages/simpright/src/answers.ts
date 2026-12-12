@@ -34,7 +34,7 @@ export interface BearerLogin {
 
 export interface Answers {
   layers?: Layer[];
-  app?: { baseUrl?: string; apiBaseUrl?: string; testIdAttribute?: string };
+  app?: { baseUrl?: string; apiBaseUrl?: string; testIdAttribute?: string; source?: string };
   login?: { preset: 'none' } | BearerLogin;
   /** Role → its user's .env variables ({} when its user is made per run); the first role is the default. */
   roles?: Record<string, { username?: string; password?: string }>;

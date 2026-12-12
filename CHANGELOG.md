@@ -2,9 +2,21 @@
 
 The kit's packages share one version; each release lists what changed in each of them.
 
-## 0.5.1 (unreleased)
+## 1.0.0 (unreleased)
 
-- **The kit's checks:** the E2E sets up SimpRightTemplate v0.5.0, the template that ships with this kit (`e2e/template.json`), with the framework docs as core files and `uiAuthMode` in the env file. The frozen case moves to it too (until 1.0.0 it follows the latest tag), and the `upgrade` job moves a copy of v0.4.1 to v0.5.0: the first upgrade that changes core files (the 11 docs new in the core; `conventions.md`, `env.ts` and four more changed).
+The fixes from the release candidate's trial: a new project set up with a login, its own folders and runs, a work branch and rulesets, then its first tests written with the QA agents.
+
+- **simpright:**
+  - **`doctor` notes a run that selects no test:** by its project, grep and paths, from the scenario files (with the scenarios part). Playwright would stop with "No tests found" and fail it, a scheduled run on its schedule too: in a project whose examples went, every run; later, a smoke run before any test is tagged `@smoke`. A note, not a problem, since a new project has no tests yet.
+  - **`init` takes `app.source`,** a checkout of the app's code (e.g. `../shop`), and writes it as `paths.appSource`, which the QA agents read: the contract writer as its default source, the others as a second one. Nothing checks it exists: CI has no checkout.
+  - `portal.healthThreshold` says what it is: the highest failure rate at which a regression still counts as healthy.
+- **@simpright/portal:** a regression at its threshold is healthy (it had to be below it, so a threshold of 0% showed every run "Unhealthy", failures or none), and its chart's line and points follow. A run without tests, such as a smoke run before any test is tagged, is grey ("No tests") in the run history, the run list and its dot in Latest reports, where it showed green ("0 passed"); a regression whose latest run has none is neither healthy nor unhealthy.
+- **The `simpright` plugin** (the setup):
+  - round 1's notes about the app go where the agents act on them: lasting harm (failed logins that lock an account, data that can't be deleted) to `agents.liveApi.dangerous`, which the agents never do; the app misbehaving for a while (a data reset, a cache, a rate limit) to `transient`. Before, everything went to `transient`;
+  - round 1 asks where the app's source is (optional);
+  - round 1's choice of app says what each option keeps: "My own app", or "The examples, as they are" (logged out, unchanged), since "which app" had two right answers when the app to test is the examples' site;
+  - the report names the runs `doctor` notes without tests, and when the first scheduled one runs; `/simpright:doctor` explains the note.
+- **The kit's checks:** the E2E sets up SimpRightTemplate v0.5.0, the template that ships with this kit (`e2e/template.json`), with the framework docs as core files and `uiAuthMode` in the env file. The frozen case moves to it too (until 1.0.0 it follows the latest tag), and the `upgrade` job moves a copy of v0.4.1 to v0.5.0: the first upgrade that changes core files (the 11 docs new in the core; `conventions.md`, `env.ts` and four more changed). The frozen case's answers set `app.source`.
 
 ## 0.5.0 (2026-12-05)
 

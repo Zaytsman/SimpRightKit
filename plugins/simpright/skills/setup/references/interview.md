@@ -9,13 +9,14 @@ Seven rounds. Each is one AskUserQuestion call with up to four questions (round 
 ## Round 1: the app
 
 1. **Layers:** "API and UI (Recommended)", "API only", "UI only". → `layers: [api]` or `[ui]`; leave it out for both.
-2. **The app:** "My own app", "The examples' site, to try the kit first" (the site in `src/envs/TEST.json`, which the examples test logged out). No recommendation: it's what the user is here for. With the examples' site, the URLs stay, the login is none, and the examples stay (rounds 3 and 4 then only confirm).
+2. **The app:** "My own app" (description: its URLs, its login and tests of its own; the examples' site too, when it's the app to test with a login or new tests), "The examples, as they are" (description: try the kit first: the template's examples against their site, in `src/envs/TEST.json`, logged out and unchanged). No recommendation: it's what the user is here for. The labels say what each keeps, because "which app" alone has two right answers when the user's app is the examples' site. With the examples as they are, the URLs stay, the login is none, and the examples stay (rounds 3 and 4 then only confirm).
 3. **Test ids** (with the UI layer and an own app): the attribute the app's elements carry for tests: "data-test", "data-testid", "data-qa", "data-cy", the current one first. Recommend one only when the user knows the app uses it; the page inspector shows the elements that carry it once the URL is set. → `app.testIdAttribute`.
 
 To type, for an own app:
 1. The app's URL (with the UI layer) and the API's URL (with the API layer). → `app.baseUrl`, `app.apiBaseUrl`.
 2. Other environments, optional: a name and its URLs each (e.g. STAGING). → `src/envs/<NAME>.json` after init, picked with `TEST_ENV=<NAME>`; not in the answers.
-3. What tests should know about the app, optional: a data reset, rate limits, caches, a slow or unstable area. → the app section of `CLAUDE.md`, and with the agents part `agents.liveApi.transient` (after init: it empties that list when the URLs change).
+3. What tests should know about the app, optional: what does lasting harm (e.g. failed logins that lock an account, data that can't be deleted), and how it misbehaves for a while (a data reset, rate limits, caches, a slow or unstable area). → the app section of `CLAUDE.md`, and with the agents part one sentence each in `agents.liveApi` (after init, which empties `transient` when the URLs change): lasting harm in `dangerous`, which the agents never do (the API engineer never runs it, the scenario writer flags it, the healer never calls it), the rest in `transient`, so the agents tell those failures from bugs. A note with both, such as a lockout from failed logins, goes in `dangerous`.
+4. Where the app's source code is, optional: a checkout on this machine, relative to the repository's root (e.g. `../shop`). The QA agents read it, read-only: the contract writer's default source, and a second source for the UI agents, the reviewer, the healer and the bug reporter. Offer it when the user has the code (their own app, or a public one they can clone next to the project). → `app.source`, which init writes as `paths.appSource`.
 
 ## Round 2: the parts
 
@@ -37,7 +38,7 @@ The parts' rules, which init and apply enforce: the agents need the scenarios, a
 
 ## Round 3: the login and the roles
 
-1. **Login:** "None yet: tests run logged out", "An API login that returns a token", "A login page only (no API token)", "Something else (SSO, a cookie session, ...)". Recommend "None yet" only for the examples' site or an app without a login.
+1. **Login:** "None yet: tests run logged out", "An API login that returns a token", "A login page only (no API token)", "Something else (SSO, a cookie session, ...)". Recommend "None yet" only for the examples as they are, or an app without a login.
    - An API token → `login.preset: bearer`, with the values below. When the token isn't a top-level field of a JSON body, or the lifetime is neither a number of seconds nor a constant, write `none` here and the login after init (`login.md`).
    - A login page, or something else → `login: { preset: none }`, and the login after init (`login.md`).
 2. **Roles** (with a login: the users tests act as; `guest`, a logged-out visitor, is always there): "One role: default (Recommended)", "default and admin"; other names, in kebab-case, in "Other". The first is the default role. → the keys of `roles`. Ask it with question 3, in a second call once the login's answer is in. Without a login no role has a user, so the template's one role, `default`, stays: say so, and ask neither.
@@ -58,7 +59,7 @@ To type, with users from `.env`: the variable names per role, by default `<ROLE>
 
 Show the layout as a tree: the template's, with the folders the parts chosen use.
 1. **Folders:** "The default layout (Recommended)", "My own folders" (typed below). Only the folders outside the core can move: the scenarios, the bugs, the API contracts, the user stories, the analyses and the wiki. `src/` and `tests/` keep the template's layout, since the core's files name them.
-2. **The examples** (one API spec and one UI spec, each with its scenario file and the code it uses; they test the examples' site, logged out): "Keep them", "Remove them". Recommend keeping them with the examples' site, and removing them with an own app, where they'd fail. With the agents part, removing them moves them to `docs/exemplars/` instead: the agents copy their style until the project has its own files. → `examples: remove`; leave it out to keep them.
+2. **The examples** (one API spec and one UI spec, each with its scenario file and the code it uses; they test the examples' site, logged out): "Keep them", "Remove them". Recommend keeping them with the examples as they are, and removing them with an own app, where they'd fail (on the examples' site too once it has a login: they're written logged out). With the agents part, removing them moves them to `docs/exemplars/` instead: the agents copy their style until the project has its own files. → `examples: remove`; leave it out to keep them.
 
 → `folders`, with a key only where the folder changes or is new: `scenarios` and `bugs` when they move; `wiki: docs/wiki` with the wiki part; with the agents part, `userStories: docs/user-stories` and `analysis: docs/analysis`, and with the API layer `contracts: docs/api/contracts`. init moves a folder that exists and creates a new one.
 
@@ -94,7 +95,7 @@ To type, with their own runs, one per line: its name; its layer (`ui`, `api` or 
 
 Only with the portal part.
 1. **Pages** (multi-select, with the scenarios part): "Test Cases pages" (the scenarios, by layer and area), "Bugs page" (the bug files and the tests they fail). Both recommended. → `config.parts.portal: { testCases, bugs }`.
-2. **Health threshold** (the failure rate under which a layer's latest regression counts as healthy): "1% (Recommended)", "0%", "5%". → `config.portal.healthThreshold: { <layer>: <n> }` for each layer whose run has a `trend`.
+2. **Health threshold** (the highest failure rate at which a layer's latest regression still counts as healthy; 0% means healthy only without failures): "1% (Recommended)", "0%", "5%". → `config.portal.healthThreshold: { <layer>: <n> }` for each layer whose run has a `trend`.
 
 To type:
 1. The title, the brand on every page (default: the repository's name). → `config.portal.title`.
@@ -117,6 +118,7 @@ app:
   baseUrl: https://shop.example.com
   apiBaseUrl: https://api.shop.example.com
   testIdAttribute: data-testid
+  source: ../shop
 login:
   preset: bearer
   path: /auth/login

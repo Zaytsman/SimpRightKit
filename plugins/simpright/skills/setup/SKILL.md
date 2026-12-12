@@ -46,13 +46,13 @@ Then write the answers to `.simpright/init-answers.yml`.
 3. `npx simpright init --answers .simpright/init-answers.yml`, then delete `.simpright/init-answers.yml`: `simpright.yml` is the record from now on.
 4. **The login,** when round 3 chose one the `bearer` preset doesn't fit: read `${CLAUDE_SKILL_DIR}/references/login.md` and write it with the user now, before anything runs. Show each change and get an OK before writing it.
 5. **Other environments** from round 1: `src/envs/<NAME>.json` for each, a copy of `src/envs/TEST.json` with its URLs.
-6. **What tests should know about the app** (round 1), with the agents part: one sentence each in `agents.liveApi.transient`. Edit `simpright.yml` line by line, never rewrite it: its comments are documentation.
+6. **What tests should know about the app** (round 1), with the agents part: one sentence each in `agents.liveApi`, sorted by what the note does: lasting harm (an account that failed logins lock, data that can't be deleted or restored) in `dangerous`, which the agents never do; how the app misbehaves for a while (a data reset, a cache, a rate limit, a slow area) in `transient`. A note with both, such as a lockout, goes in `dangerous`; when unsure, ask. Show the user which list each note went to. Edit `simpright.yml` line by line, never rewrite it: its comments are documentation.
 7. `npx simpright apply --dry-run`: what `apply` writes from `simpright.yml` (with the CI part, the workflows and `.github/dependabot.yml`; the kit's skills, and with the agents part its agents, in `.claude/`; the kit's packages and scripts in `package.json`). Show its list and one line per diff. Ask: "Apply them (Recommended)", "Stop".
 8. `npx simpright apply`, then `npm install` when it says the kit's packages changed.
 
 ## 5. Checks and a first run
 
-1. `npx simpright doctor`. It should pass now; explain any problem and fix it with the user (section 2 of `${CLAUDE_PLUGIN_ROOT}/skills/doctor/SKILL.md` says what each kind means).
+1. `npx simpright doctor`. It should pass now; explain any problem and fix it with the user (section 2 of `${CLAUDE_PLUGIN_ROOT}/skills/doctor/SKILL.md` says what each kind means). Read its notes too: a `No tests:` note names the runs that select no automated test yet (every run, when the examples went). Such a run fails with "No tests found", a scheduled one on its schedule too, until a test is automated (and, for a run with a grep such as `@smoke`, tagged): say so now, and again in the report.
 2. `npm run typecheck`, and with the scenarios part `npm run validate:scenarios`.
 3. **The users' secrets,** when the roles have users: every test run reads them, a logged-out one too. Ask the user to copy `.env.example` to `.env` and fill in the values in their editor, never in the chat, and wait until they say it's done. Then check that each variable has a value without reading any: `grep -cE '^(<NAME>|<NAME>)=.+' .env` must print the number of names. Never open `.env`, print it or pass its values anywhere.
 4. **A first run:**
@@ -85,7 +85,7 @@ Read `${CLAUDE_SKILL_DIR}/references/parts.md`.
 
 End with three short lists:
 - **Done:** what changed (init's and apply's counts, the login, the docs), the checks and the first run, the commit, the GitHub settings made.
-- **Left for you:** the GitHub settings not done (with their click paths), `.env` on each machine that runs the tests, and `LICENSE`: it's the template's (MIT, with the template author's name), so put your name in it or choose your own license.
+- **Left for you:** the GitHub settings not done (with their click paths), `.env` on each machine that runs the tests, and `LICENSE`: it's the template's (MIT, with the template author's name), so put your name in it or choose your own license. With a `No tests:` note from `npx simpright doctor`: the runs it names fail until a test is automated (and tagged, for a run with a grep), and the first scheduled one by its date and time in UTC and the user's local time, so the user can have a test on the default branch before it.
 - **Next:** the commands for the parts that are on: `npm test`, `npm run inspect:ui -- <path>` while writing page objects, and with the agents part `/simpright-qa-analyze-requirements <story>`, `/simpright-qa-write-ui-scenarios-from-steps <steps>` and `/simpright-qa-write-api-contracts <source>` (a new session loads them); `/simpright:setup` again to change a part, `/simpright:doctor` to check the project.
 
 Never commit, push or change a GitHub setting without the user's OK for that step.

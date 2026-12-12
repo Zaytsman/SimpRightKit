@@ -207,7 +207,7 @@ describe('simpright init', () => {
     const project = templateCopy();
     try {
       const result = await run(project, {
-        app: { baseUrl: 'https://shop.example.com', apiBaseUrl: 'https://api.example.com', testIdAttribute: 'data-testid' },
+        app: { baseUrl: 'https://shop.example.com', apiBaseUrl: 'https://api.example.com', testIdAttribute: 'data-testid', source: '../shop' },
         login: { preset: 'bearer', path: '/auth/login', body: { email: 'username', password: 'password' }, tokenField: 'access_token', expiresInField: 'expires_in', localStorageKey: 'auth-token' },
         roles: { default: { username: 'USER_EMAIL', password: 'USER_PASSWORD' }, admin: { username: 'ADMIN_EMAIL', password: 'ADMIN_PASSWORD' } },
       });
@@ -236,6 +236,7 @@ describe('simpright init', () => {
       const config = project.config();
       assert.deepEqual(config.roles, ['default', 'admin', 'guest']);
       assert.deepEqual(config.agents?.liveApi.transient, [], "the Toolshop's re-seed isn't this app's");
+      assert.equal(config.paths.appSource, '../shop', "the app's source, which needn't exist");
       assert.equal(result.needsEnv, true);
       assert.match(initReport(result, {}).join('\n'), /copy \.env\.example to \.env and fill in the users' values/);
     } finally {
@@ -391,7 +392,7 @@ describe('the answers', () => {
     assert.deepEqual(
       problemsOf({
         layers: ['api', 'ui'],
-        app: { baseUrl: 'https://a.example', apiBaseUrl: 'https://api.a.example/v1', testIdAttribute: 'data-qa' },
+        app: { baseUrl: 'https://a.example', apiBaseUrl: 'https://api.a.example/v1', testIdAttribute: 'data-qa', source: '../a-app' },
         login: { preset: 'none' },
         roles: { default: {}, admin: { username: 'ADMIN_USER', password: 'ADMIN_PASSWORD' } },
         examples: 'keep',
@@ -409,6 +410,7 @@ describe('the answers', () => {
     assert.ok(problemsOf({ roles: { guest: {} } }).length > 0, 'guest is the logged-out role');
     assert.ok(problemsOf({ roles: { admin: { username: 'ADMIN_USER' } } }).length > 0, 'a user needs both variables');
     assert.ok(problemsOf({ folders: { scenarios: '../elsewhere' } }).length > 0);
+    assert.ok(problemsOf({ app: { source: '/srv/shop' } }).length > 0, "the app's source is relative to the repository");
     assert.ok(problemsOf({ config: { ci: { node: 24 } } }).length > 0, 'ci is a whole value of its key');
   });
 

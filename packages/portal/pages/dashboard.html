@@ -691,7 +691,8 @@
       grid: 'rgba(240, 246, 252, 0.08)'
     };
 
-    // A layer's latest regression is healthy when its failure rate is below its threshold (portal.json healthThreshold).
+    // A layer's latest regression is healthy when its failure rate is at or below its threshold (portal.json
+    // healthThreshold), so a threshold of 0 means healthy only without failures.
     const DEFAULT_THRESHOLD = 1;
 
     function formatDuration(durationMs) {
@@ -769,17 +770,17 @@
       ], chartOptions('seconds', false));
     }
 
-    // Each point is green below the health threshold and red above it; the line takes the latest run's color.
+    // Each point is green at or below the health threshold and red above it; the line takes the latest run's color.
     function createFailureRateChart(canvasId, series, threshold) {
       const rates = series.map(item => +item.failureRate.toFixed(2));
-      const pointColors = rates.map(rate => rate < threshold ? COLORS.green : COLORS.red);
+      const pointColors = rates.map(rate => rate <= threshold ? COLORS.green : COLORS.red);
       const latestRate = rates.length > 0 ? rates[rates.length - 1] : 0;
       const options = chartOptions('% failed', true);
       options.scales.y.suggestedMax = threshold * 2;
       createChart(canvasId, series.map(item => item.run), [
-        lineDataset('Failure rate %', rates, latestRate < threshold ? COLORS.green : COLORS.red, pointColors),
+        lineDataset('Failure rate %', rates, latestRate <= threshold ? COLORS.green : COLORS.red, pointColors),
         {
-          label: `Healthy below ${threshold}%`,
+          label: threshold > 0 ? `Healthy up to ${threshold}%` : 'Healthy without failures',
           data: rates.map(() => threshold),
           borderColor: COLORS.muted,
           borderWidth: 1,
@@ -1042,23 +1043,31 @@
     }
 
     function isHealthy(series, threshold) {
-      return series[series.length - 1].failureRate < threshold;
+      return series[series.length - 1].failureRate <= threshold;
     }
 
-    // The status card's chip and the regression's dot in Latest reports.
+    // The status card's chip and the regression's dot in Latest reports. A latest run that ran no tests (a filter that
+    // matched none fails the run with "No tests found") is neither healthy nor unhealthy.
     function updateStatus(layer, family, series, threshold) {
       const chip = document.getElementById(`${layer}-status`);
       if (series.length === 0) return;
+      const latest = series[series.length - 1];
+      if (latest.total === 0) {
+        chip.querySelector('.text').textContent = 'No tests';
+        setDot(family, '', 'Latest run: No tests');
+        return;
+      }
       const healthy = isHealthy(series, threshold);
       chip.classList.add(healthy ? 'healthy' : 'unhealthy');
       chip.querySelector('.text').textContent = healthy ? 'Healthy' : 'Unhealthy';
-      setDot(family, healthy, `Latest run ${healthy ? 'healthy' : 'unhealthy'}: ${series[series.length - 1].failureRate.toFixed(2)}% failed`);
+      setDot(family, healthy ? 'good' : 'bad', `Latest run ${healthy ? 'healthy' : 'unhealthy'}: ${latest.failureRate.toFixed(2)}% failed`);
     }
 
-    function setDot(family, good, title) {
+    // kind: 'good' (green), 'bad' (red) or '' (grey).
+    function setDot(family, kind, title) {
       const dot = document.querySelector(`[data-family-dot="${family}"]`);
       if (!dot) return;
-      dot.classList.add(good ? 'good' : 'bad');
+      if (kind) dot.classList.add(kind);
       dot.title = title;
     }
 
@@ -1141,10 +1150,11 @@
       if (series.length > 0) updateStats(`${layer}-`, series);
     }
 
-    // A run's square and result: good without failures, bad with failures, none without results.
+    // A run's square and result: good without failures, bad with failures, none (grey) without results or without tests.
     function runResult(stats) {
       if (!stats) return { kind: '', text: 'No results' };
       const { failed, total } = countsOf(stats);
+      if (total === 0) return { kind: '', text: 'No tests' };
       return failed > 0
         ? { kind: 'bad', text: `${failed} of ${total} failed` }
         : { kind: 'good', text: `${total} passed` };
@@ -1178,8 +1188,8 @@
       strip.setAttribute('aria-label', `${withFailures} of the latest ${runs.length} runs had failures`);
 
       // The family's newest run sets its dot in Latest reports; the regressions' dots (runs with a trend) show their health instead.
-      if (!run.trend && results[0].kind) {
-        setDot(family, results[0].kind === 'good', `Latest run: ${results[0].text}`);
+      if (!run.trend && runs[0].stats) {
+        setDot(family, results[0].kind, `Latest run: ${results[0].text}`);
       }
 
       list.replaceChildren(...runs.map((item, index) => {

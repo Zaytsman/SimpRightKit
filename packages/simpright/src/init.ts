@@ -1,7 +1,8 @@
 // `simpright init`: sets up a fresh copy of SimpRightTemplate from the answers of /simpright-setup's interview
 // (src/answers.ts). As the answers ask, it changes:
 // - simpright.yml, edited in place with its comments kept (src/yaml-text.ts): the layers' keys, the areas, the roles,
-//   the folders' paths, the agents' facts and exemplars, and the config block's parts, ci, runs and portal;
+//   the folders' paths, the app's source (paths.appSource), the agents' facts and exemplars, and the config block's
+//   parts, ci, runs and portal;
 // - src/envs/TEST.json (the URLs, the roles' users) and .env.example (their variables), src/config/roles.ts, and
 //   src/config/project.ts with a login preset: none, or bearer, which also writes src/api/clients/AuthClient.ts;
 // - the examples (src/template.ts): a dropped layer's go; with examples: remove, all go, moved to docs/exemplars/ with
@@ -13,14 +14,14 @@
 // simpright.yml names, read from GitHub. Otherwise it writes nothing and names the files. It runs neither npm nor apply,
 // and says what to run next. `--dry-run` shows the changes and writes nothing.
 
-import { type Dirent, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parse } from 'yaml';
 import type { Answers, FolderKey, Layer } from './answers.ts';
 import { checkConfig, CONFIG_FILE, ConfigError, readConfig } from './config.ts';
 import { unifiedDiff } from './diff.ts';
 import { partProblems } from './parts.ts';
-import { withLf } from './state.ts';
+import { filesUnder, withLf } from './state.ts';
 import {
   authClientFile,
   EXAMPLES,
@@ -81,16 +82,6 @@ const ROLES_FILE = 'src/config/roles.ts';
 const AUTH_CLIENT = 'src/api/clients/AuthClient.ts';
 /** The template's .env.example says the examples need no secret; that goes once the roles have users. */
 const NO_SECRETS = ' The examples log no one in, so they need none.';
-
-/** The files below `dir` (relative to `root`, with / separators), sorted; none when it doesn't exist. */
-function filesUnder(root: string, dir: string): string[] {
-  const base = path.join(root, dir);
-  if (!existsSync(base)) return [];
-  return (readdirSync(base, { recursive: true, withFileTypes: true }) as Dirent[])
-    .filter((entry) => entry.isFile())
-    .map((entry) => path.relative(root, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
-    .sort();
-}
 
 /** A YAML file's `$schema` header (yaml-language-server) pointed at the same schema from `to`; undefined when it doesn't change. */
 function withSchemaFrom(text: string, from: string, to: string): string | undefined {
@@ -224,6 +215,7 @@ export async function init(root: string, answers: Answers, options: InitOptions 
     // The template's app misbehaves in its own ways (its hourly re-seed); this one's are still to be learned.
     if (yaml.has(['agents', 'liveApi', 'transient'])) yaml.set(['agents', 'liveApi', 'transient'], []);
   }
+  if (app.source !== undefined) yaml.set(['paths', 'appSource'], app.source);
   if (answers.login || app.testIdAttribute !== undefined || app.baseUrl !== undefined || app.apiBaseUrl !== undefined) {
     const current = /testIdAttribute: '([^']+)'/.exec(read(PROJECT_FILE) ?? '')?.[1];
     const login = answers.login ?? { preset: 'none' as const };

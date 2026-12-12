@@ -3,6 +3,8 @@
 # in .github/workflows/e2e.yml), which stays put for a whole major version. Every release of that major version must
 # set it up, apply, doctor and validate it with nothing to change by hand: what docs/versions.md promises. No tests to
 # run.
+app:
+  source: ../frozen-shop   # paths.appSource: a checkout that needn't exist (doctor never asks for it)
 config:
   parts: { scenarios: true, inspector: true, agents: true, ci: true, portal: { testCases: true, bugs: true }, wiki: true }
   ci: { node: 24, secrets: [], branches: { default: main, work: develop } }

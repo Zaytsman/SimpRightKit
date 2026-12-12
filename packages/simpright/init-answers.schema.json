@@ -14,13 +14,14 @@
       "items": { "enum": ["api", "ui"] }
     },
     "app": {
-      "description": "The app under test: its URLs (src/envs/TEST.json) and the attribute it marks elements with for tests (src/config/project.ts).",
+      "description": "The app under test: its URLs (src/envs/TEST.json), the attribute it marks elements with for tests (src/config/project.ts) and where its source code is (simpright.yml paths.appSource).",
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "baseUrl": { "description": "The app's URL. An API-only project without one gets apiBaseUrl.", "$ref": "#/definitions/url" },
         "apiBaseUrl": { "description": "The API's URL. A UI-only project without one gets baseUrl.", "$ref": "#/definitions/url" },
-        "testIdAttribute": { "description": "e.g. data-test, data-testid or data-qa.", "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" }
+        "testIdAttribute": { "description": "e.g. data-test, data-testid or data-qa.", "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+        "source": { "description": "A checkout of the app's source code, relative to the repository's root, e.g. ../shop: the QA agents read it, read-only (paths.appSource). Nothing checks it exists: CI has no checkout.", "type": "string", "minLength": 1, "pattern": "^[^/\\\\]" }
       }
     },
     "login": {

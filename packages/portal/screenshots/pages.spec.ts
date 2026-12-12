@@ -80,6 +80,44 @@ test.describe('the dashboard', () => {
     expect(requested, "No request for coverage totals the site doesn't have").not.toContain('/latest/api-coverage/totals.json');
   });
 
+  /** Serves `family`'s history with its newest run's stats changed by `change`. */
+  const withNewestRun = (page: Page, family: string, change: (stats: Record<string, number>) => Record<string, number>) =>
+    page.route(`${SAMPLE}/${family}-history.json`, async (route) => {
+      const history = (await (await route.fetch()).json()) as { runs: { stats: Record<string, number> }[] };
+      const [newest, ...older] = history.runs;
+      await route.fulfill({ json: { ...history, runs: [{ ...newest, stats: change(newest!.stats) }, ...older] } });
+    });
+
+  test('counts a regression at its threshold as healthy, so 0% means healthy only without failures', async ({ page }) => {
+    await page.route(`${SAMPLE}/portal.json`, async (route) => {
+      const portal = (await (await route.fetch()).json()) as Record<string, unknown>;
+      await route.fulfill({ json: { ...portal, healthThreshold: { ui: 0, api: 0 } } });
+    });
+    // The sample's newest regressions have no failures; the UI one gets one.
+    await withNewestRun(page, 'ui-regression', (stats) => ({ ...stats, expected: stats.expected! - 1, unexpected: 1 }));
+    await page.goto(SAMPLE);
+    await expect(page.locator('#api-status'), 'No failures, at 0%: healthy').toHaveClass(/\bhealthy\b/);
+    await expect(page.locator('#api-status .text'), "The API regression's status").toHaveText('Healthy');
+    await expect(page.locator('#ui-status'), 'One failure, at 0%: unhealthy').toHaveClass(/\bunhealthy\b/);
+  });
+
+  test('shows a run without tests grey, and a regression without tests as neither healthy nor unhealthy', async ({ page }) => {
+    // As after a run whose grep matched no test: Playwright stopped with "No tests found", and its summary counts none.
+    const none = (stats: Record<string, number>) => ({ ...stats, expected: 0, unexpected: 0, flaky: 0, skipped: 0 });
+    await withNewestRun(page, 'smoke', none);
+    await withNewestRun(page, 'api-regression', none);
+    await page.goto(SAMPLE);
+    const newestSmoke = page.locator('#history-smoke-strip span').last();
+    await expect(newestSmoke, "Smoke's newest run in the history").toHaveAttribute('title', 'run-4: No tests');
+    await expect(newestSmoke, 'Its square is grey').not.toHaveClass(/good|bad/);
+    await expect(page.locator('#history-smoke-list .run-result').first(), "Its result in the list").toHaveText('No tests');
+    await expect(page.locator('[data-family-dot="smoke"]'), "Smoke's dot in Latest reports").toHaveAttribute('title', 'Latest run: No tests');
+    await expect(page.locator('[data-family-dot="smoke"]'), 'The dot is grey').not.toHaveClass(/good|bad/);
+    await expect(page.locator('#api-status .text'), "The API regression's status").toHaveText('No tests');
+    await expect(page.locator('#api-status'), 'Neither healthy nor unhealthy').not.toHaveClass(/healthy/);
+    await expect(page.locator('[data-family-dot="api-regression"]'), "The API regression's dot").toHaveAttribute('title', 'Latest run: No tests');
+  });
+
   test('looks the same (desktop)', async ({ page }) => {
     await openDashboard(page, SAMPLE);
     await expect(page).toHaveScreenshot('dashboard-desktop.png', { fullPage: true });

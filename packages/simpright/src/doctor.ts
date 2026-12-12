@@ -9,6 +9,8 @@
 //   family, and the caller matches the run: project, grep, paths, schedule, a manual start (workflow_dispatch),
 //   coverage publishing and the runs it keeps; an areaPicker run's area input offers all plus the folders of its
 //   project's tests; a run with a trend runs that layer, one run per layer, with a portal.healthThreshold for each;
+// - with the scenarios part, a note (not a problem: a new project has no tests yet) for each run that selects no
+//   automated scenario, by its project, grep and paths: Playwright then stops with "No tests found" and the run fails;
 // - the reusable workflow declares exactly ci.secrets, and its callers pass them by name;
 // - every workflow step that uses a local action (./.github/actions/<name>) or one of the kit's actions
 //   (Zaytsman/SimpRightKit/actions/<name>) finds it, and passes the action's required inputs and no inputs it doesn't
@@ -31,6 +33,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { parse as parseYaml } from 'yaml';
 import { CONFIG_FILE, ConfigError, type Config, type Run } from './config.ts';
 import { generateCi, type GeneratedFile } from './generate.ts';
 import { currentKit, KIT_ACTIONS, type Kit } from './kit.ts';
@@ -38,7 +41,7 @@ import { kitEntries, PACKAGE_FILE, type Section } from './package-json.ts';
 import { partProblems } from './parts.ts';
 import { AGENTS_PLUGIN, plainFiles, pluginFiles } from './plain.ts';
 import { entriesOf, PLUGIN, readSettings, SETTINGS_FILE } from './settings.ts';
-import { readState, STATE_FILE, withLf, withoutRefs, type State } from './state.ts';
+import { filesUnder, readState, STATE_FILE, withLf, withoutRefs, type State } from './state.ts';
 import { EXEMPLARS_DIR, fetchTemplateFile, TEMPLATE_REPO } from './template.ts';
 import {
   ACTIONS_DIR,
@@ -95,6 +98,7 @@ export async function doctor(root: string, config: Config, options: DoctorOption
   const before = result.problems.length;
   checkRunsAndWorkflows(root, config, kit, exists, fail);
   if (config.runs && result.problems.length === before) result.notes.push(`Runs OK: ${config.runs.length} run(s), each with its workflow.`);
+  result.notes.push(...runsWithoutTests(root, config, read));
 
   if (config.runs || config.ci) {
     const beforePins = result.problems.length;
@@ -483,6 +487,88 @@ function checkRunsAndWorkflows(root: string, config: Config, kit: Kit, exists: E
   }
   checkActionSteps(workflows, actions, kit, exists, fail);
   if (config.ci) checkNodeVersion(config.ci.node, workflows, actions, fail);
+}
+
+/** An automated scenario as a run selects it: its layer, the titles and tags --grep matches, and its spec. */
+interface AutomatedScenario {
+  layer: string;
+  title: string;
+  spec: string;
+}
+
+const stringsOf = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
+
+/**
+ * The automated scenarios in the scenario files (paths.scenarios/<layer>/), or undefined without the scenarios part.
+ * Their specs follow them (the conventions): test.describe('<the file's tags> - <suite>'), then
+ * test('<ID>: <name>', { tag: <the scenario's tags> }), and Playwright's --grep matches those titles and the tags.
+ * A file that doesn't parse is skipped: simpright-scenarios validate reports it.
+ */
+function automatedScenarios(root: string, config: Config, read: Read): AutomatedScenario[] | undefined {
+  if (!config.parts?.scenarios) return undefined;
+  const found: AutomatedScenario[] = [];
+  for (const layer of Object.keys(config.ids.layers)) {
+    for (const file of filesUnder(root, `${config.paths.scenarios}/${layer}`).filter((name) => /\.ya?ml$/.test(name))) {
+      let doc: { suite?: unknown; tags?: unknown; scenarios?: unknown } | null;
+      try {
+        doc = parseYaml(read(file)) as typeof doc;
+      } catch {
+        continue;
+      }
+      const fileTags = stringsOf(doc?.tags).join(' ');
+      for (const scenario of Array.isArray(doc?.scenarios) ? (doc.scenarios as Record<string, unknown>[]) : []) {
+        if (scenario?.status !== 'automated') continue;
+        const tags = stringsOf(scenario.tags).join(' ');
+        found.push({ layer, title: `${fileTags} - ${String(doc?.suite ?? '')} ${String(scenario.id)}: ${String(scenario.name)} ${tags}`, spec: String(scenario.automatedIn ?? '') });
+      }
+    }
+  }
+  return found;
+}
+
+/** Playwright reads a grep and a file filter as regular expressions; one that isn't valid is taken as text. */
+function matches(pattern: string, text: string): boolean {
+  try {
+    return new RegExp(pattern).test(text);
+  } catch {
+    return text.includes(pattern);
+  }
+}
+
+/** Whether `run` runs the scenario's test: its project, its paths (file filters on the spec) and its grep. */
+function selects(run: Run, scenario: AutomatedScenario): boolean {
+  if (run.project !== 'all' && run.project !== scenario.layer) return false;
+  const filters = run.paths?.split(/\s+/).filter(Boolean) ?? [];
+  if (filters.length > 0 && !filters.some((filter) => matches(filter, scenario.spec))) return false;
+  return run.grep === undefined || matches(run.grep, scenario.title);
+}
+
+/**
+ * A note for each run that selects no automated scenario (an areaPicker run as with its default area, all):
+ * Playwright then stops with "No tests found" and the run fails, a scheduled one on every schedule. A note, not a
+ * problem: a new project has no tests yet.
+ */
+function runsWithoutTests(root: string, config: Config, read: Read): string[] {
+  const runs = config.runs ?? [];
+  const scenarios = runs.length > 0 ? automatedScenarios(root, config, read) : undefined;
+  if (!scenarios) return [];
+  const empty = runs.filter((run) => !scenarios.some((scenario) => selects(run, scenario)));
+  if (empty.length === 0) return [];
+  const fails = (run: Run) => `fails with "No tests found"${run.schedule ? ', on its schedule too,' : ''}`;
+  if (scenarios.length === 0) {
+    const scheduled = empty.some((run) => run.schedule) ? ', the scheduled ones on their schedule too,' : '';
+    return [`No tests: no scenario is automated yet, so every run (${listOf(empty.map((run) => run.id))}) fails with "No tests found"${scheduled} until one is.`];
+  }
+  return empty.map((run) => {
+    const layers = run.project === 'all' ? Object.keys(config.ids.layers) : [run.project];
+    const inLayers = scenarios.filter((scenario) => layers.includes(scenario.layer)).length;
+    if (inLayers === 0) {
+      return `No tests: ${run.id} selects no automated scenario (no ${layers.map((layer) => layer.toUpperCase()).join(' or ')} scenario is automated yet), so it ${fails(run)} until one is.`;
+    }
+    const filters = [run.grep !== undefined ? `its grep '${run.grep}'` : '', run.paths ? `its paths '${run.paths}'` : ''].filter(Boolean).join(' and ');
+    const verb = run.grep !== undefined && !run.paths ? 'matches' : 'match';
+    return `No tests: ${run.id} selects no automated scenario (${filters} ${verb} none of the ${inLayers} automated), so it ${fails(run)} until one does.`;
+  });
 }
 
 /** Checks every workflow step that uses a local or a kit action: the action exists, and gets its required inputs and no others. */

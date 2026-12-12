@@ -223,6 +223,6 @@ Used by `@simpright/portal` (the pages' text, the health cards) and `simpright d
 | `portal.titleAccent` | string |  | The end of the title shown in the accent color, such as Right in SimpRight. |
 | `portal.tagline` | string |  | The line under the brand name. |
 | `portal.description` | string |  | The sentence at the bottom of the side panel. |
-| `portal.healthThreshold` | object |  | Layer -&gt; failure rate in percent below which its latest regression counts as healthy; one per run with a trend. |
+| `portal.healthThreshold` | object |  | Layer -&gt; the highest failure rate, in percent, at which its latest regression still counts as healthy (0: healthy only without failures); one per run with a trend. |
 | `portal.healthThreshold.ui` | number |  | The UI layer's threshold, in percent. |
 | `portal.healthThreshold.api` | number |  | The API layer's threshold, in percent. |

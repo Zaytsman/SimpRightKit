@@ -38,7 +38,7 @@ You need Node.js 22.18 or later, git, and [Claude Code](https://claude.com/claud
 
 Open the folder in Claude Code and type `/simpright-setup`. It asks seven short rounds of questions, the recommended answer first:
 
-1. **the app:** the layers (API, UI or both), your app or the examples' site, its URLs, its test-id attribute;
+1. **the app:** the layers (API, UI or both), your app or the examples as they are, its URLs, its test-id attribute, what tests should know about it (what does lasting harm, what misbehaves for a while), where its source code is (optional, for the QA agents);
 2. **the parts:** scenarios, the page inspector, the QA agents; CI, the portal, a wiki;
 3. **the login and the roles:** none, an API login that returns a token, a login page, something else; the roles and where their users come from;
 4. **the folders and the examples:** the default layout or your own, and whether the examples stay;
@@ -69,7 +69,7 @@ Run `/simpright-setup` again later to turn a part on or off, change the runs or 
   - the setup writes the other cases with you: a token in a cookie, a login page only (`uiLogin`, with `"uiAuthMode": "storageState"` in the env file), users created for each run (`beforeRun`);
   - single sign-on, multi-factor login or a captcha can't be scripted: ask the app's team for a test login (a token endpoint for tests, a test user without the second factor).
 - **Roles and users:** the roles in `src/config/roles.ts` and in `simpright.yml` (`roles`); each role's user in the env file, with `${VAR}` placeholders whose values live in `.env` on your machine (never committed) and in repository secrets on CI, named in `ci.secrets`. Set them with `gh secret set <NAME>` or on GitHub, never in a chat.
-- **What tests should know about the app:** a data reset, a rate limit, a cache, a slow area. Write it in your `CLAUDE.md` and, with the agents, in `agents.liveApi.transient`, so the agents tell those failures from bugs.
+- **What tests should know about the app:** what does lasting harm (failed logins that lock a shared account, data that can't be deleted) and how it misbehaves for a while (a data reset, a rate limit, a cache, a slow area). Write it in your `CLAUDE.md` and, with the agents, one sentence each in `agents.liveApi`: the harm in `dangerous`, which the agents never do, the rest in `transient`, so they tell those failures from bugs. The setup sorts round 1's notes that way.
 
 ## 5. Your first tests
 

@@ -382,7 +382,7 @@
         "description": { "type": "string", "minLength": 1, "description": "The sentence at the bottom of the side panel." },
         "healthThreshold": {
           "type": "object",
-          "description": "Layer -> failure rate in percent below which its latest regression counts as healthy; one per run with a trend.",
+          "description": "Layer -> the highest failure rate, in percent, at which its latest regression still counts as healthy (0: healthy only without failures); one per run with a trend.",
           "additionalProperties": false,
           "properties": {
             "ui": { "type": "number", "minimum": 0, "maximum": 100, "description": "The UI layer's threshold, in percent." },
