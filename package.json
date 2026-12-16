@@ -24,7 +24,7 @@
     "node": ">=22.18"
   },
   "devDependencies": {
-    "@anthropic-ai/claude-code": "2.1.334",
+    "@anthropic-ai/claude-code": "2.1.340",
     "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",
     "chart.js": "4.5.1",
