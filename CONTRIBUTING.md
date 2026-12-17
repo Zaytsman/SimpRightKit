@@ -63,7 +63,7 @@ It builds and packs the kit into a temporary folder (`WORK`, by default `simprig
 
 - A new case: an answers file, plus a line in the job's matrix with the examples it runs.
 - After a template release, move `e2e/template.json` to its tag in a pull request: `init` must handle the template users start from. Move the `upgrade` job's `from` to the tag before it, so the job upgrades the previous release to the new one.
-- **The frozen case** (`e2e/answers/frozen.yml`, every part on) sets up the template at its own tag, `template:` in its matrix entry (the script's `TEMPLATE`), not `e2e/template.json`'s. From 1.0.0 that tag stays v1.0.0 for all of 1.x: every 1.x release must set the project up, apply and check it with nothing to change by hand (docs/versions.md). Never move it within a major version; until 1.0.0 it follows the latest tag.
+- **The frozen case** (`e2e/answers/frozen.yml`, every part on) sets up the template at its own tag, `template:` in its matrix entry (the script's `TEMPLATE`), not `e2e/template.json`'s. That tag stays v1.0.0 for all of 1.x: every 1.x release must set the project up, apply and check it with nothing to change by hand (docs/versions.md). Never move it within a major version.
 - **The `upgrade` job** (`bash e2e/upgrade-case.sh <older tag>`) installs this commit's packages into a copy of an older template tag, runs `apply`, then `upgrade` to `e2e/template.json`'s tag after a dry run that must write nothing, and checks it with `doctor` online (the core against the new tag), the typecheck, the validator and a second `upgrade` with nothing to do.
 - Both scripts source `e2e/lib.sh` (the log steps, the snapshots, packing the kit and making a template copy).
 
