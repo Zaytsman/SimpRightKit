@@ -2,6 +2,10 @@
 
 The kit's packages share one version; each release lists what changed in each of them.
 
+## 1.0.1 (unreleased)
+
+- **The kit's checks:** the E2E sets up SimpRightTemplate v1.0.0, the template that ships with kit 1.0 (`e2e/template.json`). The frozen case is at v1.0.0 and stays there for all of 1.x, the guard of what `docs/versions.md` promises. The `upgrade` job moves a copy of v0.5.0 to v1.0.0: five core files change, and the report names `CLAUDE.md`.
+
 ## 1.0.0 (2026-12-17)
 
 The first stable release. From here on, a 1.x release breaks nothing that [docs/versions.md](https://github.com/Zaytsman/SimpRightKit/blob/main/docs/versions.md) promises: `simpright.yml`, the scenario and bug files, the commands, the files `apply` owns, what you type, the CI actions and the published site. A breaking change waits for 2.0.
