@@ -46,16 +46,52 @@ const TEMPLATE: Record<string, Record<string, string>> = {
   'v0.2.0': { 'src/core.ts': 'export const core = 2;\n', 'docs/rules.md': '# Rules\n', 'docs/new.md': '# New\n', 'simpright.yml': V2_CONFIG },
 };
 
+/**
+ * Files outside the core that the template changed too, with their text in v0.1.0 and v0.2.0 (none when v0.2.0 moved
+ * the file). A project has only the ones its test gives it.
+ */
+const CHANGED_TOO: Record<string, [string, string?]> = {
+  '.claude/skills/x/SKILL.md': ['# Skill 1\n', '# Skill 2\n'],
+  '.github/workflows/tests.yml': ['- uses: a/b@111 # v1\n', '- uses: a/b@222 # v2\n'],
+  'CLAUDE.md': ['# Rules\n', '# Rules\n\nNever edit a core file.\n'],
+  'README.md': ['# Template 0.1\n', '# Template 0.2\n'],
+  'docs/index.md': ['# The docs, elsewhere\n', '# The docs, here\n'],
+  'docs/moved.md': ['# A page\n'],
+  'docs/taken.md': ['# Old\n', '# New\n'],
+  'package.json': ['{ "version": "0.1.0" }\n', '{ "version": "0.2.0" }\n'],
+};
+
 /** The template's tags as GitHub's API lists them: another major version and a pre-release are never the default. */
 const TAGS = [{ name: 'v1.0.0' }, { name: 'v0.10.0-rc.1' }, { name: 'v0.2.0' }, { name: 'v0.1.0' }];
-const TAGS_URL = 'https://api.github.com/repos/Zaytsman/SimpRightTemplate/tags';
+const API_URL = 'https://api.github.com/repos/Zaytsman/SimpRightTemplate';
+const TAGS_URL = `${API_URL}/tags`;
+
+/** What GitHub's API answers for the two versions' comparison. */
+const COMPARE_URL = `${API_URL}/compare/v0.1.0...v0.2.0`;
+const COMPARISON = {
+  files: [
+    { status: 'modified', filename: 'src/core.ts' },
+    { status: 'added', filename: 'docs/new.md' },
+    { status: 'removed', filename: 'src/gone.ts' },
+    { status: 'modified', filename: 'simpright.yml' },
+    ...Object.entries(CHANGED_TOO).map(([file, [, after]]) =>
+      after === undefined ? { status: 'renamed', filename: 'docs/elsewhere.md', previous_filename: file } : { status: 'modified', filename: file },
+    ),
+  ],
+};
 
 const templateFetch = (async (url: string | URL) => {
   if (String(url).startsWith(TAGS_URL)) return Response.json(TAGS);
-  const match = /\/refs\/tags\/([^/]+)\/(.+)$/.exec(String(url));
-  const text = match ? TEMPLATE[match[1]!]?.[match[2]!] : undefined;
+  if (String(url) === COMPARE_URL) return Response.json(COMPARISON);
+  const [, tag, file] = /\/refs\/tags\/([^/]+)\/(.+)$/.exec(String(url)) ?? [];
+  const text = tag && file ? (TEMPLATE[tag]?.[file] ?? CHANGED_TOO[file]?.[tag === 'v0.1.0' ? 0 : 1]) : undefined;
   return text === undefined ? new Response('404: Not Found', { status: 404 }) : new Response(text);
 }) as typeof fetch;
+
+/** The same, with GitHub's API refusing the requests that start with `refused`. */
+const limitedFetch = (refused: string) =>
+  (async (url: string | URL) =>
+    String(url).startsWith(refused) ? new Response('rate limited', { status: 403, statusText: 'Forbidden' }) : templateFetch(url)) as typeof fetch;
 
 const config = (template = 'v0.1.0'): Config =>
   ({ template, core: { files: ['src/core.ts', 'docs/rules.md', 'src/gone.ts'], seams: ['src/roles.ts'] } }) as unknown as Config;
@@ -65,11 +101,11 @@ afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
-/** A project whose core is the template's v0.1.0. */
-function project(): string {
+/** A project whose core is the template's v0.1.0, with the files in `own` next to it. */
+function project(own: Record<string, string> = {}): string {
   const root = mkdtempSync(path.join(os.tmpdir(), 'simpright-upgrade-'));
   roots.push(root);
-  const files = { ...TEMPLATE['v0.1.0'], 'src/roles.ts': "export const ROLES = ['default'] as const;\n" };
+  const files = { ...TEMPLATE['v0.1.0'], 'src/roles.ts': "export const ROLES = ['default'] as const;\n", ...own };
   for (const [file, text] of Object.entries(files)) {
     mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
     writeFileSync(path.join(root, file), text);
@@ -102,6 +138,49 @@ describe('simpright upgrade', () => {
     const report = upgradeReport(result).join('\n');
     assert.match(report, /Moved the core files from SimpRightTemplate v0\.1\.0 to v0\.2\.0/);
     assert.match(report, /src\/project\.ts: a seam the new core imports/);
+    assert.deepEqual(result.own, []);
+    assert.doesNotMatch(report, /template changed too/, 'nothing to say about files the project does not have');
+  });
+
+  it("names the project's own files that the template changed too, and leaves them as they are", async () => {
+    const own = {
+      'CLAUDE.md': '# Rules\n\nOur own.\n',
+      'docs/index.md': '# The docs, elsewhere\r\n',
+      'docs/moved.md': '# A page\n',
+      'docs/taken.md': '# New\n',
+      // Never named: apply writes the skill, Dependabot the pins, the setup the README, npm the package files.
+      '.claude/skills/x/SKILL.md': '# Skill 1\n',
+      '.simpright/state.json': JSON.stringify({ kit: '0.1.0', files: { '.claude/skills/x/SKILL.md': 'sha256-1' } }),
+      '.github/workflows/tests.yml': '- uses: a/b@111 # v1\n',
+      'README.md': '# Shop tests\n',
+      'package.json': '{ "version": "0.1.0" }\n',
+    };
+    const root = project(own);
+    for (const dryRun of [true, false]) {
+      const result = await run(root, { dryRun });
+      assert.deepEqual(result.own, [
+        { file: 'CLAUDE.md', replaceable: false },
+        { file: 'docs/index.md', replaceable: true },
+        { file: 'docs/moved.md', replaceable: false },
+      ]);
+      const report = upgradeReport(result, { dryRun }).join('\n');
+      assert.match(report, /^Your own files that the template changed too/m);
+      assert.match(report, /copy v0\.2\.0's \(1\): docs\/index\.md$/m);
+      assert.match(report, /compare.* \(2\): CLAUDE\.md, docs\/moved\.md$/m);
+      assert.match(report, /https:\/\/github\.com\/Zaytsman\/SimpRightTemplate\/compare\/v0\.1\.0\.\.\.v0\.2\.0$/m);
+    }
+    for (const [file, text] of Object.entries(own)) assert.equal(read(root, file), text, `${file} stays as it is`);
+  });
+
+  it("upgrades all the same when GitHub doesn't give the comparison, and links it", async () => {
+    const result = await run(project({ 'CLAUDE.md': '# Rules\n' }), { fetch: limitedFetch(COMPARE_URL) });
+    assert.deepEqual(result.problems, []);
+    assert.equal(result.written, true);
+    assert.deepEqual(result.own, []);
+    assert.match(
+      upgradeReport(result).join('\n'),
+      /^Couldn't list your own files that the template changed too \(.*403 Forbidden\).*\/compare\/v0\.1\.0\.\.\.v0\.2\.0$/m,
+    );
   });
 
   it('writes nothing with --dry-run, and shows the diffs', async () => {
@@ -146,9 +225,7 @@ describe('simpright upgrade', () => {
     assert.match(noKit.problems[0]!, /pass --template <tag>/);
     const noTag = await upgrade(project(), config(), { fetch: templateFetch, kitVersion: '7.1.0' });
     assert.match(noTag.problems[0]!, /no v7\.x\.y tag yet/);
-    const limited = (async (url: string | URL) =>
-      String(url).startsWith(TAGS_URL) ? new Response('rate limited', { status: 403, statusText: 'Forbidden' }) : templateFetch(url)) as typeof fetch;
-    const unread = await upgrade(project(), config(), { fetch: limited, kitVersion: '0.5.0' });
+    const unread = await upgrade(project(), config(), { fetch: limitedFetch(TAGS_URL), kitVersion: '0.5.0' });
     assert.match(unread.problems[0]!, /Couldn't read SimpRightTemplate's tags: .*403 Forbidden\. Pass --template <tag>\./);
     assert.equal(unread.written, false);
   });

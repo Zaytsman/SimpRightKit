@@ -28,7 +28,8 @@ const USAGE = `usage: simpright init [--root <dir>] (--answers <file> | --defaul
               plugins as plain skills and agents in .claude/ (the QA agents with parts.agents), and the kit's packages
               and scripts in package.json
   upgrade     move the core files to a newer SimpRightTemplate version: they must be the template's at the version
-              simpright.yml names; writes the new version's, and sets template and core in simpright.yml
+              simpright.yml names; writes the new version's, sets template and core in simpright.yml, and names the
+              project's own files that the template changed too
   --root      the project's folder (default: the nearest folder up with simpright.yml)
   --answers   init: the answers file (YAML)
   --defaults  init: keep the template as it is

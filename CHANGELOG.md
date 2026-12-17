@@ -4,11 +4,12 @@ The kit's packages share one version; each release lists what changed in each of
 
 ## 1.0.0 (unreleased)
 
-The fixes from the release candidate's trial: a new project set up with a login, its own folders and runs, a work branch and rulesets, then its first tests written with the QA agents.
+The fixes from the release candidate's trials: a new project set up with a login, its own folders and runs, a work branch and rulesets, then its first tests written with the QA agents; and an older project moved from 0.4 to 0.5.
 
 - **simpright:**
   - **`doctor` notes a run that selects no test:** by its project, grep and paths, from the scenario files (with the scenarios part). Playwright would stop with "No tests found" and fail it, a scheduled run on its schedule too: in a project whose examples went, every run; later, a smoke run before any test is tagged `@smoke`. A note, not a problem, since a new project has no tests yet.
   - **`init` takes `app.source`,** a checkout of the app's code (e.g. `../shop`), and writes it as `paths.appSource`, which the QA agents read: the contract writer as its default source, the others as a second one. Nothing checks it exists: CI has no checkout.
+  - **`upgrade` names the project's own files that the template changed too** (a seam, `CLAUDE.md`, the docs' index), and leaves them as they are, as before: the ones the project hasn't changed, where it can copy the new version's, and the ones to compare, with a link to the template's changes. The project moved from 0.4 to 0.5 kept its old docs index, whose links had gone dead, and nothing said so.
   - `portal.healthThreshold` says what it is: the highest failure rate at which a regression still counts as healthy.
 - **@simpright/portal:** a regression at its threshold is healthy (it had to be below it, so a threshold of 0% showed every run "Unhealthy", failures or none), and its chart's line and points follow. A run without tests, such as a smoke run before any test is tagged, is grey ("No tests") in the run history, the run list and its dot in Latest reports, where it showed green ("0 passed"); a regression whose latest run has none is neither healthy nor unhealthy.
 - **The `simpright` plugin** (the setup):
@@ -16,13 +17,14 @@ The fixes from the release candidate's trial: a new project set up with a login,
   - round 1 asks where the app's source is (optional);
   - round 1's choice of app says what each option keeps: "My own app", or "The examples, as they are" (logged out, unchanged), since "which app" had two right answers when the app to test is the examples' site;
   - the report names the runs `doctor` notes without tests, and when the first scheduled one runs; `/simpright:doctor` explains the note.
+- **Docs:** `docs/versions.md` promises `simpright upgrade` for 1.x with the other commands; the table had left it out.
 - **The kit's checks:** the E2E sets up SimpRightTemplate v0.5.0, the template that ships with this kit (`e2e/template.json`), with the framework docs as core files and `uiAuthMode` in the env file. The frozen case moves to it too (until 1.0.0 it follows the latest tag), and the `upgrade` job moves a copy of v0.4.1 to v0.5.0: the first upgrade that changes core files (the 11 docs new in the core; `conventions.md`, `env.ts` and four more changed). The frozen case's answers set `app.source`.
 
 ## 0.5.0 (2026-12-05)
 
 The release candidate for 1.0: the docs (a page per part, `simpright.yml`'s reference, the guide to building your framework, versions and upgrades), `simpright upgrade` for a project's core files, and the portal on a fresh project. What 1.0 will promise is in [docs/versions.md](https://github.com/Zaytsman/SimpRightKit/blob/main/docs/versions.md); until 1.0.0 it can still change.
 
-To upgrade from 0.4.x: the three packages at 0.5.0 (one Dependabot pull request, group `simpright-kit`), `npm install`, then `npx simpright apply`, which rewrites the setup's files in `.claude/` and, with the CI part, the actions' pins (`doctor` fails until it has run). Then take SimpRightTemplate v0.5.0's core, with the framework docs as core files and `uiAuthMode` in the env file: `npx simpright upgrade --dry-run`, then `npx simpright upgrade`.
+To upgrade from 0.4.x: the three packages at 0.5.0 (one Dependabot pull request, group `simpright-kit`), `npm install`, then `npx simpright apply`, which rewrites the setup's files in `.claude/` and, with the CI part, the actions' pins (`doctor` fails until it has run). Then take SimpRightTemplate v0.5.0's core, with the framework docs as core files and `uiAuthMode` in the env file: `npx simpright upgrade --dry-run`, then `npx simpright upgrade`. Two files of your own changed in the template too, and `upgrade` leaves them as they are: copy the new `docs/framework/README.md`, the docs' index, unless you wrote your own, and add to `CLAUDE.md` the template's line that the framework docs are core files ([the template's changes](https://github.com/Zaytsman/SimpRightTemplate/compare/v0.4.1...v0.5.0)).
 
 - **Docs:**
   - a page per part, each with what the part does, what it needs, its keys, and how to turn it on and off: the READMEs of the packages, the CI part and the plugins, and new pages for the wiki (`docs/wiki.md`) and API coverage (`docs/coverage.md`);
