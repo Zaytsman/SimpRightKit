@@ -4,7 +4,7 @@ The installable parts of [SimpRight](https://github.com/Zaytsman/SimpRight), a T
 
 | Part | What it does | Commands |
 |---|---|---|
-| [`simpright`](packages/simpright) | Sets up a fresh copy of the template from your answers. Writes what the parts in `simpright.yml` ask for: the CI workflows, the kit's Claude Code plugins as plain skills and agents, and the kit's packages and scripts in `package.json`. Checks that the setup is consistent: `simpright.yml` and how its parts fit together, the test runs against the workflows, the generated files, the core files against the template. Holds `simpright.yml`'s schema. | `simpright init`, `simpright apply`, `simpright doctor` |
+| [`simpright`](packages/simpright) | Sets up a fresh copy of the template from your answers. Writes what the parts in `simpright.yml` ask for: the CI workflows, the kit's Claude Code plugins as plain skills and agents, and the kit's packages and scripts in `package.json`. Checks that the setup is consistent: `simpright.yml` and how its parts fit together, the test runs against the workflows, the generated files, the core files against the template. Moves the core files to a newer template version. Holds `simpright.yml`'s schema. | `simpright init`, `simpright apply`, `simpright doctor`, `simpright upgrade` |
 | [`@simpright/scenarios`](packages/scenarios) | Test scenarios and bugs as YAML files: their schemas, and checks that keep them and the Playwright specs in sync. | `simpright-scenarios validate`, `simpright-scenarios check-step-titles` |
 | [`@simpright/portal`](packages/portal) | A static dashboard for Playwright runs (run history, trends, known issues) with Test Cases and Bugs pages, published into any folder, such as a `gh-pages` branch. | `simpright-portal publish-run`, `simpright-portal build-pages` |
 | [The CI actions](actions) | GitHub Actions composite actions: install, run the tests, publish the run and the pages to GitHub Pages, squash the `gh-pages` history, publish a wiki. `simpright apply` writes the workflows that use them (`parts.ci`). | `uses: Zaytsman/SimpRightKit/actions/<name>@<commit>` |
@@ -49,7 +49,7 @@ A Playwright project that didn't start from the template can use the parts too: 
 
 ## Status
 
-Version 0.5 is the release candidate for 1.0: the docs (a page per part, the guide, `simpright.yml`'s reference, versions and upgrades), `simpright upgrade` for a project's core files, and the portal on a fresh project, on top of 0.4's setup (`simpright init` and `/simpright-setup`, every part through `apply` and `doctor`), 0.3's QA agents, 0.2's GitHub Actions and 0.1's packages (the parts that were scripts in SimpRight). 1.0 follows once a trial of the guide on a fresh repository is done: [versions](docs/versions.md) says what it will promise.
+Stable since 1.0. `simpright.yml`, the scenario and bug files, the commands, the files `apply` owns, the CI actions and the published site keep working through 1.x, and a breaking change waits for 2.0: [versions](docs/versions.md) has the whole promise, and the [CHANGELOG](CHANGELOG.md) each release's changes and upgrade steps.
 
 ## Development
 
