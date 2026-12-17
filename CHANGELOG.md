@@ -2,7 +2,7 @@
 
 The kit's packages share one version; each release lists what changed in each of them.
 
-## 1.0.0 (unreleased)
+## 1.0.0 (2026-12-17)
 
 The first stable release. From here on, a 1.x release breaks nothing that [docs/versions.md](https://github.com/Zaytsman/SimpRightKit/blob/main/docs/versions.md) promises: `simpright.yml`, the scenario and bug files, the commands, the files `apply` owns, what you type, the CI actions and the published site. A breaking change waits for 2.0.
 
