@@ -4,7 +4,11 @@ The kit's packages share one version; each release lists what changed in each of
 
 ## 1.0.0 (unreleased)
 
-The fixes from the release candidate's trials: a new project set up with a login, its own folders and runs, a work branch and rulesets, then its first tests written with the QA agents; and an older project moved from 0.4 to 0.5.
+The first stable release. From here on, a 1.x release breaks nothing that [docs/versions.md](https://github.com/Zaytsman/SimpRightKit/blob/main/docs/versions.md) promises: `simpright.yml`, the scenario and bug files, the commands, the files `apply` owns, what you type, the CI actions and the published site. A breaking change waits for 2.0.
+
+Since 0.5.0 it has the fixes from the release candidate's trials: a new project set up with a login, its own folders and runs, a work branch and rulesets, then its first tests written with the QA agents; and an older project moved from 0.4 to 0.5.
+
+To upgrade from 0.5.x: the three packages at 1.0.0 (one Dependabot pull request, group `simpright-kit`), `npm install`, then `npx simpright apply`, which rewrites the setup's files in `.claude/` and, with the CI part, the actions' pins (`doctor` fails until it has run). Nothing in `simpright.yml` has to change. Then move the core to SimpRightTemplate v1.0.0, which comes out right after the kit because it pins it: `npx simpright upgrade --dry-run`, then `npx simpright upgrade`.
 
 - **simpright:**
   - **`doctor` notes a run that selects no test:** by its project, grep and paths, from the scenario files (with the scenarios part). Playwright would stop with "No tests found" and fail it, a scheduled run on its schedule too: in a project whose examples went, every run; later, a smoke run before any test is tagged `@smoke`. A note, not a problem, since a new project has no tests yet.
@@ -17,8 +21,8 @@ The fixes from the release candidate's trials: a new project set up with a login
   - round 1 asks where the app's source is (optional);
   - round 1's choice of app says what each option keeps: "My own app", or "The examples, as they are" (logged out, unchanged), since "which app" had two right answers when the app to test is the examples' site;
   - the report names the runs `doctor` notes without tests, and when the first scheduled one runs; `/simpright:doctor` explains the note.
-- **Docs:** `docs/versions.md` promises `simpright upgrade` for 1.x with the other commands; the table had left it out.
-- **The kit's checks:** the E2E sets up SimpRightTemplate v0.5.0, the template that ships with this kit (`e2e/template.json`), with the framework docs as core files and `uiAuthMode` in the env file. The frozen case moves to it too (until 1.0.0 it follows the latest tag), and the `upgrade` job moves a copy of v0.4.1 to v0.5.0: the first upgrade that changes core files (the 11 docs new in the core; `conventions.md`, `env.ts` and four more changed). The frozen case's answers set `app.source`.
+- **Docs:** every list of the commands now has `simpright upgrade`, the 1.x promise in `docs/versions.md` first: that table, the kit's README and the package's had left it out.
+- **The kit's checks:** the E2E sets up SimpRightTemplate v0.5.0, the template that ships with this kit (`e2e/template.json`), with the framework docs as core files and `uiAuthMode` in the env file. The frozen case moves to it too (it follows the latest tag until the template's 1.0.0, then stays there for all of 1.x), and the `upgrade` job moves a copy of v0.4.1 to v0.5.0: the first upgrade that changes core files (the 11 docs new in the core; `conventions.md`, `env.ts` and four more changed). The frozen case's answers set `app.source`.
 
 ## 0.5.0 (2026-12-05)
 

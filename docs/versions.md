@@ -2,7 +2,7 @@
 
 The kit's packages, its CI actions and its plugins share one version: a kit release pins them all. SimpRightTemplate has versions of its own, git tags, and `template` in a project's `simpright.yml` records the one its core files came from.
 
-Until 1.0.0, a minor release may change anything below, and its [CHANGELOG](../CHANGELOG.md) entry says how to upgrade. From 1.0.0 on, the kit and the template follow semantic versioning: a breaking change waits for the next major release, and comes with the CHANGELOG's steps and, for a key that moved or went, one line from every command that says so.
+From 1.0.0 on, the kit and the template follow semantic versioning: a breaking change waits for the next major release, and comes with the [CHANGELOG](../CHANGELOG.md)'s steps and, for a key that moved or went, one line from every command that says so. Before 1.0.0, a minor release could change anything below; its CHANGELOG entry says how to upgrade.
 
 ## What the kit keeps stable in 1.x
 

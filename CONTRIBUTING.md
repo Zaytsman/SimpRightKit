@@ -3,7 +3,7 @@
 ## Layout
 
 ```text
-packages/simpright/       simpright: the CLI (init, apply, doctor) and simpright.yml's schema and reader. init and what
+packages/simpright/       simpright: the CLI (init, apply, doctor, upgrade) and simpright.yml's schema and reader. init and what
                           it knows about the template: src/init.ts, src/answers.ts (with init-answers.schema.json),
                           src/template.ts, src/yaml-text.ts. apply's parts: the workflow templates (src/generate.ts),
                           the plugins as plain files (src/plain.ts), the package.json entries (src/package-json.ts),
