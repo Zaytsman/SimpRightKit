@@ -21,17 +21,31 @@ export async function fetchTemplateFile(version: string, file: string, fetchFile
   return withLf(await response.text());
 }
 
-/**
- * The newest tag of SimpRightTemplate in `major` (v<major>.<minor>.<patch>), read from GitHub's API without a token;
- * undefined when the template has none yet. A kit of one major version works with any template of the same major.
- */
-export async function newestTemplateTag(major: number, fetchFile: typeof fetch): Promise<string | undefined> {
-  const url = `https://api.github.com/repos/${TEMPLATE_REPO}/tags?per_page=100`;
+/** What GitHub's API says about the template's repository at `resource`, read without a token (60 requests an hour). */
+async function templateApi<T>(resource: string, fetchFile: typeof fetch): Promise<T> {
+  const url = `https://api.github.com/repos/${TEMPLATE_REPO}/${resource}`;
   const response = await fetchFile(url, { headers: { accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   if (!response.ok) throw new Error(`${url}: ${response.status} ${response.statusText}`);
+  return (await response.json()) as T;
+}
+
+/**
+ * The newest tag of SimpRightTemplate in `major` (v<major>.<minor>.<patch>); undefined when the template has none yet.
+ * A kit of one major version works with any template of the same major.
+ */
+export async function newestTemplateTag(major: number, fetchFile: typeof fetch): Promise<string | undefined> {
   const pattern = new RegExp(`^v${major}\\.\\d+\\.\\d+$`);
-  const tags = ((await response.json()) as { name?: unknown }[]).map((tag) => String(tag.name)).filter((name) => pattern.test(name));
+  const tags = (await templateApi<{ name?: unknown }[]>('tags?per_page=100', fetchFile)).map((tag) => String(tag.name)).filter((name) => pattern.test(name));
   return tags.reduce<string | undefined>((newest, tag) => (newest === undefined || isNewerVersion(tag, newest) ? tag : newest), undefined);
+}
+
+/**
+ * The files SimpRightTemplate changed between two versions, by their names in the older one; the files it added or
+ * removed aren't among them.
+ */
+export async function changedTemplateFiles(from: string, to: string, fetchFile: typeof fetch): Promise<string[]> {
+  const { files } = await templateApi<{ files: { status: string; filename: string; previous_filename?: string }[] }>(`compare/${from}...${to}`, fetchFile);
+  return files.filter(({ status }) => status !== 'added' && status !== 'removed').map(({ filename, previous_filename }) => previous_filename ?? filename);
 }
 
 /** Whether a project's `file` is still the template's: a workflow apart from its action pins, which Dependabot bumps. */

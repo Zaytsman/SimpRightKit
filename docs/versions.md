@@ -10,7 +10,7 @@ Until 1.0.0, a minor release may change anything below, and its [CHANGELOG](../C
 |---|---|
 | `simpright.yml` and `init`'s answers file | Every key and value the 1.0 schemas accept keeps its meaning. New keys are optional. |
 | Scenario and bug files | A file that's valid under 1.0 stays valid. A new check that would fail a 1.0 project comes as a warning until the next major release; a fix to a check that wrongly passed is a fix. |
-| The commands | `simpright init`, `apply` and `doctor`; `simpright-scenarios validate` and `check-step-titles`; `simpright-portal publish-run`, `build-pages`, `build-test-cases`, `build-bugs`, `build-config` and `preview`: their names, their options and their exit codes (0, 1, 2). |
+| The commands | `simpright init`, `apply`, `doctor` and `upgrade`; `simpright-scenarios validate` and `check-step-titles`; `simpright-portal publish-run`, `build-pages`, `build-test-cases`, `build-bugs`, `build-config` and `preview`: their names, their options and their exit codes (0, 1, 2). |
 | The files `apply` owns | Their paths: the workflows (a run's `workflow` name included), `.github/dependabot.yml`, the skills and agents in `.claude/`, `.simpright/state.json`; and the npm scripts' names. Their content changes in any release: rewriting it is what `apply` is for. |
 | What you type | `/simpright-setup`, `/simpright-doctor`, `/simpright-qa-<skill>` and the agents' names. New ones may come; none is renamed or removed. |
 | The CI actions | `Zaytsman/SimpRightKit/actions/<name>` and their inputs (a new input is optional), and the site they publish. |
@@ -40,11 +40,13 @@ Without Dependabot, the same by hand: the three packages at the new version (`np
 A project never edits a core file (`core.files`): `npm run doctor` compares them with the template at the `template` tag, and `verify` fails while one differs. So moving to a newer template version is a plain replacement:
 
 ```bash
-npx simpright upgrade --dry-run                 # the core files that change, and the steps of the release's notes
+npx simpright upgrade --dry-run                 # the core files that change, and your own files that the template changed too
 npx simpright upgrade [--template <tag>]        # without --template: the template's newest tag of this kit's major version
 ```
 
-It stops when a core file differs from the recorded tag; it writes the new version's core files, updates `template` and `core` in `simpright.yml` (comments kept), and never touches the seams. A core file the new version drops stays as your own file, and the report names it. The template's release notes say when a seam needs a change; the typecheck shows where.
+It stops when a core file differs from the recorded tag; it writes the new version's core files, updates `template` and `core` in `simpright.yml` (comments kept), and never touches the seams. A core file the new version drops stays as your own file, and the report names it.
+
+Your own files that came with the template, such as a seam, `CLAUDE.md` or the docs' index (`docs/framework/README.md`), stay as they are too, even when the new version changes them. The report names them: copy the new version's where you haven't changed the file, and compare the others with yours; it links the template's changes. The release notes say when a seam needs a change; the typecheck shows where.
 
 ## Your own changes
 

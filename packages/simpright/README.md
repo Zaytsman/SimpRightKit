@@ -118,6 +118,7 @@ npx simpright upgrade [--template <tag>] # without --template: the template's ne
 - Without `--template` it takes SimpRightTemplate's newest tag of the kit's own major version (kit 1.x: the newest v1.x.y), which it reads from GitHub's API with no token.
 - It reads the new version's `simpright.yml` and core files from GitHub, writes the core files that differ (new ones too), and sets `template` and `core` in `simpright.yml` (the new version's list with its comments; the rest of the file stays as it is).
 - It never touches the seams (`src/config/project.ts`, `src/config/roles.ts`); a seam the new core needs that the project doesn't have is named in its report. A file the new version drops from the core stays, as the project's own.
+- It names your own files that the template changed between the two versions as well, such as a seam, `CLAUDE.md` or the docs' index, and leaves them as they are: the ones you haven't changed, where you can copy the new version's, and the ones to compare with yours, with a link to the template's changes. The README, `simpright.yml`, the package files and what `apply` writes are never named. When GitHub's API doesn't answer, the upgrade goes on and gives the link alone.
 - Then `npm run typecheck` (a changed seam shows there), `npx simpright doctor`, and the release's notes, which name any step for the project's own files. [Versions and upgrades](../../docs/versions.md) has the whole routine.
 
 ## The schemas

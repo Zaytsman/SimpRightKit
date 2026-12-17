@@ -114,7 +114,7 @@ Your own runs are `runs` entries: a schedule in UTC, a grep, folders, an area pi
 ## 8. Keeping current
 
 - **The kit:** Dependabot's `simpright-kit` pull request moves the packages and the actions' pins together; run `npm run apply` on its branch, then merge once `verify` passes.
-- **The core:** `npx simpright upgrade` moves the core files to a newer template version. Never edit a core file: a change the core needs goes into the template.
+- **The core:** `npx simpright upgrade` moves the core files to a newer template version, and names your own files that the template changed too. Never edit a core file: a change the core needs goes into the template.
 - **Anything off?** `npm run doctor`, or `/simpright-doctor` for the explanation and the GitHub settings.
 
 What a release may change, and the steps: [versions and upgrades](versions.md).

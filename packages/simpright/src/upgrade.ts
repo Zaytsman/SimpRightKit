@@ -4,6 +4,8 @@
 // simpright.yml (its core list) and core files from GitHub, writes the files that differ, and sets template and core in
 // simpright.yml, with the new version's comments in core and the rest of the file as it is. The seams are the project's
 // own files and stay as they are; a file the new version no longer lists in its core stays too, as the project's own.
+// The report names the project's own files that the new version changes as well (a seam, CLAUDE.md, the docs' index), so
+// nobody has to find out from a dead link that the template's copy moved on.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -12,9 +14,12 @@ import { CONFIG_FILE, type Config } from './config.ts';
 import { unifiedDiff } from './diff.ts';
 import { checkTemplate, coreChangedHint } from './doctor.ts';
 import { isNewerVersion } from './kit.ts';
-import { withLf } from './state.ts';
-import { fetchTemplateFile, newestTemplateTag, TEMPLATE_REPO } from './template.ts';
+import { readState, STATE_FILE, withLf } from './state.ts';
+import { changedTemplateFiles, fetchTemplateFile, newestTemplateTag, sameAsTemplate, TEMPLATE_REPO } from './template.ts';
 import { YamlText } from './yaml-text.ts';
+
+/** Files the report never names: the setup writes a project's README, and upgrade, apply, npm and Dependabot the others. */
+const NOT_NAMED = ['README.md', CONFIG_FILE, STATE_FILE, 'package.json', 'package-lock.json'];
 
 export interface UpgradeOptions {
   /** The SimpRightTemplate version to move to (a tag); when left out, the newest tag of the kit's major version. */
@@ -25,6 +30,13 @@ export interface UpgradeOptions {
   dryRun?: boolean;
   /** Reads the template's files (tests pass a stub); the global fetch by default. */
   fetch?: typeof fetch;
+}
+
+/** A file of the project's own that the new template version changes too. */
+export interface OwnFile {
+  file: string;
+  /** The project hasn't changed it since the old version, so the new version's copy can replace it. */
+  replaceable: boolean;
 }
 
 export interface UpgradeResult {
@@ -39,6 +51,10 @@ export interface UpgradeResult {
   dropped: string[];
   /** Seams the new version's core imports that the project doesn't have yet. */
   missingSeams: string[];
+  /** The project's own files that the new version changes too: upgrade leaves them as they are, and the report names them. */
+  own: OwnFile[];
+  /** Why GitHub didn't give them; the upgrade goes on without them. */
+  ownUnread?: string;
   /** Each changed file's diff and simpright.yml's, for --dry-run; an added file is listed, not shown. */
   diffs: string[];
   /** What stopped the upgrade, and what to do about it. */
@@ -49,10 +65,27 @@ export interface UpgradeResult {
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
+/**
+ * The project's own files that the template changed between `from` and `to`, apart from those that already have the new
+ * text. `core`: the core files of both versions, which upgrade moves itself; what apply generated isn't the project's.
+ */
+async function ownFilesChanged(root: string, from: string, to: string, core: string[], fetchFile: typeof fetch): Promise<OwnFile[]> {
+  const skipped = new Set([...core, ...Object.keys(readState(root)?.files ?? {}), ...NOT_NAMED]);
+  const files = (await changedTemplateFiles(from, to, fetchFile)).filter((file) => !skipped.has(file) && existsSync(path.join(root, file)));
+  const compared = files.map(async (file): Promise<OwnFile | undefined> => {
+    const ours = readFileSync(path.join(root, file), 'utf8');
+    const [before, after] = await Promise.all([from, to].map((version) => fetchTemplateFile(version, file, fetchFile)));
+    const same = (a?: string, b?: string) => a !== undefined && b !== undefined && sameAsTemplate(file, a, b);
+    if (same(before, after) || same(ours, after)) return undefined;
+    return { file, replaceable: after !== undefined && same(ours, before) };
+  });
+  return (await Promise.all(compared)).filter((own) => own !== undefined);
+}
+
 /** Moves the core files of the project in `root` to the template version `options.template` names. */
 export async function upgrade(root: string, config: Config, options: UpgradeOptions = {}): Promise<UpgradeResult> {
   const from = config.template;
-  const result: UpgradeResult = { from, changed: [], added: [], dropped: [], missingSeams: [], diffs: [], problems: [], hints: [], written: false };
+  const result: UpgradeResult = { from, changed: [], added: [], dropped: [], missingSeams: [], own: [], diffs: [], problems: [], hints: [], written: false };
   const fetchFile = options.fetch ?? fetch;
   const exists = (file: string) => existsSync(path.join(root, file));
   const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
@@ -137,6 +170,11 @@ export async function upgrade(root: string, config: Config, options: UpgradeOpti
   }
   result.dropped = config.core.files.filter((file) => !targetFiles.includes(file));
   result.missingSeams = (target.seams ?? []).filter((file) => !exists(file));
+  try {
+    result.own = await ownFilesChanged(root, from, to, [...config.core.files, ...targetFiles], fetchFile);
+  } catch (error) {
+    result.ownUnread = message(error);
+  }
 
   const before = withLf(read(CONFIG_FILE));
   const yaml = new YamlText(before);
@@ -171,6 +209,16 @@ export function upgradeReport(result: UpgradeResult, options: { dryRun?: boolean
   lines.push(`  ${CONFIG_FILE}: template ${result.to}, and its core list as ${result.to} has it`);
   for (const seam of result.missingSeams) {
     lines.push(`  ${seam}: a seam the new core imports, which your project doesn't have yet: add it (the template's: https://github.com/${TEMPLATE_REPO}/blob/${result.to}/${seam})`);
+  }
+  const comparison = `https://github.com/${TEMPLATE_REPO}/compare/${result.from}...${result.to}`;
+  const own = (replaceable: boolean) => result.own.filter((changed) => changed.replaceable === replaceable).map((changed) => changed.file);
+  if (result.own.length > 0) {
+    lines.push('Your own files that the template changed too, which upgrade leaves as they are:');
+    list(`unchanged in your project, so you can copy ${result.to}'s`, own(true));
+    list('to compare with yours, taking what you need', own(false));
+    lines.push(`  the template's changes: ${comparison}`);
+  } else if (result.ownUnread) {
+    lines.push(`Couldn't list your own files that the template changed too (${result.ownUnread}). The template's changes: ${comparison}`);
   }
   if (options.dryRun) {
     lines.push('', ...result.diffs, `Nothing written (--dry-run). Without --dry-run, upgrade writes these changes.`);
