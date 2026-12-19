@@ -195,7 +195,7 @@ function apiOnly(project: Project) {
 const project = sampleProject();
 const apiProject = sampleProject();
 try {
-  // The sample's workflows don't run in the kit's repository, so the demo has no area picker: its Test Cases pages
+  // The sample's workflows don't run in the kit's repository, so the demo has no area picker: its Test Cases page
   // would offer a "Run on GitHub" button that leads nowhere.
   project.edit('simpright.yml', '    areaPicker: true\n    keep: 5\n', '    keep: 5\n');
   buildSite(project, SITE, PLAN);
@@ -216,7 +216,10 @@ cpSync(SITE, PACKAGE_SAMPLE, { recursive: true });
 const pages = [
   'index.html',
   'bugs/index.html',
-  ...readdirSync(path.join(PACKAGE_SAMPLE, 'test-cases')).map((layer) => `test-cases/${layer}/index.html`),
+  'test-cases/index.html',
+  ...readdirSync(path.join(PACKAGE_SAMPLE, 'test-cases'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((layer) => `test-cases/${layer.name}/index.html`),
 ];
 for (const page of pages) {
   const file = path.join(PACKAGE_SAMPLE, page);

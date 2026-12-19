@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <!-- One page for every scenario layer: simpright-portal build-test-cases copies it to test-cases/<layer>/
-       next to that layer's scenarios-data.js (window.SCENARIO_CATALOG). -->
+  <!-- The Test Cases page, with every scenario layer: simpright-portal build-test-cases copies it to test-cases/
+       next to layers.js (window.TEST_CASE_LAYERS, the layers in the switch) and <layer>/scenarios-data.js
+       (window.SCENARIO_CATALOG), which the page loads when its layer is first opened. The data files are scripts, so
+       the page also opens straight from disk. -->
   <title>Test Cases</title>
   <!-- The portal's icon (the README banner's logo), inline like on the dashboard. -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='10' fill='%233fb950'/%3E%3Cpath d='M11 23l8 8l15-17' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -622,7 +624,7 @@
       .step-card { gap: 10px; padding: 10px 12px; }
     }
 
-    /* Test Cases pages */
+    /* Test Cases page */
     .header-row {
       display: flex;
       align-items: center;
@@ -700,12 +702,12 @@
     <aside class="sidebar-pane">
       <div class="sidebar-header">
         <!-- The portal's logo; it and the back link lead to the portal. -->
-        <a href="../../index.html" class="brand">
+        <a href="../index.html" class="brand">
           <svg width="36" height="36" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#3fb950"/><path d="M11 23l8 8l15-17" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span><span class="brand-name" id="brand-name"></span><span class="brand-sub" id="brand-tagline"></span></span>
         </a>
         <div class="page-head">
-          <a href="../../index.html" class="back-link">
+          <a href="../index.html" class="back-link">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
             Automation Portal
           </a>
@@ -715,10 +717,8 @@
           </div>
         </div>
         <div class="header-row">
-          <nav class="layer-switch" aria-label="Test case pages">
-            <a href="../ui/" data-layer="ui">UI</a>
-            <a href="../api/" data-layer="api">API</a>
-          </nav>
+          <!-- renderSwitch() adds a link per layer; a project with one layer has no switch. -->
+          <nav class="layer-switch" id="layer-switch" aria-label="Test case layers" hidden></nav>
           <a class="run-link" id="run-link" target="_blank" rel="noreferrer" title="Open the custom test run workflow in GitHub Actions" hidden>Run on GitHub ↗</a>
         </div>
         <div class="kpi-row">
@@ -802,19 +802,27 @@
     </main>
   </div>
 
-  <script src="scenarios-data.js"></script>
+  <script src="layers.js"></script>
   <script>
     (function () {
-      const catalog = window.SCENARIO_CATALOG;
+      /** The project's layers in the switch's order: { layer, label, prefix }. The first one opens by default. */
+      const layers = window.TEST_CASE_LAYERS ?? [];
+      /** Layer -> the promise of its catalog (undefined when its data file is missing). */
+      const catalogs = new Map();
+      /** The open layer, and its catalog once that has loaded. */
+      let openLayer;
+      let catalog;
       const $ = (id) => document.getElementById(id);
       const CHEVRON = '<span class="tree-toggle" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg></span>';
 
       const state = {
         selectedId: null,
+        // Layer -> the scenario selected there, for when the reader comes back to the layer.
+        lastSelected: new Map(),
         tab: 'steps',
         search: '',
         status: 'all',
-        // Open tree groups ("area:<name>" or "file:<path>"). Everything starts collapsed; selecting a
+        // Open tree groups ("area:<layer>/<name>" or "file:<path>"). Everything starts collapsed; selecting a
         // scenario (or a #scenario= link) opens its branch, and filtering opens every matching group.
         open: new Set(),
         executing: new Set(),
@@ -851,20 +859,92 @@
       }
 
       function init() {
-        if (!catalog) {
-          $('showing-count').textContent = 'No scenario data found.';
-          $('empty-title').textContent = 'No scenario data';
-          $('empty-text').textContent = 'scenarios-data.js is missing. Build it with npm run test-cases:build.';
+        if (layers.length === 0) {
+          showNoData('layers.js');
           return;
         }
+        renderSwitch();
+        bindEvents();
+        openFromHash();
+      }
+
+      // One link per layer. Its address opens the layer (openFromHash), so Back returns to the layer before.
+      function renderSwitch() {
+        const nav = $('layer-switch');
+        nav.hidden = layers.length < 2;
+        nav.replaceChildren(...layers.map(({ layer, label }) => {
+          const link = document.createElement('a');
+          link.href = `#layer=${encodeURIComponent(layer)}`;
+          link.dataset.layer = layer;
+          link.textContent = label;
+          return link;
+        }));
+      }
+
+      /** Loads a layer's data file, once. Each file sets the same window.SCENARIO_CATALOG: it's taken as the file loads. */
+      function loadCatalog(layer) {
+        if (!catalogs.has(layer)) {
+          catalogs.set(layer, new Promise((resolve) => {
+            const script = document.createElement('script');
+            script.src = `${encodeURIComponent(layer)}/scenarios-data.js`;
+            script.onload = () => resolve(window.SCENARIO_CATALOG);
+            script.onerror = () => resolve(undefined);
+            document.head.appendChild(script);
+          }));
+        }
+        return catalogs.get(layer);
+      }
+
+      /** Opens what the address names: #scenario=<ID> (its prefix tells the layer), #layer=<layer>, else the first layer. */
+      async function openFromHash() {
+        const params = new URLSearchParams(location.hash.slice(1));
+        const id = params.get('scenario');
+        const target =
+          layers.find(({ prefix }) => id?.startsWith(`${prefix}-`)) ??
+          layers.find(({ layer }) => layer === params.get('layer')) ??
+          layers[0];
+        openLayer = target.layer;
+        document.querySelectorAll('.layer-switch a').forEach((a) => {
+          const current = a.dataset.layer === openLayer;
+          a.classList.toggle('current', current);
+          current ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+        });
+        const loaded = await loadCatalog(target.layer);
+        // The reader may have switched again while the file was loading.
+        if (openLayer !== target.layer) return;
+        if (!loaded) {
+          catalog = undefined;
+          showNoData(`${target.layer}/scenarios-data.js`);
+          return;
+        }
+        if (loaded !== catalog) {
+          if (catalog) state.lastSelected.set(catalog.layer, state.selectedId);
+          catalog = loaded;
+          state.selectedId = state.lastSelected.get(catalog.layer) ?? null;
+          renderLayer();
+          // The search and the status filter stay when the layer changes.
+          if (isFiltering()) expandAll();
+        }
+        if (id && catalog.scenarios.some((s) => s.id === id)) {
+          state.selectedId = id;
+          branchKeys(selected()).forEach((key) => state.open.add(key));
+        }
+        render();
+      }
+
+      function showNoData(file) {
+        $('scenarios-list').replaceChildren();
+        $('showing-count').textContent = 'No scenario data found.';
+        $('empty-state').hidden = false;
+        $('scenario-detail').hidden = true;
+        $('empty-title').textContent = 'No scenario data';
+        $('empty-text').textContent = `${file} is missing. Build it with npm run test-cases:build.`;
+      }
+
+      /** What the page shows about the open layer as a whole: its title, counts, workflow and build. */
+      function renderLayer() {
         document.title = catalog.portal ? `${catalog.portal.title} - ${catalog.title}` : catalog.title;
         renderBrand(catalog.portal);
-        $('page-title').textContent = catalog.title;
-        document.querySelectorAll('.layer-switch a').forEach((a) => {
-          const current = a.dataset.layer === catalog.layer;
-          a.classList.toggle('current', current);
-          if (current) a.setAttribute('aria-current', 'page');
-        });
 
         const { stats } = catalog;
         $('kpi-total').textContent = stats.total;
@@ -873,33 +953,26 @@
         $('kpi-manual').textContent = stats.manual;
         $('kpi-known').textContent = stats.knownIssues;
 
-        if (catalog.workflowUrl) {
-          $('run-link').href = catalog.workflowUrl;
-          $('run-link').hidden = false;
-        }
+        $('run-link').hidden = !catalog.workflowUrl;
+        if (catalog.workflowUrl) $('run-link').href = catalog.workflowUrl;
         const updated = new Date(catalog.generatedAt);
         const commit = catalog.commit ? catalog.commit.slice(0, 7) : '';
         $('generated-info').innerHTML = `Updated ${escapeHtml(updated.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }))}` +
           (commit ? ` · <a href="${escapeHtml(`${catalog.repoUrl}/commit/${catalog.commit}`)}" target="_blank" rel="noreferrer"><code>${escapeHtml(commit)}</code></a>` : '');
-
-        bindEvents();
-        readHash();
-        render();
       }
 
       function bindEvents() {
         $('scenario-search').addEventListener('input', (e) => {
           state.search = e.target.value.trim().toLowerCase();
           $('clear-search').hidden = !state.search;
-          if (isFiltering()) expandAll();
-          render();
+          applyFilters();
         });
         $('clear-search').addEventListener('click', () => {
           $('scenario-search').value = '';
           state.search = '';
           $('clear-search').hidden = true;
           $('scenario-search').focus();
-          render();
+          applyFilters();
         });
         document.querySelectorAll('[data-status]').forEach((button) => {
           button.addEventListener('click', () => setStatus(button.dataset.status));
@@ -908,7 +981,8 @@
           tab.addEventListener('click', () => switchTab(tab.dataset.tab));
         });
         $('btn-copy-yaml').addEventListener('click', (e) => copy(e.currentTarget, selected()?.yaml ?? ''));
-        $('btn-copy-link').addEventListener('click', (e) => copy(e.currentTarget, location.href));
+        // The shown scenario's own address: the page's may name only the layer, or nothing.
+        $('btn-copy-link').addEventListener('click', (e) => copy(e.currentTarget, `${location.href.split('#')[0]}#scenario=${encodeURIComponent(state.selectedId)}`));
         $('btn-execute').addEventListener('click', () => {
           const id = state.selectedId;
           if (!id) return;
@@ -920,10 +994,7 @@
           }
           renderSteps(selected());
         });
-        window.addEventListener('hashchange', () => {
-          readHash();
-          render();
-        });
+        window.addEventListener('hashchange', openFromHash);
         document.addEventListener('keydown', (e) => {
           if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -936,6 +1007,12 @@
       function setStatus(status) {
         state.status = status;
         document.querySelectorAll('[data-status]').forEach((b) => b.classList.toggle('active', b.dataset.status === status && (b.classList.contains('filter-pill') || status !== 'all')));
+        applyFilters();
+      }
+
+      /** Shows what the search and the status filter select, with every group open. Before the data has loaded, openFromHash() does it. */
+      function applyFilters() {
+        if (!catalog) return;
         if (isFiltering()) expandAll();
         render();
       }
@@ -944,14 +1021,19 @@
         return Boolean(state.search) || state.status !== 'all';
       }
 
+      /** An area's key in state.open, with its layer: both layers can have an area of one name. */
+      function areaKey(area) {
+        return `area:${catalog.layer}/${area}`;
+      }
+
       function branchKeys(sc) {
-        return [`area:${sc.area}`, `file:${sc.file}`];
+        return [areaKey(sc.area), `file:${sc.file}`];
       }
 
       // Opens every group; the tree renders only the groups with shown scenarios.
       function expandAll() {
         for (const area of catalog.tree) {
-          state.open.add(`area:${area.area}`);
+          state.open.add(areaKey(area.area));
           for (const file of area.files) state.open.add(`file:${file.file}`);
         }
       }
@@ -1011,8 +1093,7 @@
           if (files.length === 0) continue;
           any = true;
 
-          const areaKey = `area:${area.area}`;
-          const areaGroup = group(areaKey, 'area', escapeHtml(area.label), files.reduce((n, f) => n + f.ids.length, 0));
+          const areaGroup = group(areaKey(area.area), 'area', escapeHtml(area.label), files.reduce((n, f) => n + f.ids.length, 0));
           for (const { file, ids } of files) {
             const fileKey = `file:${file.file}`;
             const labelClass = catalog.layer === 'api' && file.label !== file.name ? 'label-text endpoint' : 'label-text';
@@ -1095,21 +1176,13 @@
       }
 
       function move(direction) {
+        if (!catalog) return;
         const shown = visible();
         if (shown.length === 0) return;
         // Tree order: areas, then files, then scenarios, the same order as catalog.scenarios.
         const index = shown.findIndex((s) => s.id === state.selectedId);
         const next = shown[Math.min(Math.max(index + direction, 0), shown.length - 1)];
         select(next.id);
-      }
-
-      function readHash() {
-        const params = new URLSearchParams(location.hash.slice(1));
-        const id = params.get('scenario');
-        if (id && catalog.scenarios.some((s) => s.id === id)) {
-          state.selectedId = id;
-          branchKeys(selected()).forEach((key) => state.open.add(key));
-        }
       }
 
       function showEmpty(filteredOut) {
@@ -1165,7 +1238,7 @@
             `Spec: ${specLink}<br>Run it locally: <span class="code">${escapeHtml(command)}</span>${runHint}`,
             actions));
         } else {
-          const skill = catalog.layer === 'api' ? '/implement-api-scenarios' : '/implement-ui-scenarios';
+          const skill = catalog.layer === 'api' ? '/simpright-qa-implement-api-scenarios' : '/simpright-qa-implement-ui-scenarios';
           banners.appendChild(banner('manual', 'Manual',
             `Not automated yet. Run it by hand with <strong>Execute</strong> below, or automate it with <span class="code">${escapeHtml(`${skill} ${sc.id}`)}</span>.`,
             []));
@@ -1173,7 +1246,7 @@
 
         if (sc.knownIssue) {
           const bugLink = sc.bug
-            ? `Bug: <a href="../../bugs/#bug=${encodeURIComponent(sc.bug)}" target="_blank" rel="noreferrer"><span class="code">${escapeHtml(sc.bug)}</span></a><br>`
+            ? `Bug: <a href="../bugs/#bug=${encodeURIComponent(sc.bug)}" target="_blank" rel="noreferrer"><span class="code">${escapeHtml(sc.bug)}</span></a><br>`
             : '';
           banners.appendChild(banner('known', 'Known issue',
             `${bugLink}${escapeHtml(sc.knownIssue)}<br>The test is expected to fail until the app is fixed (<span class="code">test.fail</span>).`,

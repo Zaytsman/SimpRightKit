@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { repositoryUrl, type Config, type Portal } from 'simpright/config';
 
-/** The pages this package ships: dashboard.html (the site's index.html), test-cases.html and bugs.html. */
+/** The pages this package ships: dashboard.html (the site's index.html), test-cases.html, test-cases-layer.html and bugs.html. */
 export const PAGES_DIR = fileURLToPath(new URL('../pages/', import.meta.url));
 /** Changes when the format changes, so a page can tell an older portal.json apart. */
 const PORTAL_FORMAT_VERSION = 1;
@@ -44,6 +44,10 @@ export function portalConfig(root: string, config: Config, site?: string) {
     // portal has none), and fetches the coverage totals only when the site has them.
     runs: runs.map(({ id, label, note, trend }) => ({ id, label, note, trend, ...(site ? { published: existsSync(path.join(site, `${id}-history.json`)) } : {}) })),
     ...(site ? { coverage: existsSync(path.join(site, 'latest', 'api-coverage', 'totals.json')) } : {}),
+    // The pages the dashboard links: the ones the site has (build-pages), so a publish without them links none.
+    ...(site
+      ? { testCases: existsSync(path.join(site, 'test-cases', 'layers.js')), bugs: existsSync(path.join(site, 'bugs', 'bugs-data.js')) }
+      : {}),
   };
 }
 

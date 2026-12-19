@@ -1162,7 +1162,7 @@
 
         const rows = bug.scenarios.map((s) => {
           const result = resultOf(s);
-          const testCases = `../test-cases/${encodeURIComponent(s.layer)}/#scenario=${encodeURIComponent(s.id)}`;
+          const testCases = `../test-cases/#scenario=${encodeURIComponent(s.id)}`;
           return `<div class="test-row"><a class="test-id" href="${escapeHtml(testCases)}" target="_blank" rel="noreferrer" title="Open in the Test Cases page">${escapeHtml(s.id)}</a>` +
             `<span class="test-name">${escapeHtml(s.name)}</span>` +
             `<span class="result-pill ${result.kind}" title="${escapeHtml(result.title ?? '')}">${escapeHtml(result.text)}</span>` +

@@ -31,7 +31,7 @@ export function partProblems(config: Config, recorded: string[] = []): string[] 
     if (needsCi) need('parts.portal needs parts.ci: the CI part publishes the portal');
     if (!config.runs) need('parts.portal needs runs: the portal publishes the reports of the test runs');
     if (!config.portal) need('parts.portal needs portal: the pages take their title from it');
-    if (parts.portal.testCases && !parts.scenarios) need('parts.portal.testCases needs parts.scenarios: the Test Cases pages are built from the scenario files');
+    if (parts.portal.testCases && !parts.scenarios) need('parts.portal.testCases needs parts.scenarios: the Test Cases page is built from the scenario files');
     if (parts.portal.bugs && !parts.scenarios) need('parts.portal.bugs needs parts.scenarios: the Bugs page is built from the bug files');
     if (parts.portal.bugs && !config.paths.bugs) need('parts.portal.bugs needs paths.bugs');
   }

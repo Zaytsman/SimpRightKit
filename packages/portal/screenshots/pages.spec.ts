@@ -60,6 +60,16 @@ test.describe('the dashboard', () => {
     await expect(page.locator('#knownIssuesBody tr'), 'One row per known issue').toHaveCount(2);
     await expect(page.locator('[data-repo-link="actions"]'), "The repository's workflows").toHaveAttribute('href', 'https://github.com/Zaytsman/SimpRightKit/actions');
     await expect(page.locator('[data-repo-link="wiki"]'), 'No wiki link: the sample publishes none').toBeHidden();
+    await expect(page.locator('.actions').getByRole('link'), 'One button for the test cases, whatever the layers').toHaveText(['Test Cases', 'Bugs']);
+  });
+
+  test('links only the pages the site has', async ({ page }) => {
+    await page.route(`${SAMPLE}/portal.json`, async (route) => {
+      const portal = (await (await route.fetch()).json()) as Record<string, unknown>;
+      await route.fulfill({ json: { ...portal, testCases: false, bugs: false } });
+    });
+    await openDashboard(page, SAMPLE);
+    await expect(page.locator('.actions').getByRole('link'), 'No pages to link').toHaveCount(0);
   });
 
   test('links and loads only the runs that have a report, and the coverage only when the site has it', async ({ page }) => {
@@ -160,9 +170,9 @@ test.describe("an API-only project's dashboard", () => {
   });
 });
 
-/** The UI Test Cases page, open on its first scenario. */
+/** The Test Cases page, open on the UI layer's first scenario. */
 async function openTestCases(page: Page) {
-  await page.goto(`${SAMPLE}/test-cases/ui/`);
+  await page.goto(`${SAMPLE}/test-cases/`);
   await expect(page.getByRole('heading', { level: 2, name: 'Adding a product shows it in the cart' }), 'The first scenario').toBeVisible();
 }
 
@@ -175,6 +185,63 @@ test.describe('the Test Cases page', () => {
       'href',
       'https://github.com/Zaytsman/SimpRightKit/blob/main/examples/sample-project/test-scenarios/ui/cart/add-to-cart.yml',
     );
+  });
+
+  const layerLink = (page: Page, name: string) => page.getByRole('navigation', { name: 'Test case layers' }).getByRole('link', { name, exact: true });
+  const firstApiScenario = (page: Page) => page.getByRole('heading', { level: 2, name: 'The product list returns products with a name and a price' });
+
+  test('opens on UI, loads the API scenarios when the switch asks for them, and goes back to where the reader was', async ({ page }) => {
+    const loaded: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().endsWith('/scenarios-data.js')) loaded.push(new URL(request.url()).pathname);
+    });
+    await openTestCases(page);
+    await expect(layerLink(page, 'UI'), 'UI is the open layer').toHaveAttribute('aria-current', 'page');
+    expect(loaded, "Only the open layer's data").toEqual(['/test-cases/ui/scenarios-data.js']);
+    await page.keyboard.press('ArrowDown');
+    const secondUiScenario = page.getByRole('heading', { level: 2, name: 'The cart badge counts the items added' });
+    await expect(secondUiScenario, 'The second UI scenario').toBeVisible();
+
+    await layerLink(page, 'API').click();
+    await expect(firstApiScenario(page), 'The first API scenario').toBeVisible();
+    await expect(layerLink(page, 'API'), 'API is the open layer').toHaveAttribute('aria-current', 'page');
+    await expect(layerLink(page, 'UI'), "UI isn't").not.toHaveAttribute('aria-current');
+    await expect(page, "The tab's title names the layer").toHaveTitle('Sample Shop - API Test Cases');
+
+    await layerLink(page, 'UI').click();
+    await expect(secondUiScenario, 'The UI scenario selected before').toBeVisible();
+    expect(loaded, 'Each data file loads once').toEqual(['/test-cases/ui/scenarios-data.js', '/test-cases/api/scenarios-data.js']);
+  });
+
+  test('keeps the search and the status filter when the layer changes', async ({ page }) => {
+    await openTestCases(page);
+    await page.getByRole('group', { name: 'Filter by status' }).getByRole('button', { name: 'Known issue' }).click();
+    await expect(page.locator('#showing-count'), 'The UI known issues').toHaveText('Showing 1 of 5 scenarios');
+    await layerLink(page, 'API').click();
+    await expect(page.getByRole('heading', { level: 2, name: 'A page past the last one returns an empty list' }), 'The API known issue').toBeVisible();
+    await expect(page.locator('#showing-count'), 'The API known issues').toHaveText('Showing 1 of 5 scenarios');
+    await page.getByRole('searchbox', { name: 'Search scenarios' }).fill('badge');
+    await expect(page.locator('#showing-count'), 'No API scenario has the word').toHaveText('Showing 0 of 5 scenarios');
+    await layerLink(page, 'UI').click();
+    await expect(page.getByRole('heading', { level: 2, name: 'The cart badge counts the items added' }), 'The UI scenario that has it').toBeVisible();
+  });
+
+  test("opens a scenario's link in its layer, and the addresses of the layers' old pages", async ({ page }) => {
+    const pastTheLast = page.getByRole('heading', { level: 2, name: 'A page past the last one returns an empty list' });
+    await page.goto(`${SAMPLE}/test-cases/#scenario=API-0003`);
+    await expect(pastTheLast, 'The linked API scenario').toBeVisible();
+    await page.goto(`${SAMPLE}/test-cases/api/#scenario=API-0003`);
+    await expect(page, 'The old link forwards with its scenario').toHaveURL(`${SAMPLE}/test-cases/#scenario=API-0003`);
+    await expect(pastTheLast, 'The scenario the old link names').toBeVisible();
+    await page.goto(`${SAMPLE}/test-cases/api/`);
+    await expect(page, "The old page's address forwards to its layer").toHaveURL(`${SAMPLE}/test-cases/#layer=api`);
+    await expect(firstApiScenario(page), 'The first API scenario').toBeVisible();
+  });
+
+  test('has no switch in a project with one layer', async ({ page }) => {
+    await page.goto(`${API_ONLY}/test-cases/`);
+    await expect(firstApiScenario(page), 'The first API scenario').toBeVisible();
+    await expect(page.locator('#layer-switch'), 'Nothing to switch to').toBeHidden();
   });
 
   for (const [name, viewport] of [['desktop', undefined], ['phone', PHONE]] as const) {
@@ -191,6 +258,11 @@ test.describe('the Bugs page', () => {
     await page.goto(`${SAMPLE}/bugs/`);
     await expect(page.getByText('The cart badge counts lines instead of items').first(), 'An open bug').toBeVisible();
     await expect(page.getByText('The search box ignored a trailing space').first(), 'A fixed bug').toBeVisible();
+  });
+
+  test("links a bug's scenarios to the Test Cases page", async ({ page }) => {
+    await page.goto(`${SAMPLE}/bugs/#bug=BUG-001`);
+    await expect(page.locator('.test-row a.test-id').first(), 'The scenario that hits the bug').toHaveAttribute('href', '../test-cases/#scenario=API-0003');
   });
 
   for (const [name, viewport] of [['desktop', undefined], ['phone', PHONE]] as const) {

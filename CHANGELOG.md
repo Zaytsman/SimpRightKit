@@ -2,8 +2,16 @@
 
 The kit's packages share one version; each release lists what changed in each of them.
 
-## 1.0.1 (unreleased)
+## 1.1.0 (unreleased)
 
+To upgrade from 1.0.x: the three packages at 1.1.0 (one Dependabot pull request, group `simpright-kit`), `npm install`, then `npx simpright apply`. Nothing in `simpright.yml` has to change.
+
+- **@simpright/portal:**
+  - **One Test Cases page for every layer,** `test-cases/`, with one button on the dashboard instead of one per layer. It opens on UI; the switch shows the API scenarios in place, loads their data only then, and keeps the search and the status filter. Links to the layers' old pages (`test-cases/ui/`, `test-cases/api/`) forward to it, with the scenario they name. "Copy link" always copies the shown scenario's address.
+  - A project with one layer has no switch on that page: it linked to a page that wasn't there.
+  - `build-pages` builds only the pages `parts.portal` turns on. `portal: {}`, the dashboard alone, got the Test Cases and Bugs pages too.
+  - `portal.json` says whether the site has the two pages (`testCases`, `bugs`), so the dashboard no longer asks for files that may not be there.
+  - A manual scenario names the skill that automates it as it's typed since 0.4.0: `/simpright-qa-implement-ui-scenarios`, not `/implement-ui-scenarios`.
 - **The kit's checks:** the E2E sets up SimpRightTemplate v1.0.0, the template that ships with kit 1.0 (`e2e/template.json`). The frozen case is at v1.0.0 and stays there for all of 1.x, the guard of what `docs/versions.md` promises. The `upgrade` job moves a copy of v0.5.0 to v1.0.0: five core files change, and the report names `CLAUDE.md`.
 
 ## 1.0.0 (2026-12-17)
