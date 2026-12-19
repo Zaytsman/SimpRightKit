@@ -154,6 +154,11 @@ export function checkConfig(config: unknown): Config {
   throw new ConfigError((validate.errors ?? []).map((error) => `${CONFIG_FILE}: ${error.instancePath || '/'} ${error.message}`));
 }
 
+/** The tag of a layer's suites in an area: @<area> for UI (@cart), @<area>-<layer> for the others (@cart-api). */
+export function suiteTag(layer: string, area: string): string {
+  return layer === 'ui' ? `@${area}` : `@${area}-${layer}`;
+}
+
 /** The repository's web URL: from GitHub Actions, else from the origin remote. */
 export function repositoryUrl(root: string): string {
   const server = process.env.GITHUB_SERVER_URL ?? 'https://github.com';
