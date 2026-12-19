@@ -74,9 +74,9 @@
     h1 { margin: 4px 0 6px; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; color: var(--text-strong); }
     .lead { margin: 0; max-width: 760px; font-size: 15px; line-height: 1.55; color: var(--muted); }
 
-    /* The preview is on the left; the form comes first in the page, so it's first on a phone and for the keyboard. */
-    .columns { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px; align-items: start; }
-    .preview { order: -1; position: sticky; top: 24px; }
+    /* The form is on the left and the preview stays in view next to it; on a phone the form comes first. */
+    .columns { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 24px; align-items: start; }
+    .preview { position: sticky; top: 24px; }
 
     .panel { padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
     h2 { margin: 0; font-size: 18px; font-weight: 700; color: var(--text-strong); }
@@ -169,7 +169,7 @@
 
     @media (max-width: 900px) {
       .columns { grid-template-columns: minmax(0, 1fr); }
-      .preview { order: 0; position: static; }
+      .preview { position: static; }
       .yaml-pre { max-height: none; }
     }
     @media (max-width: 640px) {
@@ -203,8 +203,8 @@
     </header>
 
     <div class="columns">
-      <form class="panel" id="form" novalidate autocomplete="off" aria-label="The scenario">
-        <h2>The scenario</h2>
+      <form class="panel" id="form" novalidate autocomplete="off" aria-label="The Scenario">
+        <h2>The Scenario</h2>
 
         <fieldset id="layer-field">
           <legend>Type</legend>
