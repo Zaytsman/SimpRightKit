@@ -2,6 +2,10 @@
 
 The kit's packages share one version; each release lists what changed in each of them.
 
+## 1.1.1 (unreleased)
+
+- **The kit's checks:** the E2E sets up SimpRightTemplate v1.1.0, the template that ships with kit 1.1 (`e2e/template.json`), and the `upgrade` job moves a copy of v1.0.0 to it: two core files change, docs 09 and 10. The frozen case stays at v1.0.0.
+
 ## 1.1.0 (2026-12-19)
 
 One Test Cases page for every layer, and Submit Scenario: anyone can propose a scenario from the portal, and it arrives as a pull request.
