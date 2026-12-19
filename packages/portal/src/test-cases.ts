@@ -1,7 +1,8 @@
 // The Test Cases page of the portal: every scenario layer (UI, API) on one page, with a switch between them.
 //
 // It writes <out dir>/index.html (a copy of pages/test-cases.html) and <out dir>/layers.js, which sets
-// window.TEST_CASE_LAYERS: the layers in simpright.yml, UI first. For each layer, <out dir>/<layer>/scenarios-data.js
+// window.TEST_CASE_LAYERS: the layers in simpright.yml, UI first (and window.SUBMIT_SCENARIO_PAGE, the address of the
+// Submit Scenario page, when the site has it). For each layer, <out dir>/<layer>/scenarios-data.js
 // sets window.SCENARIO_CATALOG: the folder tree (area -> file -> scenario IDs), counts, and every scenario with its
 // steps, raw YAML and the line of its test in the spec, plus the portal's brand (simpright.yml portal) and the workflow
 // of the layer's area-picker run (Run on GitHub). The page loads a layer's file when it's first opened. The data is
@@ -84,13 +85,51 @@ function rawScenarios(source: string): string[] {
   });
 }
 
+/** A scenario file as the pages show it: its label is the endpoint (API) or the file's name in words. */
+interface ScenarioFileInfo {
+  file: string;
+  source: string;
+  data: ScenarioFile;
+  name: string;
+  label: string;
+}
+
+/** A layer's areas that have a folder, by name, each with its scenario files in the order the pages show them. */
+export function scenarioAreas(root: string, config: Config, layer: string): { area: string; files: ScenarioFileInfo[] }[] {
+  const layerDir = path.join(root, config.paths.scenarios, layer);
+  if (!existsSync(layerDir)) return [];
+  return readdirSync(layerDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort()
+    .map((area) => ({
+      area,
+      files: readdirSync(path.join(layerDir, area))
+        .filter((f) => f.endsWith('.yml'))
+        .map((fileName) => {
+          const file = toPosix(path.join(config.paths.scenarios, layer, area, fileName));
+          const source = readFileSync(path.join(root, file), 'utf8');
+          const data = parse(source) as ScenarioFile;
+          const name = fileName.replace(/\.yml$/, '');
+          const endpoint = layer === 'api' ? endpointOf(name, data.scenarios.flatMap((s) => s.steps)) : undefined;
+          const label = layer === 'api' ? (endpoint ?? name) : titleCase(name);
+          return { file, source, data, name, label, sortKey: sortKey(label, endpoint) };
+        })
+        // The Test Cases page walks the scenarios in this order (arrow keys), so it is also the tree's order.
+        .sort((a, b) => (a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : 0)),
+    }));
+}
+
 /** The project's layers in the order the page shows them: UI first, then as simpright.yml lists them. */
-function layersInOrder(config: Config): string[] {
+export function layersInOrder(config: Config): string[] {
   return Object.keys(config.ids.layers).sort((a, b) => Number(b === 'ui') - Number(a === 'ui'));
 }
 
-/** Builds the Test Cases page of the project in `root` into `outDir`. */
-export function buildTestCases(root: string, config: Config, outDir: string): void {
+/**
+ * Builds the Test Cases page of the project in `root` into `outDir`. `submitPage` is the Submit Scenario page's address
+ * from there, when the site has one: the page links it.
+ */
+export function buildTestCases(root: string, config: Config, outDir: string, submitPage?: string): void {
   const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
 
   /** The 1-based line of the test titled '<id>: ...' in a spec, if the spec exists. */
@@ -101,7 +140,6 @@ export function buildTestCases(root: string, config: Config, outDir: string): vo
     return index >= 0 ? index + 1 : undefined;
   };
 
-  const scenariosDir = config.paths.scenarios;
   const generatedAt = buildTime();
   const sha = commitSha(root);
   const repoUrl = repositoryUrl(root);
@@ -116,27 +154,9 @@ export function buildTestCases(root: string, config: Config, outDir: string): vo
 
   const layers = layersInOrder(config);
   for (const layer of layers) {
-    const layerDir = path.join(root, scenariosDir, layer);
-    const areas = existsSync(layerDir)
-      ? readdirSync(layerDir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort()
-      : [];
-
     const tree: unknown[] = [];
     const scenarios: (Omit<ScenarioFile['scenarios'][number], 'ref'> & Record<string, unknown>)[] = [];
-    for (const area of areas) {
-      const files = readdirSync(path.join(layerDir, area))
-        .filter((f) => f.endsWith('.yml'))
-        .map((fileName) => {
-          const file = toPosix(path.join(scenariosDir, layer, area, fileName));
-          const source = read(file);
-          const data = parse(source) as ScenarioFile;
-          const name = fileName.replace(/\.yml$/, '');
-          const endpoint = layer === 'api' ? endpointOf(name, data.scenarios.flatMap((s) => s.steps)) : undefined;
-          const label = layer === 'api' ? (endpoint ?? name) : titleCase(name);
-          return { file, source, data, name, label, sortKey: sortKey(label, endpoint) };
-        })
-        // The page walks the scenarios in this order (arrow keys), so it is also the tree's order.
-        .sort((a, b) => (a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : 0));
+    for (const { area, files } of scenarioAreas(root, config, layer)) {
       const fileNodes = [];
       for (const { file, source, data, name, label } of files) {
         const raws = rawScenarios(source);
@@ -198,6 +218,6 @@ export function buildTestCases(root: string, config: Config, outDir: string): vo
   const switchLayers = layers.map((layer) => ({ layer, label: layer.toUpperCase(), prefix: config.ids.layers[layer]?.prefix }));
   writeFileSync(
     path.join(outDir, 'layers.js'),
-    `// Generated by @simpright/portal (build-test-cases); do not edit.\nwindow.TEST_CASE_LAYERS = ${JSON.stringify(switchLayers, null, 1)};\n`,
+    `// Generated by @simpright/portal (build-test-cases); do not edit.\nwindow.TEST_CASE_LAYERS = ${JSON.stringify(switchLayers, null, 1)};\n${submitPage ? `window.SUBMIT_SCENARIO_PAGE = ${JSON.stringify(submitPage)};\n` : ''}`,
   );
 }

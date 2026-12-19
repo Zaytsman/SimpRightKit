@@ -217,6 +217,7 @@ const pages = [
   'index.html',
   'bugs/index.html',
   'test-cases/index.html',
+  'submit-scenario/index.html',
   ...readdirSync(path.join(PACKAGE_SAMPLE, 'test-cases'), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((layer) => `test-cases/${layer.name}/index.html`),

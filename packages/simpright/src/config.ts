@@ -90,7 +90,7 @@ export interface Config {
     ci?: boolean;
     /** The QA agents: simpright apply writes the kit's simpright-qa plugin into .claude/ as plain files (src/plain.ts). */
     agents?: boolean;
-    portal?: false | { testCases?: boolean; bugs?: boolean };
+    portal?: false | { testCases?: boolean; bugs?: boolean; submitScenario?: boolean };
     coverage?: false | { package: string; registry?: string };
     wiki?: boolean;
   } & Record<string, unknown>;
@@ -152,6 +152,15 @@ export function checkConfig(config: unknown): Config {
   const validate = new Ajv({ allErrors: true }).compile<Config>(JSON.parse(readFileSync(CONFIG_SCHEMA_FILE, 'utf8')));
   if (validate(config)) return config;
   throw new ConfigError((validate.errors ?? []).map((error) => `${CONFIG_FILE}: ${error.instancePath || '/'} ${error.message}`));
+}
+
+/** The issue form simpright apply writes for submitted scenarios; the Submit Scenario page opens it filled in. */
+export const SCENARIO_FORM_FILE = '.github/ISSUE_TEMPLATE/simpright-scenario.yml';
+
+/** Whether the portal takes scenarios (the Submit Scenario page, the issue form, the workflow): with the Test Cases page, unless it's turned off. */
+export function submitsScenarios(config: Pick<Config, 'parts'>): boolean {
+  const portal = config.parts?.portal;
+  return Boolean(portal && portal.testCases && portal.submitScenario !== false);
 }
 
 /** The tag of a layer's suites in an area: @<area> for UI (@cart), @<area>-<layer> for the others (@cart-api). */

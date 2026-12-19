@@ -127,6 +127,7 @@ describe('simpright-scenarios add', () => {
     refused(NEW_FILE, 'a: [', /^The scenario isn't valid YAML: /);
     for (const yaml of ['', 'text', 'scenarios: []', 'scenarios: [1]', `${request()}  - name: Another\n    steps: [Verify it.]\n`]) refused(NEW_FILE, yaml, /^The request needs `scenarios` with exactly one scenario\.$/);
     refused(NEW_FILE, request('    steps:\n      - Remove the product.\n'), /^steps must have at least one step that starts with 'Verify '$/);
+    refused(NEW_FILE, request('    preconditions: [Verify it.]\n    steps: [Verify it.]\n'), /^preconditions\/0 must not start with 'Verify ': a check is a step$/);
     refused(NEW_FILE, 'suite: Cart\nscenarios:\n  - name: ""\n', /^ must have required property 'steps'$|^must have required property 'steps'$/, /^name must NOT have fewer than 1 characters$/);
     refused(NEW_FILE, request().replace('suite: Remove from cart\n', ''), /^A new suite needs its name/);
   });

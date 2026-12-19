@@ -120,10 +120,15 @@ export function schemaProblems(doc: unknown, schemaFile: string): string[] {
     validators.set(schemaFile, validate);
   }
   if (validate(doc)) return [];
+  const clearer: Record<string, string> = {
+    contains: "must have at least one step that starts with 'Verify '",
+    // The one thing a schema here rules out: a precondition that is a check.
+    not: "must not start with 'Verify ': a check is a step",
+  };
   return (validate.errors ?? [])
     // `contains` reports every step that isn't a check; one clear message is enough.
     .filter((error) => !error.schemaPath.includes('/contains/'))
-    .map((error) => `${error.instancePath || '/'} ${error.keyword === 'contains' ? "must have at least one step that starts with 'Verify '" : error.message}`);
+    .map((error) => `${error.instancePath || '/'} ${clearer[error.keyword] ?? error.message}`);
 }
 
 /** The text with CRLF line endings turned into LF, so a Windows checkout compares equal. */
