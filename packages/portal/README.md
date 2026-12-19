@@ -1,6 +1,6 @@
 # @simpright/portal
 
-A static dashboard for Playwright runs, part of the [SimpRight Kit](https://github.com/Zaytsman/SimpRightKit). It shows each run family's latest report and history, a health card and trend per layer, the known issues, and Test Cases and Bugs pages built from the project's scenarios and bugs. It writes a plain folder, so you can publish it anywhere. On GitHub, publish it as the `gh-pages` branch.
+A static dashboard for Playwright runs, part of the [SimpRight Kit](https://github.com/Zaytsman/SimpRightKit). It shows each run family's latest report and history, a health card and trend per layer, the known issues, and Test Cases and Bugs pages built from the project's scenarios and bugs. Its Submit Scenario page lets anyone propose a scenario, which arrives as a pull request. It writes a plain folder, so you can publish it anywhere. On GitHub, publish it as the `gh-pages` branch.
 
 ```bash
 npx @simpright/portal preview --sample    # the portal with a made-up project's data, on http://127.0.0.1:4173/
@@ -17,6 +17,7 @@ See the [demo portal](https://zaytsman.github.io/SimpRightKit/) (the sample's da
 
 - Node.js 22 or later, and [`simpright`](../simpright) at the same kit version: it reads `simpright.yml` through it (the keys below, and [the reference](../../docs/simpright-yml.md)).
 - Playwright's `html` and `json` reporters: a run's HTML report in `playwright-report/` and its JSON report in `test-results/results.json` (a project made from the template writes both on every run).
+- For the Submit Scenario page, the repository's issues, and Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests" ([below](#submit-scenario)).
 - In a kit project, the CI part (`parts.ci`): its workflows publish each run and the pages. The Test Cases and Bugs pages need the scenarios part (`parts.scenarios`), and the Bugs page `paths.bugs`.
 - On GitHub, Pages serving the `gh-pages` branch, which the first publish creates. A private repository needs a paid plan for Pages, and a Pages site is public on most plans, so its reports are public too (the framework masks the test users' credentials in them).
 
@@ -24,10 +25,22 @@ See the [demo portal](https://zaytsman.github.io/SimpRightKit/) (the sample's da
 
 In a kit project: `parts.portal: { testCases: true, bugs: true }` (`{}` for the dashboard alone) and a `portal` section with its `title` in `simpright.yml`, then `npx simpright apply`. It adds the package, the scripts `test-cases:build`, `bugs:build` and `portal:build`, the publishing step of the test runs' workflow, and the workflows that publish the pages and squash the `gh-pages` history ([the CI part](../../actions)). Then turn on Pages once the first publish has made `gh-pages`: Settings → Pages → Deploy from a branch → `gh-pages`, `/ (root)`. With `parts.portal: false`, `apply` removes them; the `gh-pages` branch and the Pages setting stay as they are.
 
+## Submit Scenario
+
+The page next to Test Cases (`submit-scenario/`) has a form for one scenario, its YAML next to it, and rules for writing one that can be automated. It offers the project's tags and suites, or new ones, and shows scenarios with a similar name. A draft stays in the visitor's browser; nothing is sent before they submit.
+
+1. **Submit** opens the repository's issue form filled in, and the visitor submits the issue there (a GitHub account is all it takes). **Copy YAML** is for everyone else.
+2. The workflow `submit-scenario.yml` checks the request with the project's validator, gives the scenario the next free ID and the status `manual`, and opens a pull request to the work branch (`ci.branches.work`), or the default branch without one. It comments on the issue and closes it.
+3. A request with a mistake gets the label `needs-info` and a comment that says what to fix. Editing the issue checks it again.
+
+Nothing gets in without your merge. GitHub holds the checks of a pull request that a workflow opened until someone with write access chooses "Approve workflows to run". A person without write access can have 5 requests open at a time. Two requests for the same suite can conflict: merge one, then resolve the other on GitHub.
+
+It's on with the Test Cases page. `parts.portal: { testCases: true, submitScenario: false }` turns it off: `apply` then removes the issue form and the workflow.
+
 ## Commands
 
 - `publish-run --site <dir> --run <id> --number <N> [--keep <N>] [--latest-coverage] [--report <dir>] [--results <file>] [--coverage <dir>]`: copies a run's HTML report into `<id>/run-<N>/` and writes its small summary from the JSON report. It keeps the newest runs (default: the run's `keep`, else 10) and refreshes the dashboard. The run's outputs default to `playwright-report/`, `test-results/results.json` and `test-results/api-coverage/`. `--latest-coverage` (default: the run's `publishCoverage`) also publishes the run's API coverage report as the latest.
-- `build-pages --site <dir>`: the Test Cases page (every layer, with a switch between them), the Bugs page and the dashboard. With `parts.portal`, only the pages it turns on.
+- `build-pages --site <dir>`: the Test Cases page (every layer, with a switch between them), the Submit Scenario page, the Bugs page and the dashboard. With `parts.portal`, only the pages it turns on.
 - `build-test-cases [<out dir>]`, `build-bugs [<out dir>]`, `build-config [<out file>]`: one page, or the dashboard's `portal.json`, on its own.
 - `preview [--site <dir> | --sample] [--port <N>]`: serves a site on `http://127.0.0.1:<port>/` (default 4173), only to this machine. `--sample` serves the sample site this package ships, with its own pages, and needs no project.
 
@@ -35,7 +48,7 @@ The commands but `preview` take `--root <dir>`, the project's folder (default: t
 
 ## What it reads
 
-- `simpright.yml`: `portal` (title, accent, tagline, description, health thresholds) and `runs` (one report family each: `id`, `label`, `note`, `trend`, `keep`, `publishCoverage`); `parts.wiki` (a link to the repository's wiki); for the pages, `paths.scenarios`, `paths.bugs`, `ids`, and the workflow of each layer's `areaPicker` run (a "Run on GitHub" button). The dashboard shows a status card and trends for each layer with a `trend` run, and names only those layers.
+- `simpright.yml`: `portal` (title, accent, tagline, description, health thresholds) and `runs` (one report family each: `id`, `label`, `note`, `trend`, `keep`, `publishCoverage`); `parts.wiki` (a link to the repository's wiki); for the pages, `paths.scenarios`, `paths.bugs`, `ids`, `roles`, and the workflow of each layer's `areaPicker` run (a "Run on GitHub" button). The dashboard shows a status card and trends for each layer with a `trend` run, and names only those layers.
 - The repository the pages link to: `GITHUB_REPOSITORY` on GitHub Actions, else the `origin` remote. Links to the project's files start with its folder in the repository (git's, or `SIMPRIGHT_PROJECT_PATH`), so a project in a subfolder of a monorepo links right too.
 - The JSON reporter's output for the stats and known issues: a test annotation that contains `Known issue` (`test.fail(true, 'Known issue BUG-001: ...')`) lists the test under Known Issues, and the bug ID links to the Bugs page.
 
@@ -50,6 +63,7 @@ site.json                 the site's layout version
 latest/<id>/              a copy of the family's newest run
 latest/api-coverage/      the newest coverage report of the family that publishes it
 test-cases/               the Test Cases page; its data per layer is in <layer>/, where links to the layers' old pages forward
+submit-scenario/          the Submit Scenario page
 bugs/                     the Bugs page
 ```
 

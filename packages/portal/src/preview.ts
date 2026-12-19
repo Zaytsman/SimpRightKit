@@ -31,6 +31,7 @@ function samplePage(urlPath: string): string | undefined {
   if (urlPath === '/index.html') return path.join(PAGES_DIR, 'dashboard.html');
   if (urlPath === '/test-cases/index.html') return path.join(PAGES_DIR, 'test-cases.html');
   if (/^\/test-cases\/[^/]+\/index\.html$/.test(urlPath)) return path.join(PAGES_DIR, 'test-cases-layer.html');
+  if (urlPath === '/submit-scenario/index.html') return path.join(PAGES_DIR, 'submit-scenario.html');
   if (urlPath === '/bugs/index.html') return path.join(PAGES_DIR, 'bugs.html');
   return undefined;
 }

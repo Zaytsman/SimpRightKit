@@ -11,3 +11,4 @@ window.TEST_CASE_LAYERS = [
   "prefix": "API"
  }
 ];
+window.SUBMIT_SCENARIO_PAGE = "../submit-scenario/index.html";

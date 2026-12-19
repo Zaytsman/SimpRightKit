@@ -720,6 +720,7 @@
           <!-- renderSwitch() adds a link per layer; a project with one layer has no switch. -->
           <nav class="layer-switch" id="layer-switch" aria-label="Test case layers" hidden></nav>
           <a class="run-link" id="run-link" target="_blank" rel="noreferrer" title="Open the custom test run workflow in GitHub Actions" hidden>Run on GitHub ↗</a>
+          <a class="run-link" id="submit-link" target="_blank" hidden>+ Submit a scenario</a>
         </div>
         <div class="kpi-row">
           <button type="button" class="kpi-card" data-status="all" title="Show all scenarios">
@@ -1067,6 +1068,7 @@
         renderTree(shownIds);
         $('showing-count').textContent = `Showing ${shown.length} of ${catalog.scenarios.length} scenarios`;
         const sc = selected();
+        renderSubmitLink(sc);
         if (sc) renderDetail(sc);
         else showEmpty(shown.length === 0 && catalog.scenarios.length > 0);
       }
@@ -1170,6 +1172,7 @@
         closed.forEach((key) => state.open.add(key));
         history.replaceState(null, '', `#scenario=${encodeURIComponent(id)}`);
         document.querySelectorAll('.tree-leaf').forEach((item) => item.classList.toggle('active', item.dataset.id === id));
+        renderSubmitLink(sc);
         if (sc) renderDetail(sc);
         if (closed.length || !document.querySelector('.tree-leaf.active')) render();
         document.querySelector('.tree-leaf.active')?.scrollIntoView({ block: 'nearest' });
@@ -1192,6 +1195,16 @@
         $('empty-text').textContent = filteredOut
           ? 'No scenario matches the search and filters. Clear them to see the whole catalog.'
           : 'Pick a scenario in the tree to see its steps, automation status and YAML.';
+      }
+
+      // The Submit Scenario page, with the type, tag and suite of the scenario the reader is on.
+      function renderSubmitLink(sc) {
+        const link = $('submit-link');
+        link.hidden = !window.SUBMIT_SCENARIO_PAGE;
+        if (link.hidden) return;
+        const where = new URLSearchParams(sc ? { layer: catalog.layer, area: sc.area, file: sc.file } : { layer: catalog.layer });
+        link.href = `${window.SUBMIT_SCENARIO_PAGE}#${where}`;
+        link.title = sc ? `Submit a scenario for ${sc.areaLabel} / ${sc.fileLabel}` : 'Submit a scenario';
       }
 
       function renderDetail(sc) {

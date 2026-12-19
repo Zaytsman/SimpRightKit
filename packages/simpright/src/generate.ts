@@ -1,12 +1,13 @@
 // The CI part's files, generated from simpright.yml for simpright apply (which writes them) and simpright doctor (which
 // checks them): the reusable test workflow, one caller per run, the pull request checks, the portal's and the wiki's
-// publishing, the monthly squash of the gh-pages history, and dependabot.yml. The same config always gives the same
+// publishing, the issue form and workflow for submitted scenarios, the monthly squash of the gh-pages history, and
+// dependabot.yml. The same config always gives the same
 // text. The steps are the kit's actions, pinned to a kit release's commit; the third-party actions get the pins of the
 // kit's own workflows.
 
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import { ConfigError, type Config, type Run } from './config.ts';
+import { ConfigError, SCENARIO_FORM_FILE, submitsScenarios, type Config, type Run } from './config.ts';
 import { KIT_ACTIONS, KIT_REPO, type Kit } from './kit.ts';
 import { TEST_WORKFLOW, WORKFLOWS_DIR } from './workflows.ts';
 
@@ -17,6 +18,7 @@ export const CHECKS_WORKFLOW = `${WORKFLOWS_DIR}/pr-checks.yml`;
 export const PAGES_WORKFLOW = `${WORKFLOWS_DIR}/publish-test-cases.yml`;
 export const WIKI_WORKFLOW = `${WORKFLOWS_DIR}/publish-wiki.yml`;
 export const SQUASH_WORKFLOW = `${WORKFLOWS_DIR}/squash-gh-pages.yml`;
+export const SUBMIT_WORKFLOW = `${WORKFLOWS_DIR}/submit-scenario.yml`;
 
 /** The browsers a run with UI tests installs. */
 const BROWSERS = 'chromium';
@@ -128,7 +130,7 @@ export function generateCi(root: string, config: Config, options: GenerateOption
   };
 
   const files: GeneratedFile[] = [];
-  const fixed = new Set([TEST_WORKFLOW, CHECKS_WORKFLOW, PAGES_WORKFLOW, WIKI_WORKFLOW, SQUASH_WORKFLOW]);
+  const fixed = new Set([TEST_WORKFLOW, CHECKS_WORKFLOW, PAGES_WORKFLOW, WIKI_WORKFLOW, SQUASH_WORKFLOW, SUBMIT_WORKFLOW]);
   const callers = new Map<string, string>();
   if (context.runs.length > 0) {
     files.push({ file: TEST_WORKFLOW, text: testWorkflow(context) });
@@ -145,6 +147,10 @@ export function generateCi(root: string, config: Config, options: GenerateOption
   if (context.portal) {
     files.push({ file: PAGES_WORKFLOW, text: pagesWorkflow(context) });
     files.push({ file: SQUASH_WORKFLOW, text: squashWorkflow(context) });
+  }
+  if (submitsScenarios(config)) {
+    files.push({ file: SCENARIO_FORM_FILE, text: scenarioForm(context) });
+    files.push({ file: SUBMIT_WORKFLOW, text: submitWorkflow(context) });
   }
   if (config.parts?.wiki && config.paths.wiki) files.push({ file: WIKI_WORKFLOW, text: wikiWorkflow(context, config.paths.wiki) });
   files.push({ file: DEPENDABOT_FILE, text: dependabot(context) });
@@ -512,6 +518,102 @@ function pagesWorkflow(c: Context): string {
     `        uses: ${c.kitUses('publish-pages')}`,
     '        with:',
     '          # The push credential for gh-pages; the checkout kept none.',
+    '          token: ${{ github.token }}',
+  );
+}
+
+// --- .github/ISSUE_TEMPLATE/simpright-scenario.yml and .github/workflows/submit-scenario.yml ---
+
+/** The label of the form's first field. GitHub writes it as a heading in the issue, which is how the workflow knows one of its issues. */
+const FORM_FILE_FIELD = 'Scenario file';
+
+function scenarioForm(c: Context): string {
+  const layer = Object.keys(c.config.ids.layers)[0] ?? 'ui';
+  const area = c.config.ids.areas[0] ?? 'area';
+  return lines(
+    GENERATED_HEADER,
+    "# The portal's Submit Scenario page opens this form filled in. GitHub fills in text fields only, so it has two, whose",
+    `# ids the page uses; ${path.posix.basename(SUBMIT_WORKFLOW)} reads the issue.`,
+    'name: Submit a scenario',
+    `description: ${q("Propose a scenario for the automated tests (the portal's Submit Scenario page fills this in)")}`,
+    `title: ${q('Scenario: ')}`,
+    'body:',
+    '  - type: markdown',
+    '    attributes:',
+    '      value: |',
+    "        Use the **Submit Scenario** page of the project's portal: it writes both fields for you. Then submit the issue here.",
+    '        You get a pull request, or a comment that says what to fix. Leave out passwords, tokens and personal data.',
+    '  - type: input',
+    '    id: file',
+    '    attributes:',
+    `      label: ${FORM_FILE_FIELD}`,
+    '      description: The suite it belongs to, a new one too',
+    `      placeholder: ${c.config.paths.scenarios}/${layer}/${area}/<name>.yml`,
+    '    validations:',
+    '      required: true',
+    '  - type: textarea',
+    '    id: scenario',
+    '    attributes:',
+    '      label: Scenario',
+    "      description: The scenario's YAML, from the page's preview",
+    '      render: yaml',
+    '    validations:',
+    '      required: true',
+  );
+}
+
+function submitWorkflow(c: Context): string {
+  const base = c.workBranch ?? c.defaultBranch;
+  return lines(
+    GENERATED_HEADER,
+    'name: Submit Scenario',
+    '',
+    "# Turns a scenario submitted through the issue form (the portal's Submit Scenario page fills it in) into a pull request",
+    `# to ${base}: it checks the scenario, gives it the next free ID, commits it as a manual one and closes the issue. A`,
+    '# request with a mistake gets the label needs-info and a comment that says what to fix; editing the issue checks it again.',
+    '# The issue is untrusted text: the action reads it as data, and nothing in it is run.',
+    '#',
+    '# It needs Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".',
+    '# simpright.yml turns it off: parts.portal.submitScenario: false.',
+    '',
+    'on:',
+    '  issues:',
+    '    types: [opened, edited, reopened]',
+    '',
+    'permissions:',
+    '  contents: read',
+    '',
+    '# One run at a time per issue, so an edit waits for the check before it.',
+    'concurrency:',
+    '  group: submit-scenario-${{ github.event.issue.number }}',
+    '  cancel-in-progress: false',
+    '',
+    'jobs:',
+    '  submit:',
+    '    # Only open issues that came from the form.',
+    `    if: github.event.issue.state == 'open' && contains(github.event.issue.body, '### ${FORM_FILE_FIELD}')`,
+    '    runs-on: ubuntu-latest',
+    '    timeout-minutes: 10',
+    '    permissions:',
+    '      contents: write # push the branch scenario/<ID>',
+    '      issues: write # comment, label and close',
+    '      pull-requests: write # open the pull request',
+    '',
+    '    steps:',
+    checkout(c, 'No token in the git config while dependencies install; only the last step gets one.'),
+    `          ref: ${base}`,
+    '',
+    "      # The kit's packages (the validator and simpright-scenarios add); optional packages aren't needed.",
+    '      - name: Set up Node.js and install',
+    `        uses: ${c.kitUses('setup')}`,
+    '        with:',
+    `          node-version: ${c.node}`,
+    '          omit-optional: true',
+    '',
+    '      - name: Check the request and open the pull request',
+    `        uses: ${c.kitUses('submit-scenario')}`,
+    '        with:',
+    `          base: ${base}`,
     '          token: ${{ github.token }}',
   );
 }

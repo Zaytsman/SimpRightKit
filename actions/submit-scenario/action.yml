@@ -1,0 +1,31 @@
+name: Turn a submitted scenario into a pull request
+description: >-
+  Reads the scenario from the issue that started the workflow (the form simpright apply writes, which the portal's
+  Submit Scenario page fills in), adds it to the project (simpright-scenarios add) and opens the pull request; a request
+  with a mistake gets the label needs-info and a comment that says what to fix. Part of the SimpRight Kit's CI
+  (actions/README.md).
+
+# The workflow checks out the branch the pull request goes to and installs the project first.
+inputs:
+  token:
+    description: 'A token that can push a branch, open a pull request and edit the issue (github.token with contents, pull-requests and issues: write). Only this step gets it.'
+    required: true
+  base:
+    description: 'The branch the pull request goes to: the one that is checked out'
+    required: true
+  working-directory:
+    description: "The project's folder in the repository (default: the repository's root)"
+    required: false
+    default: '.'
+
+runs:
+  using: composite
+  steps:
+    # The issue's text is read from the event's file, never put into a script.
+    - name: Check the request and open the pull request
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        BASE: ${{ inputs.base }}
+      run: bash "$GITHUB_ACTION_PATH/submit-scenario.sh"

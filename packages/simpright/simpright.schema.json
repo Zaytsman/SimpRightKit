@@ -292,7 +292,8 @@
               "additionalProperties": false,
               "properties": {
                 "testCases": { "type": "boolean", "description": "The Test Cases page, built from the scenarios." },
-                "bugs": { "type": "boolean", "description": "The Bugs page, built from the bug files." }
+                "bugs": { "type": "boolean", "description": "The Bugs page, built from the bug files." },
+                "submitScenario": { "type": "boolean", "description": "The Submit Scenario page, next to the Test Cases page, with the GitHub issue form and the workflow that turns a submitted scenario into a pull request. On with testCases unless it's false." }
               }
             }
           ]

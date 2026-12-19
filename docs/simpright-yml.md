@@ -163,6 +163,7 @@ Used by `simpright apply` (what it writes), `simpright doctor` (the parts' rules
 | `parts.portal` | `false` or object |  | The Automation Portal on GitHub Pages and the pages it has, or false. |
 | `parts.portal.testCases` | boolean |  | The Test Cases page, built from the scenarios. |
 | `parts.portal.bugs` | boolean |  | The Bugs page, built from the bug files. |
+| `parts.portal.submitScenario` | boolean |  | The Submit Scenario page, next to the Test Cases page, with the GitHub issue form and the workflow that turns a submitted scenario into a pull request. On with testCases unless it's false. |
 | `parts.wiki` | boolean |  | The pages in paths.wiki published to the repository's GitHub wiki. |
 
 ## `core`

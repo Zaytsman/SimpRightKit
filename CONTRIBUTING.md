@@ -9,7 +9,7 @@ packages/simpright/       simpright: the CLI (init, apply, doctor, upgrade) and 
                           the plugins as plain files (src/plain.ts), the package.json entries (src/package-json.ts),
                           the parts' rules (src/parts.ts). test/golden/ holds the workflows apply writes for the tests,
                           test/fixtures/template-v0.3.0/ the template's files init reads
-packages/scenarios/       @simpright/scenarios: the scenario and bug schemas, validate, check-step-titles
+packages/scenarios/       @simpright/scenarios: the scenario and bug schemas, validate, check-step-titles, add
 packages/portal/          @simpright/portal: the pages (pages/), the builders, publish-run, build-pages, preview,
                           the sample site it ships (sample/) and the screenshot tests (screenshots/)
 actions/                  the CI part: the composite actions (one folder each, lib/ for their shared git steps) and
@@ -28,6 +28,7 @@ e2e/                      the E2E cases: the template's tag (template.json), eac
 test/helpers.ts           sampleProject(): a fresh copy of the sample project for a test to change
 test/plugin.test.ts       the plugins' checks: their fields, names, paths and simpright.yml keys, the shared files'
                           copies, the setup interview's example answers, and no app's facts
+test/submit-scenario-action.test.ts   the submit-scenario action's script, in local git repositories with a stand-in for gh
 scripts/                  the repo's own scripts: check-packages.ts, config-reference.ts, sample-site.ts, kit-data.ts,
                           release.ts, validate-plugins.ts
 ```
@@ -71,6 +72,7 @@ It builds and packs the kit into a temporary folder (`WORK`, by default `simprig
 
 - `actions/<name>/action.yml` and its script. The rules they follow are in `actions/README.md`; a new input or a renamed one changes the templates and `doctor`'s checks with it.
 - The **E2E** workflow's `e2e` job (`.github/workflows/e2e.yml`) runs the actions from the pull request's commit on the sample project, publishing to this repository's `gh-pages` branch, which nothing serves. A pull request from a fork skips it (its token can't push).
+- `submit-scenario` reads an issue, text that anyone can write: keep it in files and quoted variables, and add a case to its test for anything new it takes from the issue. The issue form's field names are in three places (`src/generate.ts`, the portal's `submit-scenario.html`, the action's `request.mjs`); an apply test keeps them equal.
 - To try an action change on a real project before a release, point its workflows at the branch's commit: `node packages/simpright/dist/cli.js apply --root ../SimpRight --kit-ref <commit>`, push that project's branch, and run its workflows from it. A released `simpright` pins its own release's commit instead.
 
 ## The plugins

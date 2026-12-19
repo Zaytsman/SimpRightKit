@@ -11,7 +11,7 @@ import { execFileSync } from 'node:child_process';
 const EXTRA: Record<string, string[]> = {
   simpright: ['simpright.schema.json', 'init-answers.schema.json', 'dist/kit-data.json'],
   '@simpright/scenarios': ['schemas/bug.schema.json', 'schemas/scenarios.schema.json'],
-  '@simpright/portal': ['pages/bugs.html', 'pages/dashboard.html', 'pages/test-cases.html', 'pages/test-cases-layer.html', 'sample/portal.json', 'sample/site.json'],
+  '@simpright/portal': ['pages/bugs.html', 'pages/dashboard.html', 'pages/test-cases.html', 'pages/test-cases-layer.html', 'pages/submit-scenario.html', 'sample/portal.json', 'sample/site.json'],
 };
 /**
  * Folders a package ships whole, besides the files above: the portal's sample site (scripts/sample-site.ts writes it)

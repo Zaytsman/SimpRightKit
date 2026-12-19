@@ -540,8 +540,9 @@
         <div class="actions">
           <!-- Coverage elements stay hidden until latest/api-coverage/totals.json exists (the coverage tool is optional). -->
           <a class="button" data-coverage hidden href="latest/api-coverage/" target="_blank" rel="noreferrer">API coverage</a>
-          <!-- The Test Cases and Bugs pages (simpright-portal build-pages) stay hidden until portal.json says the site has them. -->
+          <!-- The Test Cases, Submit Scenario and Bugs pages (simpright-portal build-pages) stay hidden until portal.json says the site has them. -->
           <a class="button" data-test-cases hidden href="test-cases/" target="_blank" rel="noreferrer">Test Cases</a>
+          <a class="button" data-submit-scenario hidden href="submit-scenario/" target="_blank" rel="noreferrer">Submit Scenario</a>
           <a class="button" data-bugs hidden href="bugs/" target="_blank" rel="noreferrer">Bugs</a>
         </div>
       </section>
@@ -1093,9 +1094,10 @@
       }
     }
 
-    /** Links the Test Cases and Bugs pages the site has (portal.json). */
-    function showPageLinks({ testCases, bugs }) {
+    /** Links the pages the site has (portal.json). */
+    function showPageLinks({ testCases, submitScenario, bugs }) {
       document.querySelector('[data-test-cases]').hidden = !testCases;
+      document.querySelector('[data-submit-scenario]').hidden = !submitScenario;
       document.querySelector('[data-bugs]').hidden = !bugs;
     }
 

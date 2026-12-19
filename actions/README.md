@@ -8,6 +8,7 @@ GitHub Actions composite actions for a Playwright project, plus the workflows `s
 | [`run-tests`](run-tests/action.yml) | `playwright test` for a project (`ui`, `api` or `all`), narrowed to paths and a grep; then, optionally, the step-title check (warnings only) |
 | [`publish-run`](publish-run/action.yml) | The run's report onto the `gh-pages` branch, with the newest runs kept and the dashboard refreshed (`simpright-portal publish-run`) |
 | [`publish-pages`](publish-pages/action.yml) | The Test Cases page, the Bugs page and the dashboard onto `gh-pages` (`simpright-portal build-pages`) |
+| [`submit-scenario`](submit-scenario/action.yml) | A scenario submitted in an issue turned into a pull request, or a comment that says what to fix (`simpright-scenarios add`) |
 | [`squash-pages`](squash-pages/action.yml) | The `gh-pages` history squashed into one commit holding the same site |
 | [`publish-wiki`](publish-wiki/action.yml) | A folder of Markdown pages copied to the repository's GitHub wiki |
 
@@ -18,6 +19,7 @@ Each `action.yml` describes its inputs. Every action takes `working-directory` (
 - A GitHub repository whose Actions may run the kit's actions: Settings → Actions → General, "Allow all actions and reusable workflows", or the selected actions with those created by GitHub and `Zaytsman/SimpRightKit/*`.
 - In `simpright.yml` ([the reference](../docs/simpright-yml.md)): `parts.ci`; `ci` (`branches.default`, `branches.work` for a work branch, `node`, and `secrets`: the names of the repository secrets the tests read); `runs`, one entry per test run; `commands.typecheck` and `commands.validateScenarios` for the `verify` job; `paths.wiki` with the wiki.
 - The repository secrets themselves, one per name in `ci.secrets`, which you set (`gh secret set <NAME>`, or Settings → Secrets and variables → Actions).
+- With submitted scenarios (`parts.portal.submitScenario`, on with the Test Cases page), Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
 - With the portal, GitHub Pages from the `gh-pages` branch ([the portal](../packages/portal)); with the wiki, its first page, made on GitHub ([the wiki part](../docs/wiki.md)).
 - With the coverage part, a private package on GitHub Packages, which the workflows install with the job's own token (`packages: read`) and Dependabot with a `PACKAGES_READ_TOKEN` secret ([the coverage part](../docs/coverage.md)).
 
@@ -58,6 +60,7 @@ From `simpright.yml` (the [`simpright`](../packages/simpright) package documents
 | one caller per run (`runs[].workflow`, default `<id>.yml`) | `runs` | The run's schedule, project, grep, paths and runs kept; an `areaPicker` run gets an area input listing its test folders |
 | `.github/workflows/pr-checks.yml` | always | The `verify` job: typecheck, `simpright-scenarios validate`, `simpright doctor`, the portal's page build |
 | `.github/workflows/publish-test-cases.yml` | `parts.portal` | The portal's pages, on pushes to the default branch that change the scenarios, the bugs, `simpright.yml` or the lockfile |
+| `.github/workflows/submit-scenario.yml`, `.github/ISSUE_TEMPLATE/simpright-scenario.yml` | `parts.portal` with `testCases`, unless `submitScenario: false` | The issue form the portal's Submit Scenario page fills in, and the pull request made from it ([how it works](../packages/portal#submit-scenario)) |
 | `.github/workflows/squash-gh-pages.yml` | `parts.portal` | The monthly squash (04:45 UTC on the 1st) |
 | `.github/workflows/publish-wiki.yml` | `parts.wiki` | `paths.wiki` to the wiki, on pushes that change it |
 | `.github/dependabot.yml` | always | Weekly updates with a 7-day cooldown, to `ci.branches.work` when there is one; one pull request moves the kit's packages and its actions together |
@@ -73,7 +76,7 @@ The kit's actions and the generated workflows follow these rules; a workflow you
 - Every action is pinned to a full commit SHA, with its version in a comment (`actions/checkout@<sha> # v7.0.1`), in workflows and in `action.yml` files. Dependabot updates both.
 - Every checkout sets `persist-credentials: false`. Only the steps that push get a token: their `token` input, which has no default, so a workflow shows which step can push.
 - `npm ci` runs with `--ignore-scripts`: no dependency's install script runs, above all while a registry token is set.
-- Inputs reach `run:` scripts through `env:`, never as `${{ }}` inside the script.
+- Inputs reach `run:` scripts through `env:`, never as `${{ }}` inside the script. An issue's text is read from the event's file or GitHub's API, as data.
 - A reusable workflow declares the secrets the tests read, and callers pass them by name (`ci.secrets`), never `secrets: inherit`.
 - A workflow that installs a private package from GitHub Packages needs `packages: read`, in the reusable workflow and in every caller.
 - Schedules start off the full hour (:15, :45): GitHub's queue is busiest on the hour.
@@ -81,4 +84,4 @@ The kit's actions and the generated workflows follow these rules; a workflow you
 
 ## How the kit tests them
 
-The kit's [e2e workflow](../.github/workflows/e2e.yml) runs these actions on the sample project on every pull request and push to `main`. It installs the sample, runs its smoke tests and the step-title check, publishes the run and the pages to the kit's own `gh-pages` branch (which nothing serves), checks the files there, then squashes the branch and checks it's one commit with the same files. `publish-wiki` itself is left out, since it would overwrite the kit's wiki: the e2e checks its page copy (`sync-pages.sh`) on temporary folders, including a changed page with the same size and modification time as the wiki's copy, and a folder with no pages yet, which leaves the wiki as it is.
+The kit's [e2e workflow](../.github/workflows/e2e.yml) runs these actions on the sample project on every pull request and push to `main`. It installs the sample, runs its smoke tests and the step-title check, publishes the run and the pages to the kit's own `gh-pages` branch (which nothing serves), checks the files there, then squashes the branch and checks it's one commit with the same files. `publish-wiki` itself is left out, since it would overwrite the kit's wiki: the e2e checks its page copy (`sync-pages.sh`) on temporary folders, including a changed page with the same size and modification time as the wiki's copy, and a folder with no pages yet, which leaves the wiki as it is. `submit-scenario` has tests of its own (`test/submit-scenario-action.test.ts`): its script runs on a copy of the sample in a local git repository, with a stand-in for `gh`.

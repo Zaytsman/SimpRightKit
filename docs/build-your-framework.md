@@ -101,9 +101,9 @@ With the CI part, `apply` writes the workflows from `simpright.yml` ([the CI par
 
 Your own runs are `runs` entries: a schedule in UTC, a grep, folders, an area picker, the reports to keep. A run's workflow file name is fixed once it has run, because GitHub numbers runs per file.
 
-**The GitHub settings,** in this order ([the setup's list](../plugins/simpright/shared/github.md), each with its check, click path and `gh` command): Actions allowed to run the kit's actions; the wiki's first page; the push (and the work branch, if you have one); the secrets; a first test run, which creates `gh-pages`; Pages from `gh-pages`; and last a ruleset, so changes reach the default branch only through pull requests that pass `verify`.
+**The GitHub settings,** in this order ([the setup's list](../plugins/simpright/shared/github.md), each with its check, click path and `gh` command): Actions allowed to run the kit's actions; the wiki's first page; the push (and the work branch, if you have one); the secrets; a first test run, which creates `gh-pages`; Pages from `gh-pages`; pull requests from Actions, for submitted scenarios; and last a ruleset, so changes reach the default branch only through pull requests that pass `verify`.
 
-**The portal** then shows each run's report and history, the trends and the health of each layer, the known issues, and the Test Cases and Bugs pages ([the portal](../packages/portal); [a demo](https://zaytsman.github.io/SimpRightKit/)). **The wiki** publishes your `docs/wiki/` folder on each push that changes it ([the wiki part](wiki.md)).
+**The portal** then shows each run's report and history, the trends and the health of each layer, the known issues, and the Test Cases and Bugs pages ([the portal](../packages/portal); [a demo](https://zaytsman.github.io/SimpRightKit/)). On its Submit Scenario page anyone can propose a scenario, which arrives as a pull request ([how](../packages/portal#submit-scenario)). **The wiki** publishes your `docs/wiki/` folder on each push that changes it ([the wiki part](wiki.md)).
 
 ## 7. Working with the agents
 

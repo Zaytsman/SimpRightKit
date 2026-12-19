@@ -54,7 +54,8 @@ const KNOWN_ISSUE_CALL = /\btest\.(?:fail|skip)\(\s*true\s*,\s*(['"`])((?:\\.|(?
 const TEST_WITH_DETAILS = /\btest(?:\.(?:only|skip|fixme|fail|slow))?\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1\s*,\s*\{([^{}]*)\}/g;
 const TAG_OPTION = /\btag\s*:\s*(\[[^\]]*\]|'[^']*'|"[^"]*")/;
 const TITLE_ID = /^([A-Z]+-\d+):/;
-const KEBAB_CASE = '^[a-z0-9]+(-[a-z0-9]+)*$';
+/** The names of areas and, without an ids.fileNames pattern, of scenario files. */
+export const KEBAB_CASE = '^[a-z0-9]+(-[a-z0-9]+)*$';
 /** The known-issue line of a layer without agents facts (simpright.yml agents.<layer>.knownIssue). */
 const DEFAULT_KNOWN_ISSUE = "test.fail(true, 'Known issue {bug}: {text}');";
 
@@ -105,6 +106,29 @@ export interface ValidationResult {
   problems: string[];
   /** The summary lines: the scenarios, the bugs and the next free IDs. */
   notes: string[];
+  /** Layer -> the next free scenario number; empty when something is wrong. */
+  nextNumbers: Record<string, number>;
+}
+
+const validators = new Map<string, ValidateFunction>();
+
+/** What's wrong with a parsed YAML file by a JSON schema of this package, as "<path in the file> <what>" lines. */
+export function schemaProblems(doc: unknown, schemaFile: string): string[] {
+  let validate = validators.get(schemaFile);
+  if (!validate) {
+    validate = new Ajv({ allErrors: true }).compile(JSON.parse(readFileSync(schemaFile, 'utf8')));
+    validators.set(schemaFile, validate);
+  }
+  if (validate(doc)) return [];
+  const clearer: Record<string, string> = {
+    contains: "must have at least one step that starts with 'Verify '",
+    // The one thing a schema here rules out: a precondition that is a check.
+    not: "must not start with 'Verify ': a check is a step",
+  };
+  return (validate.errors ?? [])
+    // `contains` reports every step that isn't a check; one clear message is enough.
+    .filter((error) => !error.schemaPath.includes('/contains/'))
+    .map((error) => `${error.instancePath || '/'} ${clearer[error.keyword] ?? error.message}`);
 }
 
 /** The text with CRLF line endings turned into LF, so a Windows checkout compares equal. */
@@ -126,7 +150,6 @@ export function validateScenarios(root: string, profile: Config): ValidationResu
       .sort();
   };
 
-  const validators = new Map<string, ValidateFunction>();
   /** Parses a YAML file and checks it against a JSON schema; records errors and returns undefined on failure. */
   const loadYaml = <T>(file: string, schemaFile: string): T | undefined => {
     let doc: unknown;
@@ -136,19 +159,9 @@ export function validateScenarios(root: string, profile: Config): ValidationResu
       fail(file, `invalid YAML: ${(error as Error).message}`);
       return undefined;
     }
-    let validate = validators.get(schemaFile);
-    if (!validate) {
-      validate = new Ajv({ allErrors: true }).compile(JSON.parse(readFileSync(schemaFile, 'utf8')));
-      validators.set(schemaFile, validate);
-    }
-    if (validate(doc)) return doc as T;
-    for (const error of validate.errors ?? []) {
-      // `contains` reports every step that isn't a check; one clear message is enough.
-      if (error.schemaPath.includes('/contains/')) continue;
-      const message = error.keyword === 'contains' ? "must have at least one step that starts with 'Verify '" : error.message;
-      fail(file, `${error.instancePath || '/'} ${message}`);
-    }
-    return undefined;
+    const found = schemaProblems(doc, schemaFile);
+    for (const problem of found) fail(file, problem);
+    return found.length === 0 ? (doc as T) : undefined;
   };
 
   const checkKeyOrder = (where: string, value: object, order: string[]): void => {
@@ -195,7 +208,7 @@ export function validateScenarios(root: string, profile: Config): ValidationResu
       fail(PROFILE_FILE, `paths.${key}: ${file} isn't this version's schema: point it at node_modules/@simpright/scenarios/schemas/${name}`);
     }
   }
-  if (problems.length > 0) return { problems, notes: [] };
+  if (problems.length > 0) return { problems, notes: [], nextNumbers: {} };
 
   // --- Bugs ---
 
@@ -394,13 +407,12 @@ export function validateScenarios(root: string, profile: Config): ValidationResu
     }
   }
 
-  if (problems.length > 0) return { problems, notes: [] };
+  if (problems.length > 0) return { problems, notes: [], nextNumbers: {} };
   const notes: string[] = [];
   const automated = [...scenarios.values()].filter((scenario) => scenario.automatedIn).length;
   notes.push(`Scenarios OK: ${scenarios.size} scenario(s), ${automated} automated.`);
-  const nextIds = Object.entries(ids.layers).map(
-    ([layer, { prefix, digits }]) => `${prefix}-${String((highestNumber.get(layer) ?? 0) + 1).padStart(digits, '0')}`
-  );
+  const nextNumbers = Object.fromEntries(Object.keys(ids.layers).map((layer) => [layer, (highestNumber.get(layer) ?? 0) + 1]));
+  const nextIds = Object.entries(ids.layers).map(([layer, { prefix, digits }]) => `${prefix}-${String(nextNumbers[layer]).padStart(digits, '0')}`);
   if (ids.bugs) {
     const open = [...bugs.values()].filter((bug) => bug.status === 'open').length;
     const unlinked = [...bugs.keys()].filter((id) => !bugScenarios.has(id)).length;
@@ -408,5 +420,5 @@ export function validateScenarios(root: string, profile: Config): ValidationResu
     nextIds.push(`${ids.bugs.prefix}-${String(highestBugNumber + 1).padStart(ids.bugs.digits, '0')}`);
   }
   notes.push(`Next free IDs: ${nextIds.join(', ')}`);
-  return { problems, notes };
+  return { problems, notes, nextNumbers };
 }

@@ -6,6 +6,9 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
+import { parse } from 'yaml';
+import { sampleProject } from '../../../test/helpers.ts';
+import { addScenario } from '../../scenarios/src/add.ts';
 
 const KIT = fileURLToPath(new URL('../../../', import.meta.url));
 const SAMPLE = 'http://127.0.0.1:4173';
@@ -60,13 +63,13 @@ test.describe('the dashboard', () => {
     await expect(page.locator('#knownIssuesBody tr'), 'One row per known issue').toHaveCount(2);
     await expect(page.locator('[data-repo-link="actions"]'), "The repository's workflows").toHaveAttribute('href', 'https://github.com/Zaytsman/SimpRightKit/actions');
     await expect(page.locator('[data-repo-link="wiki"]'), 'No wiki link: the sample publishes none').toBeHidden();
-    await expect(page.locator('.actions').getByRole('link'), 'One button for the test cases, whatever the layers').toHaveText(['Test Cases', 'Bugs']);
+    await expect(page.locator('.actions').getByRole('link'), 'One button per page, whatever the layers').toHaveText(['Test Cases', 'Submit Scenario', 'Bugs']);
   });
 
   test('links only the pages the site has', async ({ page }) => {
     await page.route(`${SAMPLE}/portal.json`, async (route) => {
       const portal = (await (await route.fetch()).json()) as Record<string, unknown>;
-      await route.fulfill({ json: { ...portal, testCases: false, bugs: false } });
+      await route.fulfill({ json: { ...portal, testCases: false, submitScenario: false, bugs: false } });
     });
     await openDashboard(page, SAMPLE);
     await expect(page.locator('.actions').getByRole('link'), 'No pages to link').toHaveCount(0);
@@ -249,6 +252,190 @@ test.describe('the Test Cases page', () => {
       if (viewport) await page.setViewportSize(viewport);
       await openTestCases(page);
       await expect(page).toHaveScreenshot(`test-cases-${name}.png`, { fullPage: true });
+    });
+  }
+});
+
+/** What's on the clipboard, with LF line endings. */
+const clipboard = (page: Page) => page.evaluate<string>('navigator.clipboard.readText()').then((text) => text.replace(/\r\n/g, '\n'));
+
+/** The Submit Scenario page's fields, by their labels. */
+const field = (page: Page, label: string) => page.getByLabel(label, { exact: true });
+
+/** The page on a repository that takes scenarios: the sample's has no issue form, as the demo portal's repository hasn't. */
+async function openSubmitScenario(page: Page, hash = '') {
+  await page.route(`${SAMPLE}/submit-scenario/submit-data.js`, async (route) => {
+    const script = await (await route.fetch()).text();
+    await route.fulfill({ contentType: 'text/javascript', body: `${script}\nwindow.SUBMIT_SCENARIO.form = 'simpright-scenario.yml';\n` });
+  });
+  await page.goto(`${SAMPLE}/submit-scenario/${hash}`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Submit Scenario' })).toBeVisible();
+}
+
+/** Fills in a valid UI scenario for the Add to cart suite. */
+async function fillScenario(page: Page, { name = 'Removing the last product empties the cart', steps = 'Remove the product.\nVerify the cart is empty.' } = {}) {
+  await field(page, 'Tag').selectOption({ label: '@cart' });
+  await field(page, 'Suite').selectOption({ label: 'Add to cart' });
+  await field(page, 'Name').fill(name);
+  await field(page, 'Steps').fill(steps);
+}
+
+/** Presses Submit and returns the address of the tab it opens, without loading GitHub. */
+async function submittedLink(page: Page): Promise<URL> {
+  await page.context().route('https://github.com/**', (route) => route.fulfill({ contentType: 'text/html', body: 'GitHub' }));
+  const [tab] = await Promise.all([page.context().waitForEvent('page'), page.getByRole('button', { name: 'Submit' }).click()]);
+  await tab.waitForURL('https://github.com/**');
+  return new URL(tab.url());
+}
+
+test.describe('the Submit Scenario page', () => {
+  test('writes the scenario as YAML, and Submit opens the issue form filled in with it', async ({ page }) => {
+    await openSubmitScenario(page);
+    await fillScenario(page, { steps: '1. Remove  the product.\n• verify the cart is empty.\n\nStep 3: Verify the badge is gone.' });
+    await field(page, 'Preconditions (optional)').fill('A product is in the cart.');
+    await field(page, 'Role (optional)').selectOption('guest');
+    await field(page, 'Reference (optional)').fill('US-12');
+    const yaml = `suite: Add to cart
+tags: ["@cart"]
+scenarios:
+  - id: UI-006
+    name: Removing the last product empties the cart
+    ref: US-12
+    status: manual
+    role: guest
+    preconditions:
+      - A product is in the cart.
+    steps:
+      - Remove the product.
+      - Verify the cart is empty.
+      - Verify the badge is gone.
+`;
+    expect(await page.locator('#yaml').textContent(), 'The preview').toBe(yaml);
+    await expect(page.locator('#preview-file'), 'Its file').toHaveText('test-scenarios/ui/cart/add-to-cart.yml: the scenario is added at its end');
+    const link = await submittedLink(page);
+    expect(link.origin + link.pathname).toBe('https://github.com/Zaytsman/SimpRightKit/issues/new');
+    expect(Object.fromEntries(link.searchParams)).toEqual({
+      template: 'simpright-scenario.yml',
+      title: 'Scenario: Removing the last product empties the cart',
+      file: 'test-scenarios/ui/cart/add-to-cart.yml',
+      scenario: yaml,
+    });
+  });
+
+  test("the preview is a request that simpright-scenarios add takes, with every text as it's typed", async ({ page }) => {
+    const texts = ['Click "Add to cart": it\'s there', '# no comment', 'a # b: c', '{ "a": [1] }', '*star* &and !bang %', 'true', '12', 'ends with a colon:', '`$(whoami)` ${{ github.token }}', 'Emoji 🛒 and é', '@someone', '? what', "'quoted'", 'Verify it.'];
+    await openSubmitScenario(page);
+    await fillScenario(page, { name: texts[0], steps: texts.join('\n') });
+    await field(page, 'Preconditions (optional)').fill(texts.slice(0, -1).join('\n'));
+    const project = sampleProject();
+    try {
+      const file = 'test-scenarios/ui/cart/add-to-cart.yml';
+      const result = addScenario(project.root, { file, yaml: (await page.locator('#yaml').textContent())! });
+      expect(result.problems, 'What add finds wrong').toEqual([]);
+      const { scenarios } = parse(project.read(file)) as { scenarios: Record<string, unknown>[] };
+      expect(scenarios.at(-1), 'The scenario in the file').toEqual({ id: 'UI-006', name: texts[0], status: 'manual', preconditions: texts.slice(0, -1), steps: texts });
+    } finally {
+      project.dispose();
+    }
+  });
+
+  test('names a new suite by its endpoint or its name, with a new tag too', async ({ page }) => {
+    await openSubmitScenario(page);
+    await page.getByRole('radio', { name: 'API' }).check();
+    await expect(field(page, 'Preconditions (optional)'), "An API scenario's setup is a step").toBeHidden();
+    await field(page, 'Tag').selectOption({ label: '@products-api' });
+    await expect(field(page, 'Suite').getByRole('option'), 'API suites by endpoint').toHaveText(['Choose a suite', 'GET /products', 'GET /products/{productId}', '+ New suite']);
+    await field(page, 'Suite').selectOption({ label: '+ New suite' });
+    await expect(field(page, "New suite's name"), "The name the area's suites share").toHaveValue('Products API');
+    await field(page, 'Method').selectOption('DELETE');
+    await field(page, 'Endpoint').fill('/products/{productId}/specs/{specId}');
+    await expect(page.locator('#preview-file')).toHaveText('test-scenarios/api/products/delete-products-by-product-id-specs-by-spec-id.yml: a new file');
+
+    await page.getByRole('radio', { name: 'UI' }).check();
+    await field(page, 'Tag').selectOption({ label: '+ New tag' });
+    await field(page, 'New tag').fill('@Gift Cards');
+    await field(page, "New suite's name").fill('Buy a gift card');
+    await expect(page.locator('#preview-file')).toHaveText('test-scenarios/ui/gift-cards/buy-a-gift-card.yml: a new file');
+    await expect(page.locator('#yaml')).toContainText('suite: Buy a gift card\ntags: ["@gift-cards"]');
+  });
+
+  test("says what's missing, next to each field, and opens nothing", async ({ page }) => {
+    await openSubmitScenario(page);
+    const errors = page.locator('.error:visible');
+    await expect(errors, 'No complaint before the reader has started').toHaveCount(0);
+    await page.getByRole('button', { name: 'Submit' }).click();
+    await expect(errors).toHaveText(['Choose a tag.', 'Name what the scenario shows.', 'Write the steps, one per line.']);
+    await expect(field(page, 'Tag'), 'The first one').toBeFocused();
+    await fillScenario(page, { name: 'Adding a product shows it in the cart', steps: 'Remove the product.' });
+    await field(page, 'Preconditions (optional)').fill('Verify the cart is empty.');
+    await expect(errors).toHaveText(['UI-004 in this suite has this name.', 'A check (Verify ...) goes in the steps.', 'Add at least one check: a step that starts with Verify.']);
+    await page.getByRole('radio', { name: 'API' }).check();
+    await field(page, 'Tag').selectOption({ label: '@products-api' });
+    await field(page, 'Suite').selectOption({ label: '+ New suite' });
+    await field(page, 'Endpoint').fill('/brands');
+    await field(page, 'Name').focus();
+    await expect(page.locator('#endpoint-error')).toHaveText('With the tag @products-api, the path starts with /products.');
+    expect(page.context().pages(), 'No tab opened').toHaveLength(1);
+  });
+
+  test('shows scenarios with a similar name', async ({ page }) => {
+    await openSubmitScenario(page);
+    await field(page, 'Name').fill('The badge of the cart counts items');
+    await expect(page.locator('#similar li')).toHaveText(['UI-005 The cart badge counts the items added']);
+    await expect(page.locator('#similar a')).toHaveAttribute('href', '../test-cases/index.html#scenario=UI-005');
+    await field(page, 'Name').fill('Logging out clears the session');
+    await expect(page.locator('#similar')).toBeHidden();
+  });
+
+  test('opens from a suite on the Test Cases page, and keeps the draft in the browser', async ({ page }) => {
+    await page.goto(`${SAMPLE}/test-cases/#scenario=API-0003`);
+    const link = page.getByRole('link', { name: '+ Submit a scenario' });
+    await expect(link).toHaveAttribute('title', 'Submit a scenario for Products / GET /products');
+    await openSubmitScenario(page, new URL((await link.getAttribute('href'))!, `${SAMPLE}/test-cases/`).hash);
+    await expect(page.getByRole('radio', { name: 'API' })).toBeChecked();
+    await expect(field(page, 'Tag')).toHaveValue('products');
+    await expect(field(page, 'Suite')).toHaveValue('test-scenarios/api/products/get-products.yml');
+    await field(page, 'Name').fill('A draft');
+    await openSubmitScenario(page);
+    await expect(field(page, 'Name'), 'The text from before').toHaveValue('A draft');
+    await expect(field(page, 'Suite')).toHaveValue('test-scenarios/api/products/get-products.yml');
+    await page.getByRole('button', { name: 'Clear the form' }).click();
+    await openSubmitScenario(page);
+    await expect(field(page, 'Name'), 'A cleared form stays clear').toHaveValue('');
+  });
+
+  test('gives a scenario too long for a link to paste', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await openSubmitScenario(page);
+    await fillScenario(page, { steps: `${'Click "Add to cart", and wait for the message "Product added".\n'.repeat(80)}Verify it.` });
+    await page.getByRole('button', { name: 'Submit' }).click();
+    await expect(page.getByRole('status')).toHaveText("This scenario is too long for a link. Its YAML is copied: paste it into the form's Scenario field. Open the form on GitHub");
+    const link = new URL((await page.getByRole('link', { name: 'Open the form on GitHub' }).getAttribute('href'))!);
+    expect([...link.searchParams.keys()]).toEqual(['template', 'title', 'file']);
+    const yaml = await page.locator('#yaml').textContent();
+    expect(await clipboard(page)).toBe(yaml);
+    await page.getByRole('button', { name: 'Copy YAML' }).first().click();
+    await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
+    expect(await clipboard(page), 'Copy YAML names the file').toBe(`# test-scenarios/ui/cart/add-to-cart.yml\n${yaml}`);
+  });
+
+  test('offers the YAML only where the repository has no issue form, and the rules of the layers it has', async ({ page }) => {
+    await page.goto(`${SAMPLE}/submit-scenario/`);
+    await expect(page.getByRole('button', { name: 'Submit' })).toBeDisabled();
+    await expect(page.getByText('This repository takes no scenarios from here: copy the YAML instead.')).toBeVisible();
+    await expect(page.locator('.guide h3:visible')).toHaveText(['Every scenario', 'UI scenarios', 'API scenarios']);
+    await page.goto(`${API_ONLY}/submit-scenario/`);
+    await expect(page.locator('.guide h3:visible')).toHaveText(['Every scenario', 'API scenarios']);
+    await expect(page.locator('#layer-field'), 'One layer, no switch').toBeHidden();
+  });
+
+  for (const [name, viewport] of [['desktop', undefined], ['phone', PHONE]] as const) {
+    test(`looks the same (${name})`, async ({ page }) => {
+      if (viewport) await page.setViewportSize(viewport);
+      await openSubmitScenario(page);
+      await fillScenario(page, { name: 'The cart badge counts the items removed' });
+      await page.getByRole('heading', { level: 1 }).click();
+      await expect(page).toHaveScreenshot(`submit-scenario-${name}.png`, { fullPage: true });
     });
   }
 });
