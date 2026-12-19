@@ -2,7 +2,7 @@
 
 The kit's packages share one version; each release lists what changed in each of them.
 
-## 1.1.0 (unreleased)
+## 1.1.0 (2026-12-19)
 
 One Test Cases page for every layer, and Submit Scenario: anyone can propose a scenario from the portal, and it arrives as a pull request.
 
