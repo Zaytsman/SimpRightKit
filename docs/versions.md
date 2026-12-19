@@ -10,8 +10,8 @@ From 1.0.0 on, the kit and the template follow semantic versioning: a breaking c
 |---|---|
 | `simpright.yml` and `init`'s answers file | Every key and value the 1.0 schemas accept keeps its meaning. New keys are optional. |
 | Scenario and bug files | A file that's valid under 1.0 stays valid. A new check that would fail a 1.0 project comes as a warning until the next major release; a fix to a check that wrongly passed is a fix. |
-| The commands | `simpright init`, `apply`, `doctor` and `upgrade`; `simpright-scenarios validate` and `check-step-titles`; `simpright-portal publish-run`, `build-pages`, `build-test-cases`, `build-bugs`, `build-config` and `preview`: their names, their options and their exit codes (0, 1, 2). |
-| The files `apply` owns | Their paths: the workflows (a run's `workflow` name included), `.github/dependabot.yml`, the skills and agents in `.claude/`, `.simpright/state.json`; and the npm scripts' names. Their content changes in any release: rewriting it is what `apply` is for. |
+| The commands | `simpright init`, `apply`, `doctor` and `upgrade`; `simpright-scenarios validate`, `check-step-titles` and (since 1.1) `add`; `simpright-portal publish-run`, `build-pages`, `build-test-cases`, `build-bugs`, `build-config` and `preview`: their names, their options and their exit codes (0, 1, 2). |
+| The files `apply` owns | Their paths: the workflows (a run's `workflow` name included), the issue form for submitted scenarios, `.github/dependabot.yml`, the skills and agents in `.claude/`, `.simpright/state.json`; and the npm scripts' names. Their content changes in any release: rewriting it is what `apply` is for. |
 | What you type | `/simpright-setup`, `/simpright-doctor`, `/simpright-qa-<skill>` and the agents' names. New ones may come; none is renamed or removed. |
 | The CI actions | `Zaytsman/SimpRightKit/actions/<name>` and their inputs (a new input is optional), and the site they publish. |
 | The Pages site | Layout version 1 (`site.json`): every 1.x portal publishes into a layout-1 site, so the runs published earlier stay readable. |

@@ -6,6 +6,7 @@ Test scenarios and bugs as YAML files, part of the [SimpRight Kit](https://githu
 npm install --save-dev @simpright/scenarios
 npx simpright-scenarios validate [--root <dir>]
 npx simpright-scenarios check-step-titles [<results.json>] [--root <dir>]
+npx simpright-scenarios add --file <scenario file> --request <yaml file> [--taken <ID,ID>] [--json] [--root <dir>]
 ```
 
 Exits with 0 when everything checks out, 1 when something doesn't, and 2 on a usage error.
@@ -43,6 +44,16 @@ It ends with the next free ID of each layer and of the bugs.
 ## `check-step-titles`
 
 Each test's top-level `test.step` titles must be its scenario's steps, verbatim and in order. Step titles are often template parameters, so only a run shows them: the check reads a Playwright JSON report (default `test-results/results.json`). A failed test is compared up to the step it reached, and a skipped one isn't compared. In GitHub Actions each mismatch is also a warning on the spec.
+
+## `add`
+
+Adds one scenario to a scenario file, as the [portal's Submit Scenario page](../portal#submit-scenario) needs it: the request is a file in the scenario files' format with one scenario. Only its `name`, `ref`, `role`, `preconditions` and `steps` are taken; the status is `manual` and the ID the layer's next free one (`--taken` names IDs to leave out).
+
+- An existing file keeps everything it has, and gets the scenario at its end. A new file gets the request's `suite` and its area's tag.
+- An area that isn't in `ids.areas` yet is added to `simpright.yml`.
+- It validates the project before and after. When something is wrong, no file changes.
+
+It exits with 0 when the scenario was added, 1 when the request has a mistake, 2 on a usage error, and 3 when the project was already invalid. `--json` prints the result for a script.
 
 ## License
 

@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
+import { parse } from 'yaml';
 import { KIT, sampleProject, type Project } from '../../../test/helpers.ts';
 import { apply, report, type ApplyOptions, type ApplyResult } from '../src/apply.ts';
 import { ConfigError, readConfig, UsageError } from '../src/config.ts';
@@ -205,11 +206,11 @@ describe('simpright apply', () => {
       run(project);
       const moved = run(project, { kitRef: 'f'.repeat(40), kit: { ...TEST_KIT, version: '9.9.10' } });
       assert.equal(moved.written, true);
-      // The callers and dependabot.yml use none of the kit's actions, and the sample's package.json links the kit's
+      // The callers, the issue form and dependabot.yml use none of the kit's actions, and the sample's package.json links the kit's
       // packages from the kit's folder, so a new version doesn't change it.
       assert.deepEqual(
         moved.changes.filter((change) => change.action === 'unchanged').map((change) => change.file),
-        ['.github/dependabot.yml', '.github/workflows/api-regression.yml', '.github/workflows/custom-ui.yml', '.github/workflows/smoke.yml', '.github/workflows/ui-regression.yml', ...SETUP_PATHS, 'package.json'],
+        ['.github/dependabot.yml', '.github/ISSUE_TEMPLATE/simpright-scenario.yml', '.github/workflows/api-regression.yml', '.github/workflows/custom-ui.yml', '.github/workflows/smoke.yml', '.github/workflows/ui-regression.yml', ...SETUP_PATHS, 'package.json'],
       );
       assert.ok(moved.changes.every((change) => change.action === 'update' || change.action === 'unchanged'));
       assert.ok(project.read('.github/workflows/pr-checks.yml').includes(`Zaytsman/SimpRightKit/actions/setup@${'f'.repeat(40)} # v9.9.10`), 'the pins move to the new release');
@@ -454,9 +455,45 @@ describe('simpright apply: the parts', () => {
       withoutCi(project, 'false');
       const removed = run(project);
       assert.equal(removed.written, true);
-      assert.equal(changesUnder(removed, '.github/').length, 9);
+      assert.equal(changesUnder(removed, '.github/').length, 11);
       assert.ok(changesUnder(removed, '.github/').every((change) => change.action === 'delete'));
       assert.deepEqual(Object.keys(readState(project.root)?.files ?? {}).sort(), [...SETUP_PATHS].sort(), "the setup plugin's files stay");
+    } finally {
+      project.dispose();
+    }
+  });
+
+  it("takes submitted scenarios unless submitScenario is false, and leaves the project's own issue forms alone", () => {
+    const project = freshProject((p) => p.write('.github/ISSUE_TEMPLATE/scenario.yml', 'name: Our own form\n'));
+    const FILES = ['.github/ISSUE_TEMPLATE/simpright-scenario.yml', '.github/workflows/submit-scenario.yml'];
+    try {
+      const written = run(project);
+      assert.equal(written.written, true);
+      assert.deepEqual(FILES.map((file) => changeOf(written, file)?.action), ['create', 'create'], 'on with the Test Cases page');
+      project.edit('simpright.yml', 'portal: { testCases: true, bugs: true }', 'portal: { testCases: true, bugs: true, submitScenario: false }');
+      const removed = run(project);
+      assert.deepEqual(FILES.map((file) => changeOf(removed, file)?.action), ['delete', 'delete']);
+      project.edit('simpright.yml', 'portal: { testCases: true, bugs: true, submitScenario: false }', 'portal: { bugs: true }');
+      assert.ok(FILES.every((file) => changeOf(run(project), file) === undefined), 'nor without the Test Cases page');
+      assert.equal(project.read('.github/ISSUE_TEMPLATE/scenario.yml'), 'name: Our own form\n');
+    } finally {
+      project.dispose();
+    }
+  });
+
+  it("writes an issue form whose fields the portal's page and the action know", () => {
+    const project = freshProject();
+    try {
+      run(project);
+      const form = parse(project.read('.github/ISSUE_TEMPLATE/simpright-scenario.yml')) as { body: { type: string; id?: string; attributes: { label?: string; render?: string } }[] };
+      const fields = form.body.filter(({ type }) => type !== 'markdown').map(({ type, id, attributes }) => [type, id, attributes.label, attributes.render]);
+      assert.deepEqual(fields, [['input', 'file', 'Scenario file', undefined], ['textarea', 'scenario', 'Scenario', 'yaml']]);
+      const page = readFileSync(path.join(KIT, 'packages/portal/pages/submit-scenario.html'), 'utf8');
+      assert.match(page, /file: scenario\.file, \.\.\.\(yaml \? \{ scenario: yaml \} : \{\}\)/, "the link's parameters are the fields' ids");
+      const action = readFileSync(path.join(KIT, 'actions/submit-scenario/request.mjs'), 'utf8');
+      for (const [, , label] of fields) assert.ok(action.includes(`'${label}'`), `the action reads "${label}"`);
+      const workflow = parse(project.read('.github/workflows/submit-scenario.yml')) as { jobs: { submit: { if: string } } };
+      assert.equal(workflow.jobs.submit.if, "github.event.issue.state == 'open' && contains(github.event.issue.body, '### Scenario file')");
     } finally {
       project.dispose();
     }
@@ -483,6 +520,7 @@ describe('simpright apply: the parts', () => {
   const needs: { name: string; change: (project: Project) => void; expect: string }[] = [
     { name: 'runs without the CI part', change: (p) => p.edit('simpright.yml', '  ci: true\n', '  ci: false\n'), expect: 'simpright.yml: runs need parts.ci' },
     { name: 'the portal without the CI part', change: (p) => p.edit('simpright.yml', '  ci: true\n', '  ci: false\n'), expect: 'simpright.yml: parts.portal needs parts.ci' },
+    { name: 'submitted scenarios without the Test Cases page', change: (p) => p.edit('simpright.yml', 'portal: { testCases: true, bugs: true }', 'portal: { bugs: true, submitScenario: true }'), expect: 'simpright.yml: parts.portal.submitScenario needs parts.portal.testCases' },
     { name: 'the agents without the scenarios', change: (p) => { agentsOn(p); p.edit('simpright.yml', 'parts:\n  scenarios: true\n', 'parts:\n'); }, expect: 'simpright.yml: parts.agents needs parts.scenarios' },
     { name: 'the UI agents without the page inspector', change: (p) => { agentsOn(p); p.edit('simpright.yml', '  inspector: true\n', ''); }, expect: 'simpright.yml: agents.ui needs parts.inspector' },
     { name: 'the inspector without its command', change: (p) => p.edit('simpright.yml', 'parts:\n  scenarios: true\n', 'parts:\n  scenarios: true\n  inspector: true\n'), expect: 'simpright.yml: parts.inspector needs commands.inspectUi' },
@@ -625,7 +663,7 @@ describe('the simpright apply command', () => {
       const dry = cli(['apply', '--dry-run', '--kit-ref', REF, '--root', project.root]);
       assert.equal(dry.status, 0, dry.stderr);
       assert.match(dry.stdout, /^simpright apply: kit \d+\.\d+\.\d+, its actions at bbbbbbb\n {2}create {4}\.github\/dependabot\.yml\n/);
-      assert.match(dry.stdout, /Dry run, nothing written: 18 to create, 1 to update, 0 to delete\.\n$/);
+      assert.match(dry.stdout, /Dry run, nothing written: 20 to create, 1 to update, 0 to delete\.\n$/);
       assert.equal(cli(['apply', '--offline', '--root', project.root]).status, 2);
       assert.equal(cli(['doctor', '--dry-run', '--root', project.root]).status, 2);
       const noRef = cli(['apply', '--root', project.root]);

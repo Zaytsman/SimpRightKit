@@ -56,7 +56,14 @@ Applies with the portal, once `gh-pages` exists.
   Use `-X PUT` instead when Pages is already on with another source. The portal is at the `html_url` a minute or two later.
 - **Private repositories:** Pages needs a paid plan, and its site is public on the plans most people have, so the reports on it are public too (the framework masks the test users' credentials in them).
 
-## 7. Rulesets, last
+## 7. Pull requests from Actions
+
+Applies with the portal's Submit Scenario page (`parts.portal.testCases`, unless `submitScenario` is `false`): its workflow opens a pull request for each submitted scenario, which GitHub allows only with this setting, off by default. Without it the workflow fails and leaves the issue open.
+- **Check:** `gh api repos/{owner}/{repo}/actions/permissions/workflow --jq .can_approve_pull_request_reviews` must be `true`. The repository's issues must be on too: `gh repo view --json hasIssuesEnabled`.
+- **Set:** Settings → Actions → General → Workflow permissions: tick "Allow GitHub Actions to create and approve pull requests" → Save. Say what it changes: any workflow of this repository whose token may write pull requests can then open and approve them. A repository of an organization may have it locked by the organization's settings.
+- **Say how it goes on:** `verify` on such a pull request waits until the user chooses "Approve workflows to run" on it.
+
+## 8. Rulesets, last
 
 Applies when the user wants the default branch protected: changes only through a pull request that passes `verify` (the PR checks' job), no deletion, no force push. `verify` runs on pull requests only, so a push straight to the branch skips it. Ask first, as one question:
 - "Pull requests that pass verify (Recommended)": changes reach the branch only through a pull request whose `verify` passed, merged with a merge commit; no deletion or force push.
