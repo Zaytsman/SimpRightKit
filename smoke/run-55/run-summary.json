@@ -1,0 +1,1 @@
+{"run":"run-55","stats":{"startTime":"2026-12-19T12:37:59.936Z","duration":898.094,"expected":2,"skipped":0,"unexpected":0,"flaky":0},"knownIssues":[],"tests":{"API-0001":{"status":"passed","expectedStatus":"passed"},"UI-001":{"status":"passed","expectedStatus":"passed"}}}

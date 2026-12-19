@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- The Submit Scenario page: simpright-portal build-pages copies it to submit-scenario/ next to submit-data.js
+       (window.SUBMIT_SCENARIO: the layers with their areas and suites, the next IDs, the roles). It writes a scenario
+       file's YAML from the form and opens the repository's issue form with it. Nothing leaves the page before that. -->
+  <title>Submit Scenario</title>
+  <!-- The portal's icon (the README banner's logo), inline like on the dashboard. -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='10' fill='%233fb950'/%3E%3Cpath d='M11 23l8 8l15-17' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* The portal's palette (index.html), from the README banner: GitHub's dark greys and greens. */
+    :root {
+      --bg: #0d1117;
+      --bg-end: #0e1813;
+      --inset: #010409;
+      --surface: #161b22;
+      --surface-2: #21262d;
+      --line: #30363d;
+      --line-soft: #21262d;
+      --line-bright: #8b949e;
+      --text: #e6edf3;
+      --text-strong: #f0f6fc;
+      --muted: #9198a1;
+      --green: #3fb950;
+      --green-hover: #56d364;
+      --green-bg: rgba(63, 185, 80, 0.12);
+      --green-line: rgba(63, 185, 80, 0.4);
+      --red-text: #ffa198;
+      --red-line: rgba(248, 81, 73, 0.6);
+      --amber-text: #e3b341;
+      --amber-bg: rgba(210, 153, 34, 0.12);
+      --amber-line: rgba(210, 153, 34, 0.4);
+      --blue-text: #79c0ff;
+      --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    [hidden] { display: none !important; }
+
+    html { color-scheme: dark; }
+    body {
+      margin: 0;
+      font-family: 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: var(--bg);
+      background-image: linear-gradient(180deg, var(--bg) 0%, var(--bg-end) 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    a { color: var(--green); text-decoration: none; }
+    a:hover { color: var(--green-hover); }
+    button, input, select, textarea { font-family: inherit; }
+    code { font-family: var(--mono); font-size: 0.92em; color: var(--text-strong); }
+
+    :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+    .page { max-width: 1320px; margin: 0 auto; padding: 24px 32px 56px; }
+
+    header { display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px; }
+    .brand { display: flex; align-items: center; gap: 12px; align-self: flex-start; }
+    .brand svg { flex: none; }
+    .brand-name { display: block; font-size: 20px; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; color: var(--text-strong); }
+    .brand-name span { color: var(--green); }
+    .brand-sub { display: block; margin-top: 4px; font-size: 12px; line-height: 1.1; color: var(--muted); }
+    .links { display: flex; gap: 20px; flex-wrap: wrap; }
+    .back-link { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
+    .back-link:hover { color: var(--text); }
+    h1 { margin: 4px 0 6px; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; color: var(--text-strong); }
+    .lead { margin: 0; max-width: 760px; font-size: 15px; line-height: 1.55; color: var(--muted); }
+
+    /* The form is on the left and the preview stays in view next to it; on a phone the form comes first. */
+    .columns { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 24px; align-items: start; }
+    .preview { position: sticky; top: 24px; }
+
+    .panel { padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+    h2 { margin: 0; font-size: 18px; font-weight: 700; color: var(--text-strong); }
+
+    .preview-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+    .preview-file { margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
+    .yaml-pre {
+      margin: 0;
+      padding: 14px 16px;
+      max-height: 62vh;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--inset);
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .yaml-key { color: var(--blue-text); }
+
+    .field { display: flex; flex-direction: column; gap: 6px; margin-top: 18px; min-width: 0; }
+    .field label, legend { font-size: 14px; font-weight: 600; color: var(--text-strong); }
+    .optional { font-weight: 400; color: var(--muted); }
+    .hint { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+    .error { margin: 0; font-size: 13px; line-height: 1.5; color: var(--red-text); }
+    .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+    .row.endpoint { grid-template-columns: 130px minmax(0, 1fr); }
+    input[type="text"], select, textarea {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    textarea { resize: vertical; }
+    input[type="text"]::placeholder, textarea::placeholder { color: #6e7681; }
+    input[type="text"]:focus, select:focus, textarea:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px var(--green-bg); }
+    [aria-invalid="true"] { border-color: var(--red-line) !important; }
+
+    fieldset { margin: 14px 0 0; padding: 0; border: none; min-width: 0; }
+    legend { padding: 0; margin-bottom: 6px; }
+    .switch { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+    .switch label { position: relative; min-width: 56px; padding: 6px 14px; border-radius: 7px; text-align: center; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; }
+    .switch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+    .switch label:hover { color: var(--text); }
+    .switch label:has(input:checked) { color: var(--bg); background: var(--green); }
+    .switch label:has(input:focus-visible) { outline: 2px solid var(--green); outline-offset: 2px; }
+
+    .similar { margin-top: 2px; padding: 10px 12px; border: 1px solid var(--amber-line); border-radius: 8px; background: var(--amber-bg); font-size: 13px; line-height: 1.5; }
+    .similar p { margin: 0 0 4px; color: var(--amber-text); font-weight: 600; }
+    .similar ul { margin: 0; padding-left: 18px; }
+
+    .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 24px; }
+    .btn {
+      min-height: 40px;
+      padding: 0 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface-2);
+      color: var(--text-strong);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--line-bright); }
+    .btn.primary { border-color: var(--green); background: var(--green); color: var(--bg); }
+    .btn.primary:hover { background: var(--green-hover); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.quiet { margin-left: auto; border-color: transparent; background: none; color: var(--muted); }
+    .btn.quiet:hover { color: var(--text); }
+    .btn.copied { border-color: var(--green-line); background: var(--green-bg); color: var(--green); }
+    .notice { margin: 14px 0 0; padding: 10px 12px; border: 1px solid var(--green-line); border-radius: 8px; background: var(--green-bg); font-size: 14px; line-height: 1.5; }
+    .after { margin: 14px 0 0; font-size: 13px; line-height: 1.55; color: var(--muted); }
+
+    .guide { margin-top: 24px; }
+    .guide h3 { margin: 0 0 10px; font-size: 15px; font-weight: 700; color: var(--green); }
+    .guide-all { margin: 16px 0 0; }
+    .guide-layers { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
+    .guide ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.55; }
+    .guide-all ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 8px 44px; }
+    .guide strong { color: var(--text-strong); }
+    .guide .example { margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--inset); font-family: var(--mono); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+    @media (max-width: 900px) {
+      .columns { grid-template-columns: minmax(0, 1fr); }
+      .preview { position: static; }
+      .yaml-pre { max-height: none; }
+    }
+    @media (max-width: 640px) {
+      .page { padding: 20px 16px 40px; }
+      .panel { padding: 16px; }
+      .row { grid-template-columns: minmax(0, 1fr); }
+      .row.endpoint { grid-template-columns: 110px minmax(0, 1fr); }
+      .guide-layers, .guide-all ul { grid-template-columns: minmax(0, 1fr); }
+      .btn.quiet { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <a href="../index.html" class="brand">
+        <svg width="36" height="36" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#3fb950"/><path d="M11 23l8 8l15-17" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span><span class="brand-name" id="brand-name"></span><span class="brand-sub" id="brand-tagline"></span></span>
+      </a>
+      <nav class="links" aria-label="Portal">
+        <a href="../index.html" class="back-link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          Automation Portal
+        </a>
+        <a href="../test-cases/index.html" class="back-link">Test Cases</a>
+      </nav>
+      <div>
+        <h1>Submit Scenario</h1>
+        <p class="lead" id="lead">Describe a check the tests should make. Submit opens a GitHub issue with it filled in; a workflow checks it and opens the pull request.</p>
+      </div>
+    </header>
+
+    <div class="columns">
+      <form class="panel" id="form" novalidate autocomplete="off" aria-label="The Scenario">
+        <h2>The Scenario</h2>
+
+        <fieldset id="layer-field">
+          <legend>Type</legend>
+          <div class="switch" id="layers"></div>
+        </fieldset>
+
+        <div class="row">
+          <div class="field">
+            <label for="area">Tag</label>
+            <select id="area"></select>
+            <p class="error" id="area-error" hidden></p>
+          </div>
+          <div class="field" id="new-area-field" hidden>
+            <label for="new-area">New tag</label>
+            <input type="text" id="new-area" placeholder="gift-cards">
+            <p class="error" id="new-area-error" hidden></p>
+          </div>
+        </div>
+
+        <div class="field" id="suite-field">
+          <label for="suite">Suite</label>
+          <select id="suite"></select>
+          <p class="error" id="suite-error" hidden></p>
+        </div>
+        <div class="row endpoint" id="endpoint-fields" hidden>
+          <div class="field">
+            <label for="method">Method</label>
+            <select id="method"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option><option>QUERY</option></select>
+          </div>
+          <div class="field">
+            <label for="endpoint">Endpoint</label>
+            <input type="text" id="endpoint" placeholder="/products/{productId}">
+            <p class="error" id="endpoint-error" hidden></p>
+          </div>
+        </div>
+        <div class="field" id="new-suite-field" hidden>
+          <label for="new-suite">New suite's name</label>
+          <input type="text" id="new-suite">
+          <p class="error" id="new-suite-error" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="name">Name</label>
+          <input type="text" id="name">
+          <p class="error" id="name-error" hidden></p>
+          <div class="similar" id="similar" aria-live="polite" hidden><p>Is it one of these already?</p><ul></ul></div>
+        </div>
+
+        <div class="field" id="preconditions-field">
+          <label for="preconditions">Preconditions <span class="optional">(optional)</span></label>
+          <textarea id="preconditions" rows="2" placeholder="The home page is open."></textarea>
+          <p class="hint">The state the test starts from, one per line.</p>
+          <p class="error" id="preconditions-error" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="steps">Steps</label>
+          <textarea id="steps" rows="7"></textarea>
+          <p class="hint">One per line; a check starts with <code>Verify</code>. Numbers and bullets from a pasted list are left out. <a href="#guide">How to write a good one</a></p>
+          <p class="error" id="steps-error" hidden></p>
+        </div>
+
+        <div class="row">
+          <div class="field" id="role-field">
+            <label for="role">Role <span class="optional">(optional)</span></label>
+            <select id="role"></select>
+          </div>
+          <div class="field">
+            <label for="ref">Reference <span class="optional">(optional)</span></label>
+            <input type="text" id="ref" placeholder="US-123, or a document">
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn primary" id="submit">Submit</button>
+          <button type="button" class="btn" data-copy data-label="Copy YAML">Copy YAML</button>
+          <button type="button" class="btn quiet" id="clear">Clear the form</button>
+        </div>
+        <p class="notice" id="notice" role="status" hidden></p>
+        <p class="after" id="after"></p>
+      </form>
+
+      <section class="panel preview" aria-labelledby="preview-title">
+        <div class="preview-head">
+          <h2 id="preview-title">YAML preview</h2>
+          <button type="button" class="btn" data-copy data-label="Copy YAML">Copy YAML</button>
+        </div>
+        <p class="preview-file" id="preview-file"></p>
+        <pre class="yaml-pre" id="yaml" tabindex="0" aria-label="The scenario's YAML"></pre>
+        <p class="after" id="id-note"></p>
+      </section>
+    </div>
+
+    <!-- The rules the kit's scenario writers follow (plugins/simpright-qa/agents/*-scenario-writer.md), for people. -->
+    <section class="panel guide" id="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">How to write a good scenario for automation</h2>
+      <div class="guide-all">
+        <h3>Every scenario</h3>
+        <ul>
+          <li><strong>One scenario, one behaviour.</strong> Another action or another outcome is another scenario.</li>
+          <li><strong>Name the behaviour, not the activity:</strong> "Adding a product shows it in the cart", not "Test the cart".</li>
+          <li><strong>Start every check with <code>Verify</code>,</strong> one thing per check, where it happens in the steps.</li>
+          <li><strong>Say exactly what's expected:</strong> "Verify the cart badge shows 2", not "Verify it works".</li>
+          <li><strong>Make it repeatable.</strong> It can't rely on another scenario, or on data that changes: write "a product that is out of stock", not today's ID of one.</li>
+          <li><strong>No passwords, tokens or personal data.</strong> Write "the default user's email". The request can be public.</li>
+        </ul>
+      </div>
+      <div class="guide-layers">
+        <div data-guide="ui">
+          <h3>UI scenarios</h3>
+          <ul>
+            <li><strong>Put the starting state in Preconditions,</strong> as statements: "The home page is open." The steps start with the first thing the user does.</li>
+            <li><strong>One user action per step,</strong> as the user does it: <code>Click "Add to cart".</code></li>
+            <li><strong>Quote labels and messages</strong> exactly as the app shows them.</li>
+            <li><strong>Check what the user can see:</strong> a text, a count, an order, a button that's disabled.</li>
+            <li><strong>Never write a wait.</strong> Instead of "Wait 5 seconds", verify what should appear.</li>
+          </ul>
+          <p class="example"><span class="yaml-key">Precondition:</span> The page of a product in stock is open.
+1. Set the quantity to 2.
+2. Click "Add to cart".
+3. Verify the message "Product added to shopping cart." is shown.
+4. Verify the cart badge shows 2.</p>
+        </div>
+        <div data-guide="api">
+          <h3>API scenarios</h3>
+          <ul>
+            <li><strong>A suite is one endpoint.</strong> Choose the one the scenario tests, even when the steps call others.</li>
+            <li><strong>Say what is sent:</strong> the method, the path and the data, such as <code>Send GET /products/{productId} with an existing product's id.</code></li>
+            <li><strong>Check the status code first,</strong> then the body, one check per step.</li>
+            <li><strong>One status code per scenario:</strong> the 200, the 404 and the 422 are three scenarios.</li>
+            <li><strong>Read a change back:</strong> after a create, an update or a delete, verify it with a GET.</li>
+            <li><strong>Setup is a step too</strong> ("Send POST /products to create a product."). Leave the cleanup out: the test does it.</li>
+            <li><strong>Say who calls:</strong> choose the role, or write "without an Authorization header".</li>
+          </ul>
+          <p class="example">1. Send PUT /products/{productId} with a new name, for a product created for this test.
+2. Verify the response status is 200.
+3. Verify GET /products/{productId} with that id returns the new name.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="submit-data.js"></script>
+  <script>
+    (function () {
+      const data = window.SUBMIT_SCENARIO;
+      const $ = (id) => document.getElementById(id);
+      /** The choice in the Tag and Suite lists that asks for a new one. */
+      const NEW = '+';
+      /** GitHub answers a longer link with an error, above all when the visitor has to sign in first (7,000 failed). */
+      const MAX_LINK = 6000;
+      const DRAFT = `simpright-scenario-draft:${location.pathname}`;
+      const FIELDS = ['area', 'new-area', 'suite', 'method', 'endpoint', 'new-suite', 'name', 'preconditions', 'steps', 'role', 'ref'];
+      /** The fields whose errors show: the ones the reader has left, or all of them after Submit or Copy YAML. */
+      const visited = new Set();
+      let layer;
+
+      // --- What the form says ---
+
+      const kebab = (text) => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      const oneLine = (text) => text.replace(/\s+/g, ' ').trim();
+      const titleCase = (name) => name.replace(/-/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+      const listed = (text) => text.split('\n').map((line) => oneLine(line).replace(/^(?:(?:step\s*)?\d+\s*[.):]\s+|[-*•–]\s+)/i, '')).filter(Boolean);
+      const tagOf = (area) => (layer.layer === 'ui' ? `@${area}` : `@${area}-${layer.layer}`);
+
+      /** The area: the chosen one, or the new tag's without its @ and the layer's ending. */
+      function areaName() {
+        if ($('area').value !== NEW) return $('area').value;
+        const typed = $('new-area').value.trim().replace(/^@/, '');
+        return kebab(layer.layer === 'ui' ? typed : typed.replace(new RegExp(`-${layer.layer}$`, 'i'), ''));
+      }
+
+      /** An endpoint's file name, as the project's API scenario files are named: GET /products/{productId} is get-products-by-product-id. */
+      function endpointFile(method, endpoint) {
+        const parts = endpoint.split('?')[0].split('/').filter(Boolean).map((part) => {
+          const param = /^[{:](\w+)\}?$/.exec(part);
+          return kebab(param ? `by-${param[1].replace(/([a-z0-9])([A-Z])/g, '$1-$2')}` : part);
+        });
+        return [method.toLowerCase(), ...parts].join('-');
+      }
+
+      /** The scenario in the form: its file, suite and texts, as the YAML has them. */
+      function read() {
+        const area = areaName();
+        const known = layer.areas.find((item) => item.area === area);
+        const existing = known?.suites.find((suite) => suite.file === $('suite').value);
+        const isApi = layer.layer === 'api';
+        const newName = isApi ? endpointFile($('method').value, $('endpoint').value) : kebab($('new-suite').value);
+        return {
+          area,
+          existing,
+          fileName: newName,
+          file: existing?.file ?? (area && newName ? `${data.scenariosDir}/${layer.layer}/${area}/${newName}.yml` : ''),
+          suite: existing?.suite ?? oneLine($('new-suite').value),
+          tags: existing?.tags ?? (area ? [tagOf(area)] : []),
+          name: oneLine($('name').value),
+          ref: oneLine($('ref').value),
+          role: $('role').value,
+          preconditions: layer.layer === 'ui' ? listed($('preconditions').value) : [],
+          steps: listed($('steps').value).map((step) => step.replace(/^verify\b/i, 'Verify')),
+        };
+      }
+
+      /** Field -> what's wrong with it. The workflow has the last word (simpright-scenarios add); these are its usual reasons. */
+      function check(scenario) {
+        const errors = {};
+        const { area, existing, fileName, file } = scenario;
+        const isApi = layer.layer === 'api';
+        if (!$('area').value) errors.area = 'Choose a tag.';
+        if ($('area').value === NEW) {
+          if (!area) errors['new-area'] = 'Write the new tag, such as gift-cards.';
+          else if (layer.areas.some((item) => item.area === area)) errors['new-area'] = `${tagOf(area)} exists: choose it in the list.`;
+        }
+        if (!$('suite').value && $('area').value) errors.suite = 'Choose a suite.';
+        if ($('suite').value === NEW) {
+          if (!scenario.suite) errors['new-suite'] = 'Write the suite\'s name.';
+          const at = isApi ? 'endpoint' : 'new-suite';
+          const pattern = layer.fileNames?.replaceAll('{area}', area);
+          if (isApi && !/^\/./.test($('endpoint').value.trim())) errors.endpoint = 'Write the endpoint\'s path, such as /products/{productId}.';
+          else if (scenario.suite && !fileName) errors[at] = 'Use letters or numbers in the name.';
+          else if (area && pattern && !new RegExp(pattern).test(fileName)) {
+            errors[at] = isApi && new RegExp(pattern).test(`get-${area}`)
+              ? `With the tag ${tagOf(area)}, the path starts with /${area}.`
+              : `Its file would be ${fileName}.yml, which the project's file names don't allow (${pattern}).`;
+          } else if (layer.areas.find((item) => item.area === area)?.suites.some((suite) => suite.file === file)) {
+            errors[at] = 'This suite exists: choose it in the list.';
+          }
+        }
+        const same = existing && layer.scenarios.find((other) => other.file === file && other.name.toLowerCase() === scenario.name.toLowerCase());
+        if (!scenario.name) errors.name = 'Name what the scenario shows.';
+        else if (same) errors.name = `${same.id} in this suite has this name.`;
+        if (scenario.preconditions.some((item) => item.startsWith('Verify '))) errors.preconditions = 'A check (Verify ...) goes in the steps.';
+        if (scenario.steps.length === 0) errors.steps = 'Write the steps, one per line.';
+        else if (!scenario.steps.some((step) => step.startsWith('Verify '))) errors.steps = 'Add at least one check: a step that starts with Verify.';
+        return errors;
+      }
+
+      // --- The YAML ---
+
+      /** A text as a YAML value: plain when that reads back as the same text, else in single quotes. */
+      function scalar(text) {
+        const plain = /^[A-Za-z/(]/.test(text) && !/: |:$| #/.test(text) && !/^(?:true|false|null|yes|no|on|off|y|n)$/i.test(text);
+        return plain ? text : `'${text.replace(/'/g, "''")}'`;
+      }
+
+      function yamlOf(scenario) {
+        const list = (key, items) => (items.length ? [`    ${key}:`, ...items.map((item) => `      - ${scalar(item)}`)] : []);
+        return [
+          `suite: ${scenario.suite ? scalar(scenario.suite) : ''}`,
+          `tags: [${scenario.tags.map((tag) => `"${tag}"`).join(', ')}]`,
+          'scenarios:',
+          `  - id: ${layer.nextId}`,
+          `    name: ${scenario.name ? scalar(scenario.name) : ''}`,
+          ...(scenario.ref ? [`    ref: ${scalar(scenario.ref)}`] : []),
+          '    status: manual',
+          ...(scenario.role ? [`    role: ${scalar(scenario.role)}`] : []),
+          ...list('preconditions', scenario.preconditions),
+          ...(scenario.steps.length ? list('steps', scenario.steps) : ['    steps:']),
+        ].map((line) => line.trimEnd()).join('\n') + '\n';
+      }
+
+      const escapeHtml = (value) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+      // --- Similar scenarios ---
+
+      const COMMON = new Set('the and for with from that this its are was has have not when then than into only also user page shows show returns return after before'.split(' '));
+      const words = (text) => new Set(text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)?.filter((word) => !COMMON.has(word)).map((word) => word.replace(/(?:ing|ed|es|s)$/, '')) ?? []);
+
+      /** The scenarios of the layer whose names share most of their words with `name`, the closest first. */
+      function similar(name) {
+        const mine = words(name);
+        if (mine.size < 2) return [];
+        return layer.scenarios
+          .map((scenario) => {
+            const theirs = words(scenario.name);
+            const shared = [...mine].filter((word) => theirs.has(word)).length;
+            return { ...scenario, shared, score: shared / Math.max(2, Math.min(mine.size, theirs.size)) };
+          })
+          .filter(({ shared, score }) => shared >= 2 && score >= 0.6)
+          .sort((a, b) => b.score - a.score || b.shared - a.shared)
+          .slice(0, 3);
+      }
+
+      // --- The page ---
+
+      function options(select, items) {
+        const before = select.value;
+        select.replaceChildren(...items.map((item) => {
+          if (!item.group) return new Option(item.text, item.value);
+          const group = document.createElement('optgroup');
+          group.label = item.group;
+          group.append(...item.items.map(({ text, value }) => new Option(text, value)));
+          return group;
+        }));
+        select.value = before;
+        if (select.selectedIndex < 0) select.selectedIndex = 0;
+      }
+
+      /** The lists that depend on the choices above them: the tags on the type, the suites on the tag. */
+      function renderLists() {
+        const entry = ({ area, tag }) => ({ text: tag, value: area });
+        const used = layer.areas.filter(({ suites }) => suites.length);
+        const unused = layer.areas.filter(({ suites }) => !suites.length);
+        options($('area'), [
+          { text: 'Choose a tag', value: '' },
+          ...(used.length && unused.length
+            ? [{ group: `With ${layer.label} scenarios`, items: used.map(entry) }, { group: 'Without any yet', items: unused.map(entry) }]
+            : layer.areas.map(entry)),
+          { text: '+ New tag', value: NEW },
+        ]);
+        const suites = layer.areas.find(({ area }) => area === $('area').value)?.suites ?? [];
+        const isNewOnly = $('area').value !== '' && suites.length === 0;
+        options($('suite'), [
+          ...(isNewOnly ? [] : [{ text: 'Choose a suite', value: '' }]),
+          ...suites.map(({ file, label, suite }) => ({ text: layer.layer === 'api' ? label : suite, value: file })),
+          ...($('area').value ? [{ text: '+ New suite', value: NEW }] : []),
+        ]);
+      }
+
+      function selectLayer(name) {
+        layer = data.layers.find((item) => item.layer === name) ?? data.layers[0];
+        document.querySelectorAll('input[name="layer"]').forEach((input) => { input.checked = input.value === layer.layer; });
+        $('preconditions-field').hidden = layer.layer !== 'ui';
+        $('name').placeholder = layer.layer === 'api' ? 'An unknown product id returns 404' : 'Adding a product shows it in the cart';
+        $('steps').placeholder = layer.layer === 'api'
+          ? 'Send GET /products/{productId} with an id that doesn\'t exist.\nVerify the response status is 404.'
+          : 'Click "Add to cart".\nVerify the cart badge shows 1.';
+      }
+
+      function render() {
+        renderLists();
+        const isNew = $('suite').value === NEW;
+        $('new-area-field').hidden = $('area').value !== NEW;
+        $('endpoint-fields').hidden = !(isNew && layer.layer === 'api');
+        $('new-suite-field').hidden = !isNew;
+        // An API area's suites usually share one name.
+        const area = areaName();
+        const usual = layer.layer === 'api' && area ? (layer.areas.find((item) => item.area === area)?.suites[0]?.suite ?? `${titleCase(area)} API`) : '';
+        if (isNew && usual && !visited.has('new-suite')) $('new-suite').value = usual;
+
+        const scenario = read();
+        const errors = check(scenario);
+        for (const name of FIELDS) {
+          const line = $(`${name}-error`);
+          if (!line) continue;
+          const shown = visited.has(name) ? errors[name] : undefined;
+          line.textContent = shown ?? '';
+          line.hidden = !shown;
+          $(name).toggleAttribute('aria-invalid', Boolean(shown));
+          if (shown) {
+            $(name).setAttribute('aria-invalid', 'true');
+            $(name).setAttribute('aria-describedby', line.id);
+          } else $(name).removeAttribute('aria-describedby');
+        }
+
+        const found = errors.name && scenario.name ? [] : similar(scenario.name);
+        $('similar').hidden = found.length === 0;
+        $('similar').querySelector('ul').replaceChildren(...found.map(({ id, name }) => {
+          const item = document.createElement('li');
+          const link = document.createElement('a');
+          link.href = `../test-cases/index.html#scenario=${encodeURIComponent(id)}`;
+          link.target = '_blank';
+          link.textContent = id;
+          item.append(link, ` ${name}`);
+          return item;
+        }));
+
+        const yaml = yamlOf(scenario);
+        $('yaml').innerHTML = escapeHtml(yaml).replace(/^(\s*-?\s*)([A-Za-z]+):/gm, '$1<span class="yaml-key">$2</span>:');
+        $('preview-file').textContent = scenario.file ? `${scenario.file}${scenario.existing ? ': the scenario is added at its end' : ': a new file'}` : 'Choose a tag and a suite to see its file.';
+        return { scenario, errors, yaml };
+      }
+
+      /** The scenario's YAML, when nothing is wrong with it; else shows every error and goes to the first. */
+      function ready() {
+        FIELDS.forEach((name) => visited.add(name));
+        const { scenario, errors, yaml } = render();
+        const first = FIELDS.find((name) => errors[name]);
+        if (first) $(first).focus();
+        return first ? undefined : { scenario, yaml };
+      }
+
+      function issueLink({ scenario, yaml }) {
+        const params = { template: data.form, title: `Scenario: ${scenario.name}`, file: scenario.file, ...(yaml ? { scenario: yaml } : {}) };
+        return `${data.repoUrl}/issues/new?${Object.entries(params).map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join('&')}`;
+      }
+
+      function notice(text, link) {
+        $('notice').replaceChildren(text);
+        if (link) {
+          const a = document.createElement('a');
+          a.href = link;
+          a.target = '_blank';
+          a.textContent = 'Open the form on GitHub';
+          $('notice').append(' ', a);
+        }
+        $('notice').hidden = false;
+      }
+
+      async function copy(button) {
+        const result = ready();
+        if (!result) return;
+        try {
+          await navigator.clipboard.writeText(`# ${result.scenario.file}\n${result.yaml}`);
+        } catch {
+          notice('The browser didn\'t allow copying: select the YAML in the preview instead.');
+          return;
+        }
+        button.classList.add('copied');
+        button.textContent = 'Copied';
+        setTimeout(() => {
+          button.classList.remove('copied');
+          button.textContent = button.dataset.label;
+        }, 1500);
+      }
+
+      async function submit() {
+        $('notice').hidden = true;
+        const result = ready();
+        if (!result || !data.form) return;
+        const link = issueLink(result);
+        if (link.length <= MAX_LINK) {
+          window.open(link, '_blank', 'noopener');
+          notice('The issue is open in a new tab: submit it there. If no tab opened:', link);
+          return;
+        }
+        const copied = await navigator.clipboard?.writeText(result.yaml).then(() => true, () => false);
+        notice(`This scenario is too long for a link. ${copied ? 'Its YAML is copied: paste' : 'Copy its YAML from the preview and paste'} it into the form's Scenario field.`, issueLink({ scenario: result.scenario }));
+      }
+
+      // --- The draft, kept in this browser only ---
+
+      function saveDraft() {
+        try {
+          localStorage.setItem(DRAFT, JSON.stringify({ layer: layer.layer, ...Object.fromEntries(FIELDS.map((name) => [name, $(name).value])) }));
+        } catch { /* no storage: no draft */ }
+      }
+      function readDraft() {
+        try {
+          return JSON.parse(localStorage.getItem(DRAFT)) ?? {};
+        } catch {
+          return {};
+        }
+      }
+
+      /** Fills the form in: the lists one after the other, since each depends on the one before. */
+      function fill(values) {
+        selectLayer(values.layer ?? layer?.layer);
+        for (const name of FIELDS) {
+          renderLists();
+          if (values[name] === undefined) continue;
+          $(name).value = values[name];
+          if ($(name).tagName === 'SELECT' && $(name).selectedIndex < 0) $(name).selectedIndex = 0;
+        }
+        if (values['new-suite']) visited.add('new-suite');
+      }
+
+      function renderBrand(portal) {
+        if (!portal) return;
+        const accent = portal.titleAccent && portal.title.endsWith(portal.titleAccent) ? portal.titleAccent : '';
+        $('brand-name').textContent = portal.title.slice(0, portal.title.length - accent.length);
+        if (accent) {
+          const span = document.createElement('span');
+          span.textContent = accent;
+          $('brand-name').appendChild(span);
+        }
+        $('brand-tagline').textContent = portal.tagline || '';
+        document.title = `${portal.title} - Submit Scenario`;
+      }
+
+      function init() {
+        if (!data) {
+          $('lead').textContent = 'submit-data.js is missing. Build the portal\'s pages with npm run portal:build.';
+          document.querySelector('.columns').hidden = true;
+          return;
+        }
+        renderBrand(data.portal);
+        $('layer-field').hidden = data.layers.length < 2;
+        $('layers').replaceChildren(...data.layers.map((item) => {
+          const label = document.createElement('label');
+          const input = document.createElement('input');
+          Object.assign(input, { type: 'radio', name: 'layer', value: item.layer });
+          input.addEventListener('change', () => {
+            selectLayer(item.layer);
+            visited.clear();
+            render();
+            saveDraft();
+          });
+          label.append(input, item.label);
+          return label;
+        }));
+        // Only the rules of the layers the project has.
+        document.querySelectorAll('[data-guide]').forEach((guide) => { guide.hidden = !data.layers.some((item) => item.layer === guide.dataset.guide); });
+        $('role-field').hidden = data.roles.length < 2;
+        options($('role'), [{ text: 'The default user', value: '' }, ...data.roles.filter((role) => role !== 'default').map((role) => ({ text: role, value: role }))]);
+
+        // The Test Cases page links here with the type, tag and suite the reader was on; the draft's texts stay.
+        const draft = readDraft();
+        const where = new URLSearchParams(location.hash.slice(1));
+        const from = where.has('layer') ? { layer: where.get('layer'), area: where.get('area') ?? '', suite: where.get('file') ?? '', 'new-area': '', 'new-suite': '', endpoint: '' } : {};
+        fill({ ...draft, ...from });
+
+        $('id-note').textContent = 'The ID is the next free one for now; the final one is set when the request is checked.';
+        $('submit').disabled = !data.form;
+        if (!data.form) $('lead').textContent = 'Describe a check the tests should make, and copy it in the project\'s scenario format.';
+        $('after').textContent = data.form
+          ? 'On GitHub, submit the issue that opens. You get a pull request there, or a comment that says what to fix: edit the issue, and it\'s checked again.'
+          : 'This repository takes no scenarios from here: copy the YAML instead.';
+
+        for (const name of FIELDS) {
+          $(name).addEventListener('input', () => {
+            if (name === 'new-suite') visited.add(name);
+            render();
+            saveDraft();
+          });
+          $(name).addEventListener('blur', () => {
+            if ($(name).value) visited.add(name);
+            render();
+          });
+        }
+        $('form').addEventListener('submit', (event) => {
+          event.preventDefault();
+          submit();
+        });
+        document.querySelectorAll('[data-copy]').forEach((button) => button.addEventListener('click', () => copy(button)));
+        $('clear').addEventListener('click', () => {
+          if ($('steps').value && !window.confirm('Clear the whole form?')) return;
+          visited.clear();
+          $('notice').hidden = true;
+          fill(Object.fromEntries(FIELDS.map((name) => [name, name === 'method' ? 'GET' : ''])));
+          render();
+          saveDraft();
+        });
+        render();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
