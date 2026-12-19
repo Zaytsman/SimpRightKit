@@ -4,6 +4,8 @@ The kit's packages share one version; each release lists what changed in each of
 
 ## 1.1.0 (unreleased)
 
+One Test Cases page for every layer, and Submit Scenario: anyone can propose a scenario from the portal, and it arrives as a pull request.
+
 To upgrade from 1.0.x: the three packages at 1.1.0 (one Dependabot pull request, group `simpright-kit`), `npm install`, then `npx simpright apply`. Nothing in `simpright.yml` has to change.
 
 In a project with the Test Cases page, `apply` adds an issue form and a workflow for submitted scenarios. To take them, turn on Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests" in the repository. To leave them out, set `parts.portal: { testCases: true, submitScenario: false }` before `apply`.
@@ -14,7 +16,6 @@ In a project with the Test Cases page, `apply` adds an issue form and a workflow
   - **@simpright/scenarios:** `simpright-scenarios add`, which adds a requested scenario to its file with the next free ID. The validator's message for a precondition that is a check says so.
   - **simpright:** `parts.portal.submitScenario`, on with `testCases` unless it's `false`.
   - **The `simpright` plugin** (the setup): the interview asks about the page, and the GitHub settings have the one it needs, which `/simpright-doctor` checks.
-
 - **@simpright/portal:**
   - **One Test Cases page for every layer,** `test-cases/`, with one button on the dashboard instead of one per layer. It opens on UI; the switch shows the API scenarios in place, loads their data only then, and keeps the search and the status filter. Links to the layers' old pages (`test-cases/ui/`, `test-cases/api/`) forward to it, with the scenario they name. "Copy link" always copies the shown scenario's address.
   - A project with one layer has no switch on that page: it linked to a page that wasn't there.

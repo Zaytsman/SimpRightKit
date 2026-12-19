@@ -1,7 +1,7 @@
 {
   "name": "@simpright/portal",
   "version": "1.0.0",
-  "description": "A static dashboard for Playwright runs: run history, trends and known issues, plus Test Cases and Bugs pages, published into any folder (GitHub Pages, or anywhere else).",
+  "description": "A static dashboard for Playwright runs: run history, trends and known issues, plus Test Cases and Bugs pages and a form for proposing a scenario, published into any folder (GitHub Pages, or anywhere else).",
   "keywords": [
     "simpright",
     "playwright",

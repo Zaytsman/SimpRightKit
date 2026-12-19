@@ -35,7 +35,7 @@ Pin each action to the commit of a kit release, with the version in a comment, a
 - uses: actions/checkout@<sha> # v7.0.1
   with:
     persist-credentials: false
-- uses: Zaytsman/SimpRightKit/actions/setup@<commit of v1.0.0> # v1.0.0
+- uses: Zaytsman/SimpRightKit/actions/setup@<commit of v1.1.0> # v1.1.0
   with:
     node-version: 24
 ```
