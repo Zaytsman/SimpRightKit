@@ -7,7 +7,7 @@ GitHub Actions composite actions for a Playwright project, plus the workflows `s
 | [`setup`](setup/action.yml) | Node.js with the npm cache, `npm ci --ignore-scripts`, an optional private registry for one scope, and the Playwright browsers (cached) |
 | [`run-tests`](run-tests/action.yml) | `playwright test` for a project (`ui`, `api` or `all`), narrowed to paths and a grep; then, optionally, the step-title check (warnings only) |
 | [`publish-run`](publish-run/action.yml) | The run's report onto the `gh-pages` branch, with the newest runs kept and the dashboard refreshed (`simpright-portal publish-run`) |
-| [`publish-pages`](publish-pages/action.yml) | The Test Cases pages, the Bugs page and the dashboard onto `gh-pages` (`simpright-portal build-pages`) |
+| [`publish-pages`](publish-pages/action.yml) | The Test Cases page, the Bugs page and the dashboard onto `gh-pages` (`simpright-portal build-pages`) |
 | [`squash-pages`](squash-pages/action.yml) | The `gh-pages` history squashed into one commit holding the same site |
 | [`publish-wiki`](publish-wiki/action.yml) | A folder of Markdown pages copied to the repository's GitHub wiki |
 

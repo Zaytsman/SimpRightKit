@@ -94,7 +94,7 @@ To type, with their own runs, one per line: its name; its layer (`ui`, `api` or 
 ## Round 6: the portal
 
 Only with the portal part.
-1. **Pages** (multi-select, with the scenarios part): "Test Cases pages" (the scenarios, by layer and area), "Bugs page" (the bug files and the tests they fail). Both recommended. → `config.parts.portal: { testCases, bugs }`.
+1. **Pages** (multi-select, with the scenarios part): "Test Cases page" (the scenarios, by layer and area), "Bugs page" (the bug files and the tests they fail). Both recommended. → `config.parts.portal: { testCases, bugs }`.
 2. **Health threshold** (the highest failure rate at which a layer's latest regression still counts as healthy; 0% means healthy only without failures): "1% (Recommended)", "0%", "5%". → `config.portal.healthThreshold: { <layer>: <n> }` for each layer whose run has a `trend`.
 
 To type:

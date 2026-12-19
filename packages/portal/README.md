@@ -27,7 +27,7 @@ In a kit project: `parts.portal: { testCases: true, bugs: true }` (`{}` for the 
 ## Commands
 
 - `publish-run --site <dir> --run <id> --number <N> [--keep <N>] [--latest-coverage] [--report <dir>] [--results <file>] [--coverage <dir>]`: copies a run's HTML report into `<id>/run-<N>/` and writes its small summary from the JSON report. It keeps the newest runs (default: the run's `keep`, else 10) and refreshes the dashboard. The run's outputs default to `playwright-report/`, `test-results/results.json` and `test-results/api-coverage/`. `--latest-coverage` (default: the run's `publishCoverage`) also publishes the run's API coverage report as the latest.
-- `build-pages --site <dir>`: the Test Cases pages (one per layer), the Bugs page and the dashboard.
+- `build-pages --site <dir>`: the Test Cases page (every layer, with a switch between them), the Bugs page and the dashboard. With `parts.portal`, only the pages it turns on.
 - `build-test-cases [<out dir>]`, `build-bugs [<out dir>]`, `build-config [<out file>]`: one page, or the dashboard's `portal.json`, on its own.
 - `preview [--site <dir> | --sample] [--port <N>]`: serves a site on `http://127.0.0.1:<port>/` (default 4173), only to this machine. `--sample` serves the sample site this package ships, with its own pages, and needs no project.
 
@@ -49,7 +49,7 @@ site.json                 the site's layout version
 <id>/run-<N>/             a run's HTML report, run-summary.json and API coverage
 latest/<id>/              a copy of the family's newest run
 latest/api-coverage/      the newest coverage report of the family that publishes it
-test-cases/<layer>/       the Test Cases pages
+test-cases/               the Test Cases page; its data per layer is in <layer>/, where links to the layers' old pages forward
 bugs/                     the Bugs page
 ```
 

@@ -161,7 +161,7 @@ Used by `simpright apply` (what it writes), `simpright doctor` (the parts' rules
 | `parts.coverage.package` | string | yes | The npm package the coverage loader looks for. |
 | `parts.coverage.registry` | string |  | Its registry, when it isn't the public npm registry. |
 | `parts.portal` | `false` or object |  | The Automation Portal on GitHub Pages and the pages it has, or false. |
-| `parts.portal.testCases` | boolean |  | The Test Cases pages, built from the scenarios. |
+| `parts.portal.testCases` | boolean |  | The Test Cases page, built from the scenarios. |
 | `parts.portal.bugs` | boolean |  | The Bugs page, built from the bug files. |
 | `parts.wiki` | boolean |  | The pages in paths.wiki published to the repository's GitHub wiki. |
 

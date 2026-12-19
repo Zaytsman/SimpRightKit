@@ -540,10 +540,8 @@
         <div class="actions">
           <!-- Coverage elements stay hidden until latest/api-coverage/totals.json exists (the coverage tool is optional). -->
           <a class="button" data-coverage hidden href="latest/api-coverage/" target="_blank" rel="noreferrer">API coverage</a>
-          <!-- The Test Cases pages (simpright-portal build-pages) stay hidden until they're published. -->
-          <a class="button" data-test-cases="ui" hidden href="test-cases/ui/" target="_blank" rel="noreferrer">UI test cases</a>
-          <a class="button" data-test-cases="api" hidden href="test-cases/api/" target="_blank" rel="noreferrer">API test cases</a>
-          <!-- The Bugs page (simpright-portal build-pages) is published with the Test Cases pages and stays hidden until it exists. -->
+          <!-- The Test Cases and Bugs pages (simpright-portal build-pages) stay hidden until portal.json says the site has them. -->
+          <a class="button" data-test-cases hidden href="test-cases/" target="_blank" rel="noreferrer">Test Cases</a>
           <a class="button" data-bugs hidden href="bugs/" target="_blank" rel="noreferrer">Bugs</a>
         </div>
       </section>
@@ -1095,21 +1093,10 @@
       }
     }
 
-    async function loadTestCaseLinks() {
-      await Promise.all([...document.querySelectorAll('[data-test-cases]')].map(async (link) => {
-        try {
-          const response = await fetch(`test-cases/${link.dataset.testCases}/scenarios-data.js`, { method: 'HEAD' });
-          link.hidden = !response.ok;
-        } catch {
-          console.debug(`No ${link.dataset.testCases} test cases published yet`);
-        }
-      }));
-      try {
-        const response = await fetch('bugs/bugs-data.js', { method: 'HEAD' });
-        document.querySelectorAll('[data-bugs]').forEach((link) => { link.hidden = !response.ok; });
-      } catch {
-        console.debug('No Bugs page published yet');
-      }
+    /** Links the Test Cases and Bugs pages the site has (portal.json). */
+    function showPageLinks({ testCases, bugs }) {
+      document.querySelector('[data-test-cases]').hidden = !testCases;
+      document.querySelector('[data-bugs]').hidden = !bugs;
     }
 
     // The repository the site was published from (portal.json), so a fork's portal links to the fork.
@@ -1218,7 +1205,6 @@
     // portal.json first (it names the runs), then every run's history. Only the charts wait for DOMContentLoaded,
     // which fires after Chart.js has run.
     const chartsReady = new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve));
-    loadTestCaseLinks();
     const portalLoaded = loadPortal();
     // The coverage totals only when portal.json says the site has them (an older portal.json doesn't say: try).
     const coverage = portalLoaded.then((portal) => (portal && portal.coverage === false ? false : loadApiCoverage()));
@@ -1232,6 +1218,7 @@
         return;
       }
       renderBrand(portal);
+      showPageLinks(portal);
       setRepoLinks(portal.repository, { wiki: portal.wiki === true });
       renderLatestReports(portal.runs);
       renderHistoryRows(portal.runs);

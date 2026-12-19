@@ -1,6 +1,6 @@
 name: Publish the portal's pages
 description: >-
-  Rebuilds the Test Cases pages, the Bugs page and the dashboard on the gh-pages branch (GitHub Pages).
+  Rebuilds the Test Cases page, the Bugs page and the dashboard on the gh-pages branch (GitHub Pages).
   simpright-portal build-pages (@simpright/portal, installed in the project) writes the files; publish-pages.sh does
   the git steps. Part of the SimpRight Kit's CI (actions/README.md).
 

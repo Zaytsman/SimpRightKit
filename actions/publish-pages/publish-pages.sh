@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publishes the Test Cases pages (from the scenarios), the Bugs page (from the bugs) and the dashboard to the gh-pages
+# Publishes the Test Cases page (from the scenarios), the Bugs page (from the bugs) and the dashboard to the gh-pages
 # branch (served by GitHub Pages): the publish-pages action.
 #
 # Usage: publish-pages.sh

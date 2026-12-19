@@ -470,7 +470,7 @@ function pagesWorkflow(c: Context): string {
     GENERATED_HEADER,
     'name: Publish Test Cases',
     '',
-    "# Rebuilds the portal's pages on GitHub Pages (the Test Cases pages, the Bugs page and the dashboard with its",
+    "# Rebuilds the portal's pages on GitHub Pages (the Test Cases page, the Bugs page and the dashboard with its",
     `# portal.json) whenever the scenarios, the bugs, simpright.yml or the kit's version (package-lock.json) change on`,
     `# ${c.defaultBranch}, so they show the merged code; the test runs publish their own reports. Can also be run by hand.`,
     '',

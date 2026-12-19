@@ -29,7 +29,8 @@ const CONTENT_TYPES: Record<string, string> = {
 /** The sample's pages: the URL of each one in a site, and the file of this package that is that page. */
 function samplePage(urlPath: string): string | undefined {
   if (urlPath === '/index.html') return path.join(PAGES_DIR, 'dashboard.html');
-  if (/^\/test-cases\/[^/]+\/index\.html$/.test(urlPath)) return path.join(PAGES_DIR, 'test-cases.html');
+  if (urlPath === '/test-cases/index.html') return path.join(PAGES_DIR, 'test-cases.html');
+  if (/^\/test-cases\/[^/]+\/index\.html$/.test(urlPath)) return path.join(PAGES_DIR, 'test-cases-layer.html');
   if (urlPath === '/bugs/index.html') return path.join(PAGES_DIR, 'bugs.html');
   return undefined;
 }
