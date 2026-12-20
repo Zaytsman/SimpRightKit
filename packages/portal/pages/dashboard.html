@@ -170,16 +170,10 @@
 
     .intro { display: flex; flex-direction: column; gap: 18px; }
     .intro h1 {
-      margin: 0 0 8px;
+      margin: 0;
       font-size: 36px;
       font-weight: 700;
       letter-spacing: -0.02em;
-    }
-    .intro p {
-      margin: 0;
-      max-width: 64ch;
-      color: var(--muted);
-      font-size: 16px;
     }
 
     .actions { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -511,10 +505,15 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
           Run history
         </a>
+        <!-- The Runs Schedule page, written with the dashboard on every publish. -->
+        <a class="side-link" href="runs-schedule/" target="_blank" rel="noreferrer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+          Runs Schedule
+        </a>
         <!-- Repository links: shown once portal.json names the repository the site was published from, so forks link to their own. -->
         <a class="side-link" data-repo-link="actions" target="_blank" rel="noreferrer" hidden>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>
-          Schedule a test run
+          Start a test run
         </a>
         <a class="side-link" data-repo-link="wiki" target="_blank" rel="noreferrer" hidden>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>
@@ -532,11 +531,7 @@
 
     <main class="content">
       <section class="intro">
-        <div>
-          <h1>Automation Portal</h1>
-          <!-- renderIntro() names what the portal has: its regressions' layers and, when it's published, the API coverage. -->
-          <p id="intro-text">Latest reports, API coverage, trends, known issues and the history of every UI and API run, published by GitHub Actions.</p>
-        </div>
+        <h1>Automation Portal</h1>
         <div class="actions">
           <!-- Coverage elements stay hidden until latest/api-coverage/totals.json exists (the coverage tool is optional). -->
           <a class="button" data-coverage hidden href="latest/api-coverage/" target="_blank" rel="noreferrer">API coverage</a>
@@ -699,10 +694,6 @@
       return seconds < 60 ? `${seconds.toFixed(1)}s` : `${(seconds / 60).toFixed(2)}m`;
     }
 
-    function toSeconds(durationMs) {
-      return +(durationMs / 1000).toFixed(1);
-    }
-
     function translucent(hex, alpha) {
       const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
       return `rgba(${r}, ${g}, ${b}, ${alpha})`;
@@ -763,10 +754,13 @@
       return new Chart(ctx, { type: 'line', data: { labels, datasets }, options: reducedMotion ? { ...options, animation: false } : options });
     }
 
+    // The line is in minutes; a point's tooltip says the duration as the section's cards do.
     function createDurationChart(canvasId, series) {
+      const options = chartOptions('minutes', false);
+      options.plugins.tooltip = { callbacks: { label: (point) => `Duration: ${formatDuration(series[point.dataIndex].duration)}` } };
       createChart(canvasId, series.map(item => item.run), [
-        lineDataset('Duration (seconds)', series.map(item => toSeconds(item.duration)), COLORS.blue)
-      ], chartOptions('seconds', false));
+        lineDataset('Duration (minutes)', series.map(item => item.duration / 60000), COLORS.blue)
+      ], options);
     }
 
     // Each point is green at or below the health threshold and red above it; the line takes the latest run's color.
@@ -905,14 +899,6 @@
       row.classList.remove('cards-1', 'cards-2', 'cards-3');
       if (visible > 0 && visible < 4) row.classList.add(`cards-${visible}`);
       row.hidden = visible === 0;
-    }
-
-    // The intro names what this portal has: the layers with a regression, and the API coverage when it's published.
-    function renderIntro(layers, hasCoverage) {
-      const names = ['ui', 'api'].filter((layer) => layers.includes(layer)).map((layer) => layer.toUpperCase());
-      const parts = ['Latest reports', ...(hasCoverage ? ['API coverage'] : []), ...(names.length ? ['trends', 'known issues'] : [])];
-      const runs = names.length ? `every ${names.join(' and ')} run` : 'every run';
-      setText('intro-text', `${parts.join(', ')} and the history of ${runs}, published by GitHub Actions.`);
     }
 
     function showMissingPortal() {
@@ -1071,11 +1057,10 @@
     }
 
     // totals.json holds summary.json's totals without the per-endpoint detail (@simpright/portal's run summaries).
-    // True when the coverage is published.
     async function loadApiCoverage() {
       try {
         const response = await fetch('latest/api-coverage/totals.json');
-        if (!response.ok) return false;
+        if (!response.ok) return;
 
         const summary = await response.json();
         if (typeof summary.overallCoveragePct === 'number') {
@@ -1087,10 +1072,8 @@
         }
         document.querySelectorAll('[data-coverage]').forEach((el) => { el.hidden = false; });
         fitStatusRow();
-        return true;
       } catch {
         console.debug('No API coverage summary available yet');
-        return false;
       }
     }
 
@@ -1209,10 +1192,8 @@
     const chartsReady = new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve));
     const portalLoaded = loadPortal();
     // The coverage totals only when portal.json says the site has them (an older portal.json doesn't say: try).
-    const coverage = portalLoaded.then((portal) => (portal && portal.coverage === false ? false : loadApiCoverage()));
-    // The intro waits for both, so it's written once.
-    Promise.all([portalLoaded, coverage]).then(([portal, hasCoverage]) => {
-      if (portal) renderIntro(portal.runs.map((run) => run.trend).filter(Boolean), hasCoverage);
+    portalLoaded.then((portal) => {
+      if (portal?.coverage !== false) loadApiCoverage();
     });
     portalLoaded.then((portal) => {
       if (!portal) {

@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- The Runs Schedule page: simpright-portal copies it to runs-schedule/ next to schedule-data.js
+       (window.RUNS_SCHEDULE: every test run of simpright.yml with its schedule) on every publish. It works out each
+       run's next start itself, in the reader's time zone. -->
+  <title>Runs Schedule</title>
+  <!-- The portal's icon (the README banner's logo), inline like on the dashboard. -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='10' fill='%233fb950'/%3E%3Cpath d='M11 23l8 8l15-17' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* The portal's palette (index.html), from the README banner: GitHub's dark greys and greens. */
+    :root {
+      --bg: #0d1117;
+      --bg-end: #0e1813;
+      --surface: #161b22;
+      --line: #30363d;
+      --line-soft: #21262d;
+      --text: #e6edf3;
+      --text-strong: #f0f6fc;
+      --muted: #9198a1;
+      --green: #3fb950;
+      --green-hover: #56d364;
+      --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    [hidden] { display: none !important; }
+
+    html { color-scheme: dark; }
+    body {
+      margin: 0;
+      line-height: 1.5;
+      font-family: 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: var(--bg);
+      background-image: linear-gradient(180deg, var(--bg) 0%, var(--bg-end) 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    a { color: var(--green); text-decoration: none; }
+    a:hover { color: var(--green-hover); }
+
+    :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+    .page { max-width: 1040px; margin: 0 auto; padding: 24px 32px 56px; }
+
+    header { display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px; }
+    .brand { display: flex; align-items: center; gap: 12px; align-self: flex-start; }
+    .brand svg { flex: none; }
+    .brand-name { display: block; font-size: 20px; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; color: var(--text-strong); }
+    .brand-name span { color: var(--green); }
+    .brand-sub { display: block; margin-top: 4px; font-size: 12px; line-height: 1.1; color: var(--muted); }
+    .back-link { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font-size: 13px; font-weight: 500; color: var(--muted); }
+    .back-link:hover { color: var(--text); }
+    h1 { margin: 4px 0 6px; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; color: var(--text-strong); }
+    .lead { margin: 0; max-width: 760px; font-size: 15px; line-height: 1.55; color: var(--muted); }
+
+    .panel { padding: 8px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+    .none { margin: 0; padding: 28px 0; text-align: center; font-size: 16px; font-weight: 600; color: var(--text-strong); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 15px; }
+    th { padding: 12px 16px 12px 0; text-align: left; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); border-bottom: 1px solid var(--line); }
+    td { padding: 14px 16px 14px 0; vertical-align: top; border-bottom: 1px solid var(--line-soft); }
+    tbody tr:last-child td { border-bottom: none; }
+    .run-name { display: block; font-weight: 600; color: var(--text-strong); }
+    .run-note { display: block; font-size: 13px; color: var(--muted); }
+    .cron { font-family: var(--mono); font-size: 14px; }
+    .next { font-weight: 600; color: var(--text-strong); }
+    .workflow { padding-right: 0; text-align: right; white-space: nowrap; }
+    .workflow a { font-size: 14px; font-weight: 600; }
+
+    .by-hand { margin: 20px 0 0; font-size: 15px; }
+    .by-hand strong { color: var(--text-strong); }
+    .late { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+
+    /* On a phone each run is a block: its name, then its times under their labels. */
+    @media (max-width: 640px) {
+      .page { padding: 20px 16px 40px; }
+      .panel { padding: 4px 16px; }
+      thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      table, tbody, tr, td { display: block; }
+      tr { padding: 14px 0; border-bottom: 1px solid var(--line-soft); }
+      tbody tr:last-child { border-bottom: none; }
+      td { padding: 0; border: none; }
+      td[data-label] { display: flex; gap: 12px; margin-top: 8px; }
+      td[data-label]::before { content: attr(data-label); flex: 0 0 72px; color: var(--muted); }
+      .workflow { margin-top: 10px; text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <a href="../index.html" class="brand">
+        <svg width="36" height="36" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#3fb950"/><path d="M11 23l8 8l15-17" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span><span class="brand-name" id="brand-name"></span><span class="brand-sub" id="brand-tagline"></span></span>
+      </a>
+      <a href="../index.html" class="back-link">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Automation Portal
+      </a>
+      <div>
+        <h1>Runs Schedule</h1>
+        <p class="lead" id="lead"></p>
+      </div>
+    </header>
+
+    <main>
+      <div class="panel">
+        <table id="schedule" hidden>
+          <thead>
+            <tr><th scope="col">Run</th><th scope="col">When</th><th scope="col">Next run</th><th scope="col" class="workflow" id="workflow-head">Workflow</th></tr>
+          </thead>
+          <tbody id="scheduled"></tbody>
+        </table>
+        <p class="none" id="none" hidden>No scheduled runs</p>
+      </div>
+      <p class="by-hand" id="by-hand" hidden><strong>Started by hand:</strong> <span id="by-hand-runs"></span></p>
+      <p class="late" id="late" hidden>This is the plan: GitHub can start a scheduled run hours late, or skip it. The dashboard's run history shows what ran.</p>
+    </main>
+  </div>
+
+  <!-- The data is a script so this page also opens straight from disk. -->
+  <script src="schedule-data.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+    /** How far ahead a start is looked for: a 29 February can be eight years away. */
+    const DAYS_AHEAD = 366 * 8;
+
+    /** The numbers a cron field allows, in order (lists, ranges, steps, and the names' numbers from `min` up), or null for a field it can't read. */
+    function cronField(text, min, max, names = []) {
+      const number = (value) => {
+        const named = names.indexOf(value.toUpperCase());
+        const parsed = named >= 0 ? named + min : /^\d+$/.test(value) ? Number(value) : NaN;
+        return parsed >= min && parsed <= max ? parsed : NaN;
+      };
+      const allowed = new Set();
+      for (const part of text.split(',')) {
+        const match = /^(?:\*|(\w+)(?:-(\w+))?)(?:\/(\d+))?$/.exec(part);
+        if (!match) return null;
+        const [, first, last, step] = match;
+        const from = first === undefined ? min : number(first);
+        // A single value with a step (5/15) goes on to the end of the field.
+        const to = last !== undefined ? number(last) : first === undefined || step !== undefined ? max : from;
+        const by = step === undefined ? 1 : Number(step);
+        if (!(from <= to) || by < 1) return null;
+        for (let value = from; value <= to; value += by) allowed.add(value);
+      }
+      return [...allowed].sort((a, b) => a - b);
+    }
+
+    /** The first time after `now` that a cron in UTC names, or null for one this can't read or that never comes. */
+    function nextStart(cron, now) {
+      const fields = cron.split(' ');
+      const [minutes, hours, days, months, weekdays] = [
+        cronField(fields[0], 0, 59), cronField(fields[1], 0, 23), cronField(fields[2], 1, 31),
+        cronField(fields[3], 1, 12, MONTHS), cronField(fields[4], 0, 6, WEEKDAYS),
+      ];
+      if (!minutes || !hours || !days || !months || !weekdays) return null;
+      // With both the day and the weekday given, cron starts on either.
+      const either = !fields[2].startsWith('*') && !fields[4].startsWith('*');
+      for (let ahead = 0; ahead <= DAYS_AHEAD; ahead++) {
+        const day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + ahead));
+        const onDay = days.includes(day.getUTCDate());
+        const onWeekday = weekdays.includes(day.getUTCDay());
+        if (!months.includes(day.getUTCMonth() + 1) || !(either ? onDay || onWeekday : onDay && onWeekday)) continue;
+        for (const hour of hours) {
+          for (const minute of minutes) {
+            const start = new Date(day.getTime() + (hour * 60 + minute) * 60_000);
+            if (start > now) return start;
+          }
+        }
+      }
+      return null;
+    }
+
+    /** A start in the reader's locale and time zone, with its year when that isn't this one. */
+    function inReadersTime(start, now) {
+      const year = start.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' };
+      return new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', ...year, hour: '2-digit', minute: '2-digit' }).format(start);
+    }
+
+    function element(tag, className, text) {
+      const el = document.createElement(tag);
+      if (className) el.className = className;
+      if (text !== undefined) el.textContent = text;
+      return el;
+    }
+
+    function scheduleRow({ run, start }, now, withWorkflows) {
+      const row = element('tr');
+      const name = element('td');
+      name.append(element('span', 'run-name', run.label));
+      if (run.note) name.append(element('span', 'run-note', run.note));
+
+      // A schedule that has no words is shown as it's written in simpright.yml.
+      const when = element('td');
+      when.dataset.label = 'When';
+      const words = element('span', run.when ? '' : 'cron', run.when ?? `${run.schedule} (UTC)`);
+      words.title = `cron: ${run.schedule} (UTC)`;
+      when.append(words);
+
+      const next = element('td', 'next');
+      next.dataset.label = 'Next run';
+      if (start) {
+        const time = element('time', '', inReadersTime(start, now));
+        time.dateTime = start.toISOString();
+        next.append(time);
+      } else {
+        next.textContent = '-';
+      }
+      row.append(name, when, next);
+
+      if (withWorkflows) {
+        const workflow = element('td', 'workflow');
+        if (run.workflowUrl) {
+          const link = element('a', '', 'Open on GitHub');
+          link.href = run.workflowUrl;
+          link.target = '_blank';
+          link.rel = 'noreferrer';
+          link.setAttribute('aria-label', `Open the ${run.label} workflow on GitHub`);
+          workflow.append(link);
+        }
+        row.append(workflow);
+      }
+      return row;
+    }
+
+    /** The scheduled runs, the next one to start first. */
+    function renderSchedule(scheduled) {
+      const now = new Date();
+      const rows = scheduled
+        .map((run) => ({ run, start: nextStart(run.schedule, now) }))
+        .sort((a, b) => (a.start?.getTime() ?? Infinity) - (b.start?.getTime() ?? Infinity) || 0); // two without a start: NaN, so they keep their order
+      const withWorkflows = scheduled.some((run) => run.workflowUrl);
+      $('workflow-head').hidden = !withWorkflows;
+      $('scheduled').replaceChildren(...rows.map((row) => scheduleRow(row, now, withWorkflows)));
+    }
+
+    /** The portal's brand, as on its other pages: the title with its accent in green, and the tagline. */
+    function renderBrand(portal) {
+      const accent = portal.titleAccent && portal.title.endsWith(portal.titleAccent) ? portal.titleAccent : '';
+      $('brand-name').textContent = portal.title.slice(0, portal.title.length - accent.length);
+      if (accent) $('brand-name').append(element('span', '', accent));
+      $('brand-tagline').textContent = portal.tagline ?? '';
+      document.title = `${portal.title} - Runs Schedule`;
+    }
+
+    const data = window.RUNS_SCHEDULE;
+    if (!data) {
+      $('lead').textContent = 'No schedule-data.js next to this page: simpright-portal writes it on every publish.';
+    } else {
+      if (data.portal) renderBrand(data.portal);
+      const scheduled = data.runs.filter((run) => run.schedule);
+      const byHand = data.runs.filter((run) => !run.schedule);
+      $('none').hidden = scheduled.length > 0;
+      $('by-hand').hidden = byHand.length === 0;
+      $('by-hand-runs').textContent = byHand.map((run) => run.label).join(', ');
+      if (scheduled.length > 0) {
+        $('lead').textContent = 'When the test runs start on their own. Each next run is in your local time.';
+        $('schedule').hidden = false;
+        $('late').hidden = false;
+        renderSchedule(scheduled);
+        // A page left open moves on to the next start.
+        setInterval(() => renderSchedule(scheduled), 60_000);
+      } else {
+        $('lead').textContent = 'When the test runs start on their own.';
+      }
+    }
+  </script>
+</body>
+</html>

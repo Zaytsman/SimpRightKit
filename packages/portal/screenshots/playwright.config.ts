@@ -1,4 +1,4 @@
-// The portal's screenshot tests: the three pages of the sample site (`preview --sample`, the package's pages with the
+// The portal's screenshot tests: the pages of the sample site (`preview --sample`, the package's pages with the
 // sample's data) and the API-only variant's dashboard (test-results/sample-site-api), at a desktop and a phone width.
 // Run with `npm run test:screenshots` from the kit's root (it builds the sample site first).
 //

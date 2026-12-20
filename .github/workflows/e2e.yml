@@ -86,7 +86,8 @@ jobs:
           missing=0
           for file in index.html portal.json site.json smoke-manifest.json smoke-history.json \
             "smoke/run-${GITHUB_RUN_NUMBER}/index.html" "smoke/run-${GITHUB_RUN_NUMBER}/run-summary.json" latest/smoke/index.html \
-            test-cases/index.html test-cases/layers.js test-cases/api/scenarios-data.js test-cases/ui/scenarios-data.js submit-scenario/index.html bugs/index.html; do
+            test-cases/index.html test-cases/layers.js test-cases/api/scenarios-data.js test-cases/ui/scenarios-data.js submit-scenario/index.html bugs/index.html \
+            runs-schedule/index.html runs-schedule/schedule-data.js; do
             if ! git cat-file -e "FETCH_HEAD:${file}" 2>/dev/null; then
               echo "::error::gh-pages has no ${file}"
               missing=1

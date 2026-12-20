@@ -204,7 +204,7 @@ Used by `simpright apply` (one caller workflow per run), `simpright doctor` (the
 | `runs[].workflow` | string |  | The file name of the run's caller in .github/workflows/ (default: &lt;id&gt;.yml). Keep it once the workflow has run: GitHub numbers a workflow's runs per file, and the portal keeps a family's highest run numbers. |
 | `runs[].note` | string |  | The line under the label in the portal's side panel. |
 | `runs[].project` | `ui` \| `api` \| `all` | yes | The Playwright project, or all for both in one run. |
-| `runs[].schedule` | string |  | A cron in UTC. Without one, the run is started by hand only; every run can be. |
+| `runs[].schedule` | string |  | A cron in UTC. Without one, the run is started by hand only; every run can be. The portal's Runs Schedule page shows it. |
 | `runs[].grep` | string |  | Runs only the tests whose title or tags match, such as @smoke. |
 | `runs[].paths` | string |  | Space-separated spec folders or files the run is limited to, such as tests/ui/products/. |
 | `runs[].areaPicker` | boolean |  | A manual run with an area input: all, or one folder of the project's tests (instead of paths). |
