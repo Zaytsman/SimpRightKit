@@ -576,6 +576,7 @@ describe("simpright apply: the kit's entries in package.json", () => {
         'test-cases:build': 'simpright-portal build-test-cases',
         'bugs:build': 'simpright-portal build-bugs',
         'portal:build': 'simpright-portal build-config',
+        'portal:open': 'simpright-portal open',
       });
       assert.deepEqual(readState(project.root)?.packageJson, { devDependencies: {}, scripts: after.scripts });
     } finally {

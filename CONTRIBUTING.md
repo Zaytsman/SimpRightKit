@@ -90,7 +90,7 @@ It builds and packs the kit into a temporary folder (`WORK`, by default `simprig
 
 ## The docs
 
-- A part's page is its README (the packages', `actions/`' and the plugins'): what the part does, what it needs, its keys, and how to turn it on and off. A part without a folder of its own has a page in `docs/` (`wiki.md`, `coverage.md`), next to the guide (`build-your-framework.md`) and `versions.md`. How the framework's core works is SimpRightTemplate's `docs/framework/`, not the kit's.
+- A part's page is its README (the packages', `actions/`' and the plugins'): what the part does, what it needs, its keys, and how to turn it on and off. A part without a folder of its own has a page in `docs/` (`wiki.md`, `coverage.md`), next to the guide (`build-your-framework.md`), `versions.md` and `private-portal.md` (the portal without GitHub Pages). How the framework's core works is SimpRightTemplate's `docs/framework/`, not the kit's.
 - `docs/simpright-yml.md` is generated from `packages/simpright/simpright.schema.json` by `npm run docs:build` (`scripts/config-reference.ts`): after a change to the schema, run it and commit the page. `test/config-reference.test.ts` fails while the page is stale, and when a key has no description of its own.
 - Links stay relative inside the repository: npmjs.com resolves a package README's relative links against the repository (`repository.directory` in its `package.json`).
 - A plugin's README is one of the plugin's texts: `test/plugin.test.ts` checks its names, keys and words like the others'.

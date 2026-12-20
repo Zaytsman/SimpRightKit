@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The simpright-portal command: publishes test runs and builds the portal's pages into a site folder (publish-run,
-// build-pages), or builds one page on its own. Exits with 0 when it's done, 1 on an error in the project, and 2 on a
-// usage error.
+// build-pages), builds one page on its own, or shows a portal on this machine (open, preview). Exits with 0 when it's
+// done, 1 on an error in the project, and 2 on a usage error.
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -9,8 +9,10 @@ import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 import { ConfigError, projectRoot, readConfig, UsageError } from 'simpright/config';
 import { buildBugs } from './bugs.ts';
 import { buildPages } from './build-pages.ts';
-import { DEFAULT_PORT, preview } from './preview.ts';
+import { openBrowser, OpenError, openPortal } from './open.ts';
+import { preview } from './preview.ts';
 import { publishRun } from './publish-run.ts';
+import { DEFAULT_PORT, serverUrl } from './serve.ts';
 import { portalConfig } from './site.ts';
 import { buildTestCases } from './test-cases.ts';
 
@@ -25,6 +27,9 @@ const USAGE = `usage: simpright-portal <command> [options] [--root <dir>]
   build-test-cases [<out dir>]   the Test Cases pages alone (default test-results/test-cases)
   build-bugs [<out dir>]         the Bugs page alone (default test-results/bugs)
   build-config [<out file>]      the dashboard's portal.json alone (default test-results/portal/portal.json)
+  open [--port <N>] [--no-open]
+                       fetch the newest published portal (origin's gh-pages branch), serve it on
+                       http://127.0.0.1:<port>/ (default 4173) and open it in the browser (--no-open: don't)
   preview [--site <dir> | --sample] [--port <N>]
                        serve a site on http://127.0.0.1:<port>/ (default 4173), or the sample site with this
                        package's pages (no project needed)
@@ -42,20 +47,33 @@ function parse(args: string[], options: ParseArgsOptionsConfig, maxPositionals: 
   return { values: parsed.values as Record<string, string | boolean | undefined>, positionals: parsed.positionals, root, config: readConfig(root) };
 }
 
+/** The --port option: a port number, 0 for any free one. */
+function portOption(value: string | undefined): number {
+  const port = value === undefined ? DEFAULT_PORT : Number(value);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new UsageError(`--port must be a port number, got '${value}'.`);
+  return port;
+}
+
+/** `open`: in a clone of the project, and it keeps running until it's stopped. */
+async function startOpen(args: string[]): Promise<void> {
+  const { values } = parseArgs({ args, options: { port: { type: 'string' }, 'no-open': { type: 'boolean' } } });
+  const { server } = await openPortal({ port: portOption(values.port) });
+  const url = serverUrl(server);
+  console.log(`Serving it at ${url} (Ctrl+C to stop)`);
+  if (!values['no-open']) openBrowser(url);
+}
+
 /** `preview`: no project needed, and it keeps running until it's stopped. */
 async function startPreview(args: string[]): Promise<void> {
   const { values } = parseArgs({ args, options: { site: { type: 'string' }, sample: { type: 'boolean' }, port: { type: 'string' } } });
   if (Boolean(values.site) === Boolean(values.sample)) throw new UsageError('preview needs --site <dir> or --sample.');
-  const port = values.port === undefined ? DEFAULT_PORT : Number(values.port);
-  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new UsageError(`--port must be a port number, got '${values.port}'.`);
-  const server = await preview({ site: values.site, sample: values.sample, port });
-  const address = server.address();
-  const url = `http://127.0.0.1:${typeof address === 'object' && address ? address.port : port}/`;
-  console.log(`Serving ${values.sample ? 'the sample site' : path.resolve(values.site!)} at ${url} (Ctrl+C to stop)`);
+  const server = await preview({ site: values.site, sample: values.sample, port: portOption(values.port) });
+  console.log(`Serving ${values.sample ? 'the sample site' : path.resolve(values.site!)} at ${serverUrl(server)} (Ctrl+C to stop)`);
 }
 
 function main(argv: string[]): number | Promise<void> {
   const [command, ...args] = argv;
+  if (command === 'open') return startOpen(args);
   if (command === 'preview') return startPreview(args);
   if (command === '--version' || command === '-v') {
     console.log(version());
@@ -132,6 +150,9 @@ try {
 } catch (error) {
   if ((error as NodeJS.ErrnoException).code === 'EADDRINUSE') {
     console.error(`${(error as Error).message}: another program uses the port; pick another with --port.`);
+    process.exitCode = 1;
+  } else if (error instanceof OpenError) {
+    console.error(error.message);
     process.exitCode = 1;
   } else if (error instanceof ConfigError) {
     console.error(`simpright.yml isn't valid (simpright doctor checks it):`);

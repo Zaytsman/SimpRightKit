@@ -38,6 +38,7 @@ export function kitEntries(config: Config, version: string): PackageEntries {
     if (parts.portal.testCases) scripts['test-cases:build'] = 'simpright-portal build-test-cases';
     if (parts.portal.bugs) scripts['bugs:build'] = 'simpright-portal build-bugs';
     scripts['portal:build'] = 'simpright-portal build-config';
+    scripts['portal:open'] = 'simpright-portal open';
   }
   return { devDependencies, scripts };
 }

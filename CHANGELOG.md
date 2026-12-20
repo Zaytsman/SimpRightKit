@@ -4,6 +4,10 @@ The kit's packages share one version; each release lists what changed in each of
 
 ## 1.2.0 (unreleased)
 
+- **The portal without GitHub Pages:** `npm run portal:open` fetches the newest portal from the `gh-pages` branch and opens it on your machine, for a private repository or a look without Pages. It uses your own git access and makes no copy of the site. [docs/private-portal.md](https://github.com/Zaytsman/SimpRightKit/blob/main/docs/private-portal.md) has that, what Pages offers a private repository, and how to serve the portal from your own hosting.
+  - **@simpright/portal:** the command, `simpright-portal open`.
+  - **simpright:** `apply` adds the script `portal:open` with the portal part.
+  - **The `simpright` plugin** (the setup): for a private repository, the interview and the GitHub settings offer leaving Pages off.
 - **@simpright/portal:**
   - **Runs Schedule,** a new page linked from the dashboard's side panel: the test runs that start on their own, each with its schedule, its next start in the reader's local time and a link to its workflow on GitHub, then the runs started by hand. It says so when nothing is scheduled. Every portal has it, the dashboard alone (`portal: {}`) too, and every publish refreshes it; there's nothing to set.
   - The "Duration per run" charts are in minutes, not seconds, and a point's tooltip says the duration as the cards do.
