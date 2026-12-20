@@ -21,7 +21,7 @@ const USAGE = `usage: simpright-portal <command> [options] [--root <dir>]
                        test-results/api-coverage/) into the site as <id>/run-<N>/, keep the newest runs (default: the
                        run's keep, else 10) and refresh the dashboard
   build-pages --site <dir>
-                       build the Test Cases and Bugs pages and the dashboard into the site
+                       build the portal's pages (the ones parts.portal turns on) and the dashboard into the site
   build-test-cases [<out dir>]   the Test Cases pages alone (default test-results/test-cases)
   build-bugs [<out dir>]         the Bugs page alone (default test-results/bugs)
   build-config [<out file>]      the dashboard's portal.json alone (default test-results/portal/portal.json)

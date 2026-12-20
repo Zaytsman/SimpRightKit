@@ -1,6 +1,6 @@
 # @simpright/portal
 
-A static dashboard for Playwright runs, part of the [SimpRight Kit](https://github.com/Zaytsman/SimpRightKit). It shows each run family's latest report and history, a health card and trend per layer, the known issues, and Test Cases and Bugs pages built from the project's scenarios and bugs. Its Submit Scenario page lets anyone propose a scenario, which arrives as a pull request. It writes a plain folder, so you can publish it anywhere. On GitHub, publish it as the `gh-pages` branch.
+A static dashboard for Playwright runs, part of the [SimpRight Kit](https://github.com/Zaytsman/SimpRightKit). It shows each run family's latest report and history, a health card and trend per layer, the known issues, when the next runs start, and Test Cases and Bugs pages built from the project's scenarios and bugs. Its Submit Scenario page lets anyone propose a scenario, which arrives as a pull request. It writes a plain folder, so you can publish it anywhere. On GitHub, publish it as the `gh-pages` branch.
 
 ```bash
 npx @simpright/portal preview --sample    # the portal with a made-up project's data, on http://127.0.0.1:4173/
@@ -40,7 +40,7 @@ It's on with the Test Cases page. `parts.portal: { testCases: true, submitScenar
 ## Commands
 
 - `publish-run --site <dir> --run <id> --number <N> [--keep <N>] [--latest-coverage] [--report <dir>] [--results <file>] [--coverage <dir>]`: copies a run's HTML report into `<id>/run-<N>/` and writes its small summary from the JSON report. It keeps the newest runs (default: the run's `keep`, else 10) and refreshes the dashboard. The run's outputs default to `playwright-report/`, `test-results/results.json` and `test-results/api-coverage/`. `--latest-coverage` (default: the run's `publishCoverage`) also publishes the run's API coverage report as the latest.
-- `build-pages --site <dir>`: the Test Cases page (every layer, with a switch between them), the Submit Scenario page, the Bugs page and the dashboard. With `parts.portal`, only the pages it turns on.
+- `build-pages --site <dir>`: the Test Cases page (every layer, with a switch between them), the Submit Scenario page, the Bugs page, and the dashboard with its Runs Schedule page. With `parts.portal`, only the pages it turns on; the dashboard and Runs Schedule are always there.
 - `build-test-cases [<out dir>]`, `build-bugs [<out dir>]`, `build-config [<out file>]`: one page, or the dashboard's `portal.json`, on its own.
 - `preview [--site <dir> | --sample] [--port <N>]`: serves a site on `http://127.0.0.1:<port>/` (default 4173), only to this machine. `--sample` serves the sample site this package ships, with its own pages, and needs no project.
 
@@ -48,7 +48,7 @@ The commands but `preview` take `--root <dir>`, the project's folder (default: t
 
 ## What it reads
 
-- `simpright.yml`: `portal` (title, accent, tagline, description, health thresholds) and `runs` (one report family each: `id`, `label`, `note`, `trend`, `keep`, `publishCoverage`); `parts.wiki` (a link to the repository's wiki); for the pages, `paths.scenarios`, `paths.bugs`, `ids`, `roles`, and the workflow of each layer's `areaPicker` run (a "Run on GitHub" button). The dashboard shows a status card and trends for each layer with a `trend` run, and names only those layers.
+- `simpright.yml`: `portal` (title, accent, tagline, description, health thresholds) and `runs` (one report family each: `id`, `label`, `note`, `trend`, `keep`, `publishCoverage`); `parts.wiki` (a link to the repository's wiki); for the pages, `paths.scenarios`, `paths.bugs`, `ids`, `roles`, and the workflow of each layer's `areaPicker` run (a "Run on GitHub" button). The dashboard shows a status card and trends for each layer with a `trend` run. The Runs Schedule page shows each run's `schedule`, with the next start in the reader's local time, and links its `workflow`.
 - The repository the pages link to: `GITHUB_REPOSITORY` on GitHub Actions, else the `origin` remote. Links to the project's files start with its folder in the repository (git's, or `SIMPRIGHT_PROJECT_PATH`), so a project in a subfolder of a monorepo links right too.
 - The JSON reporter's output for the stats and known issues: a test annotation that contains `Known issue` (`test.fail(true, 'Known issue BUG-001: ...')`) lists the test under Known Issues, and the bug ID links to the Bugs page.
 
@@ -65,6 +65,7 @@ latest/api-coverage/      the newest coverage report of the family that publishe
 test-cases/               the Test Cases page; its data per layer is in <layer>/, where links to the layers' old pages forward
 submit-scenario/          the Submit Scenario page
 bugs/                     the Bugs page
+runs-schedule/            the Runs Schedule page (rewritten on every publish, like the dashboard)
 ```
 
 A run's full `results.json` isn't published (an API regression's is about 8 MB): the pages read the small summaries.

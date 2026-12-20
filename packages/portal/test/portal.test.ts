@@ -238,6 +238,32 @@ describe('simpright-portal build-pages', () => {
     assert.deepEqual(json('smoke-history.json'), { runs: [{ run: 'run-1', stats: null }], knownIssues: [] });
   });
 
+  it('writes the Runs Schedule page on every publish: each run with its schedule and its workflow', () => {
+    const schedule = () => {
+      const text = readFileSync(path.join(site, 'runs-schedule/schedule-data.js'), 'utf8');
+      return JSON.parse(text.slice(text.indexOf(' = ') + 3).replace(/;\n$/, '')) as { portal: { title: string }; runs: Record<string, string>[] };
+    };
+    const workflow = (file: string) => `https://github.com/Zaytsman/SimpRightKit-sample/actions/workflows/${file}`;
+    runOutputs('one');
+    publish('smoke', '1');
+    assert.ok(existsSync(path.join(site, 'runs-schedule/index.html')), 'a run publishes it');
+    assert.equal(schedule().portal.title, 'Sample Shop');
+    assert.deepEqual(schedule().runs, [
+      { id: 'ui-regression', label: 'UI regression', note: 'Latest nightly run', schedule: '15 6 * * 1-5', when: '06:15 UTC on weekdays', workflowUrl: workflow('ui-regression.yml') },
+      { id: 'api-regression', label: 'API regression', note: 'Latest nightly run', schedule: '15 2 * * 1-5', when: '02:15 UTC on weekdays', workflowUrl: workflow('api-regression.yml') },
+      { id: 'smoke', label: 'Smoke', note: 'UI + API', workflowUrl: workflow('smoke.yml') },
+      { id: 'custom-ui', label: 'Custom UI', note: 'Latest custom run', workflowUrl: workflow('custom-ui.yml') },
+    ]);
+    // The dashboard alone has it too, with a schedule that has no words and a run without a workflow.
+    project.edit('simpright.yml', 'portal: { testCases: true, bugs: true }', 'portal: {}');
+    project.edit('simpright.yml', "schedule: '15 6 * * 1-5'", "schedule: '15 6,18 * * *'");
+    project.remove('.github/workflows/smoke.yml');
+    silently(() => buildPages(project.root, readConfig(project.root), site));
+    const [ui, , smoke] = schedule().runs;
+    assert.deepEqual([ui!.schedule, ui!.when], ['15 6,18 * * *', undefined]);
+    assert.equal(smoke!.workflowUrl, undefined);
+  });
+
   it("links the project's files in its folder of the repository", () => {
     process.env.SIMPRIGHT_PROJECT_PATH = 'examples/shop';
     try {
@@ -247,6 +273,7 @@ describe('simpright-portal build-pages', () => {
     }
     const data = readFileSync(path.join(site, 'bugs/bugs-data.js'), 'utf8');
     assert.match(data, /"projectPath": "examples\/shop\/"/);
+    assert.ok(!readFileSync(path.join(site, 'runs-schedule/schedule-data.js'), 'utf8').includes('workflowUrl'), "GitHub doesn't run a subfolder's workflows");
   });
 
   it('skips the Bugs page without paths.bugs', () => {
@@ -298,6 +325,7 @@ describe('simpright-portal preview', () => {
       assert.match(await (await fetch(`${url}/test-cases/api/`)).text(), /location\.replace/, "a layer's old address forwards");
       assert.match(await (await fetch(`${url}/submit-scenario/`)).text(), /<title>Submit Scenario<\/title>/);
       assert.match(await (await fetch(`${url}/bugs/`)).text(), /<title>Bugs<\/title>/);
+      assert.match(await (await fetch(`${url}/runs-schedule/`)).text(), /<title>Runs Schedule<\/title>/);
       assert.equal(((await (await fetch(`${url}/portal.json`)).json()) as { title: string }).title, 'Sample Shop');
     });
   });

@@ -56,12 +56,13 @@ function uiChartsAnimate(page: Page) {
 test.describe('the dashboard', () => {
   test('names its layers and shows a card per regression', async ({ page }) => {
     await openDashboard(page, SAMPLE);
-    await expect(page.locator('#intro-text'), 'The intro').toHaveText('Latest reports, trends, known issues and the history of every UI and API run, published by GitHub Actions.');
     await expect(page.locator('.status-row'), 'Two cards (no coverage) share the row').toHaveClass(/\bcards-2\b/);
     await expect(page.locator('#ui-status .text'), "The UI regression's latest run").toHaveText('Healthy');
     await expect(page.getByRole('heading', { name: 'Sample Shop' }).or(page.getByText('SimpRight Kit demo')).first(), 'The brand').toBeVisible();
     await expect(page.locator('#knownIssuesBody tr'), 'One row per known issue').toHaveCount(2);
-    await expect(page.locator('[data-repo-link="actions"]'), "The repository's workflows").toHaveAttribute('href', 'https://github.com/Zaytsman/SimpRightKit/actions');
+    const navigate = page.getByRole('navigation', { name: 'Navigate' });
+    await expect(navigate.getByRole('link', { name: 'Start a test run' }), "The repository's workflows").toHaveAttribute('href', 'https://github.com/Zaytsman/SimpRightKit/actions');
+    await expect(navigate.getByRole('link', { name: 'Runs Schedule' }), "The schedule's page").toHaveAttribute('href', 'runs-schedule/');
     await expect(page.locator('[data-repo-link="wiki"]'), 'No wiki link: the sample publishes none').toBeHidden();
     await expect(page.locator('.actions').getByRole('link'), 'One button per page, whatever the layers').toHaveText(['Test Cases', 'Submit Scenario', 'Bugs']);
   });
@@ -145,6 +146,20 @@ test.describe('the dashboard', () => {
     await expect.poll(() => uiChartsAnimate(page), { message: 'Neither chart animates under reduced motion' }).toEqual([false, false]);
   });
 
+  test("draws the runs' durations in minutes, and says each as the cards do", async ({ page }) => {
+    const minutes = (stats: Record<string, number>) => ({ ...stats, duration: 150_000 });
+    await withNewestRun(page, 'ui-regression', minutes);
+    await openUiTrends(page);
+    await expect.poll(() => uiChartsAnimate(page), { message: 'Both charts drawn' }).toEqual([false, false]);
+    const chart = await page.locator('#uiDurationChart').evaluate((canvas) => {
+      const { data, options } = (globalThis as unknown as { Chart: { getChart(canvas: unknown): any } }).Chart.getChart(canvas);
+      const newest = data.datasets[0].data.length - 1;
+      return { axis: options.scales.y.title.text, label: data.datasets[0].label, value: data.datasets[0].data[newest], tooltip: options.plugins.tooltip.callbacks.label({ dataIndex: newest }) };
+    });
+    expect(chart).toEqual({ axis: 'minutes', label: 'Duration (minutes)', value: 2.5, tooltip: 'Duration: 2.50m' });
+    await expect(page.locator('#ui-duration'), "The card's duration").toHaveText('2.50m');
+  });
+
   test('looks the same with the UI trends open', async ({ page }) => {
     await openUiTrends(page);
     await expect.poll(() => uiChartsAnimate(page), { message: 'Both charts drawn, without animation (the config asks for reduced motion)' }).toEqual([false, false]);
@@ -161,7 +176,6 @@ test.describe('the dashboard', () => {
 test.describe("an API-only project's dashboard", () => {
   test('names only its layer, with one card and no empty slot', async ({ page }) => {
     await openDashboard(page, API_ONLY);
-    await expect(page.locator('#intro-text'), 'The intro').toHaveText('Latest reports, trends, known issues and the history of every API run, published by GitHub Actions.');
     await expect(page.locator('.status-row'), 'The one card fills the row').toHaveClass(/\bcards-1\b/);
     await expect(page.locator('[data-layer="ui"]').first(), 'The UI card').toBeHidden();
     await expect(page.locator('[data-bugs]'), 'No Bugs page link').toBeHidden();
@@ -436,6 +450,117 @@ scenarios:
       await fillScenario(page, { name: 'The cart badge counts the items removed' });
       await page.getByRole('heading', { level: 1 }).click();
       await expect(page).toHaveScreenshot(`submit-scenario-${name}.png`, { fullPage: true });
+    });
+  }
+});
+
+interface ScheduledRun {
+  id?: string;
+  label: string;
+  note?: string;
+  schedule?: string;
+  when?: string;
+  workflowUrl?: string;
+}
+
+/** The Runs Schedule page at `now`, with the sample's runs, or `runs` instead. */
+async function openRunsSchedule(page: Page, now: string, runs?: ScheduledRun[]) {
+  await page.clock.setFixedTime(now);
+  if (runs) {
+    await page.route(`${SAMPLE}/runs-schedule/schedule-data.js`, (route) =>
+      route.fulfill({ contentType: 'text/javascript', body: `window.RUNS_SCHEDULE = ${JSON.stringify({ portal: { title: 'Sample Shop' }, runs })};` }),
+    );
+  }
+  await page.goto(`${SAMPLE}/runs-schedule/`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Runs Schedule' })).toBeVisible();
+}
+
+test.describe('the Runs Schedule page', () => {
+  const rows = (page: Page) => page.locator('#scheduled tr');
+  /** Every run's next start, as the row's <time> has it (UTC), or the text shown instead. */
+  const nextStarts = (page: Page) => page.locator('#scheduled .next').evaluateAll((cells) => cells.map((cell) => cell.querySelector('time')?.getAttribute('datetime') ?? cell.textContent));
+
+  test('lists the scheduled runs, the next one to start first, and the ones started by hand', async ({ page }) => {
+    // A Friday, after the API regression's start and before the UI one's.
+    await openRunsSchedule(page, '2026-10-30T03:00:00Z');
+    await expect(page).toHaveTitle('Sample Shop - Runs Schedule');
+    await expect(rows(page)).toHaveCount(2);
+    await expect(rows(page).first().locator('td')).toHaveText(['UI regressionLatest nightly run', '06:15 UTC on weekdays', 'Fri, Oct 30, 06:15 AM']);
+    await expect(rows(page).last().locator('td'), 'Over the weekend').toHaveText(['API regressionLatest nightly run', '02:15 UTC on weekdays', 'Mon, Nov 2, 02:15 AM']);
+    await expect(page.locator('#by-hand')).toHaveText('Started by hand: Smoke, Custom UI');
+    await expect(page.locator('#late')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Automation Portal' })).toHaveAttribute('href', '../index.html');
+  });
+
+  test('says when nothing is scheduled', async ({ page }) => {
+    await openRunsSchedule(page, '2026-10-30T03:00:00Z', [{ label: 'Smoke' }, { label: 'Custom UI' }]);
+    await expect(page.getByText('No scheduled runs', { exact: true })).toBeVisible();
+    await expect(page.locator('#schedule')).toBeHidden();
+    await expect(page.locator('#late')).toBeHidden();
+    await expect(page.locator('#by-hand')).toHaveText('Started by hand: Smoke, Custom UI');
+  });
+
+  test("links each run's workflow, and shows a schedule it has no words for as it's written", async ({ page }) => {
+    const workflowUrl = 'https://github.com/o/r/actions/workflows/nightly.yml';
+    await openRunsSchedule(page, '2026-10-30T03:00:00Z', [
+      { label: 'Nightly', schedule: '15 6,18 * * *', workflowUrl },
+      { label: 'Odd', schedule: 'a b c d e' },
+    ]);
+    await expect(rows(page).locator('[data-label="When"]')).toHaveText(['15 6,18 * * * (UTC)', 'a b c d e (UTC)']);
+    await expect(page.getByRole('link', { name: 'Open the Nightly workflow on GitHub' })).toHaveAttribute('href', workflowUrl);
+    expect(await nextStarts(page)).toEqual(['2026-10-30T06:15:00.000Z', '-']);
+  });
+
+  test('works out the next start of any cron', async ({ page }) => {
+    // Friday 30 October 2026, 03:00 UTC. Each schedule with its next start.
+    const schedules: [string, string][] = [
+      ['0 3 * * *', '2026-10-31T03:00:00.000Z'], // now isn't next
+      ['*/15 * * * *', '2026-10-30T03:15:00.000Z'],
+      ['5/20 4 * * *', '2026-10-30T04:05:00.000Z'],
+      ['30 1-5/2 * * *', '2026-10-30T03:30:00.000Z'],
+      ['0 9 * * MON,wed', '2026-11-02T09:00:00.000Z'],
+      ['0 9 1 * *', '2026-11-01T09:00:00.000Z'],
+      ['0 9 31 * *', '2026-10-31T09:00:00.000Z'],
+      ['0 9 15 * 2', '2026-11-03T09:00:00.000Z'], // the 15th or a Tuesday
+      ['0 9 */2 * 1', '2026-11-09T09:00:00.000Z'], // an odd day that's a Monday
+      ['0 9 1 JAN-MAR *', '2027-01-01T09:00:00.000Z'],
+      ['0 0 29 2 *', '2028-02-29T00:00:00.000Z'],
+      ['0 0 30 2 *', '-'],
+      ['0 24 * * *', '-'],
+      ['0 5-3 * * *', '-'],
+      ['*/0 * * * *', '-'],
+      ['0 0 * * 7', '-'],
+    ];
+    await openRunsSchedule(page, '2026-10-30T03:00:00Z', schedules.map(([schedule]) => ({ label: schedule, schedule })));
+    const labels = await page.locator('#scheduled .run-name').allTextContents();
+    const starts = await nextStarts(page);
+    expect(Object.fromEntries(labels.map((label, i) => [label, starts[i]]))).toEqual(Object.fromEntries(schedules));
+  });
+
+  test.describe('in a time zone with summer time', () => {
+    test.use({ timezoneId: 'Europe/Kyiv', locale: 'en-GB' });
+
+    test("shows the next start in the reader's time, before and after the clocks change", async ({ page }) => {
+      const runs = [{ label: 'Nightly', schedule: '15 2 * * *', when: '02:15 UTC every day' }, { label: 'New year', schedule: '30 23 31 12 *' }];
+      await openRunsSchedule(page, '2026-10-23T12:00:00Z', runs);
+      await expect(page.locator('#scheduled time'), 'Summer time, and a start that is next year here').toHaveText([/^Sat,? 24 Oct,? 05:15$/, /^Fri,? 1 Jan 2027,? 01:30$/]);
+      await openRunsSchedule(page, '2026-10-24T12:00:00Z', runs);
+      await expect(page.locator('#scheduled time').first(), 'Winter time').toHaveText(/^Sun,? 25 Oct,? 04:15$/);
+    });
+  });
+
+  for (const [name, viewport] of [['desktop', undefined], ['phone', PHONE]] as const) {
+    test(`looks the same (${name})`, async ({ page }) => {
+      if (viewport) await page.setViewportSize(viewport);
+      // As a project's own portal: the sample's workflows don't run in the kit's repository, so it has no links.
+      const workflowUrl = 'https://github.com/o/r/actions/workflows/run.yml';
+      await openRunsSchedule(page, '2026-10-30T03:00:00Z', [
+        { label: 'UI regression', note: 'Latest nightly run', schedule: '15 6 * * 1-5', when: '06:15 UTC on weekdays', workflowUrl },
+        { label: 'API regression', note: 'Latest nightly run', schedule: '15 2,14 * * 1-5', workflowUrl },
+        { label: 'Smoke', workflowUrl },
+        { label: 'Custom UI', workflowUrl },
+      ]);
+      await expect(page).toHaveScreenshot(`runs-schedule-${name}.png`, { fullPage: true });
     });
   }
 });

@@ -168,6 +168,21 @@ export function suiteTag(layer: string, area: string): string {
   return layer === 'ui' ? `@${area}` : `@${area}-${layer}`;
 }
 
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+
+/** A cron in words ("02:15 UTC on weekdays"), or undefined for one this doesn't describe. */
+export function describeCron(cron: string): string | undefined {
+  const [minute = '', hour = '', day = '', month = '', weekday = ''] = cron.split(' ');
+  if (!/^\d{1,2}$/.test(minute) || !/^\d{1,2}$/.test(hour) || month !== '*') return undefined;
+  const time = `${hour.padStart(2, '0')}:${minute.padStart(2, '0')} UTC`;
+  if (day === '*' && weekday === '*') return `${time} every day`;
+  if (day === '*' && weekday === '1-5') return `${time} on weekdays`;
+  if (day === '*' && /^[0-6]$/.test(weekday)) return `${time} on ${WEEKDAYS[Number(weekday)]}s`;
+  if (/^\d{1,2}$/.test(day) && weekday === '*') return `${time} on the ${ordinal(Number(day))} of each month`;
+  return undefined;
+}
+
 /** The repository's web URL: from GitHub Actions, else from the origin remote. */
 export function repositoryUrl(root: string): string {
   const server = process.env.GITHUB_SERVER_URL ?? 'https://github.com';

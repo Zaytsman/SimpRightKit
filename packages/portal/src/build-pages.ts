@@ -1,7 +1,9 @@
 // build-pages: builds the portal's pages into a site folder: the Test Cases page (test-cases/), the Submit Scenario page
 // (submit-scenario/), the Bugs page (bugs/, when simpright.yml has paths.bugs) and the dashboard (index.html,
-// portal.json). Only the pages parts.portal turns on (testCases, submitScenario, bugs). The rest of the site is the test runs' (publish-run). On CI a step runs it between the gh-pages checkout and the push, and a pull request's
-// checks can run it to see that the pages still build; it runs wherever Node does.
+// portal.json, and its Runs Schedule page, runs-schedule/). Only the pages parts.portal turns on (testCases,
+// submitScenario, bugs); the dashboard is always built. The rest of the site is the test runs' (publish-run). On CI a
+// step runs it between the gh-pages checkout and the push, and a pull request's checks can run it to see that the pages
+// still build; it runs wherever Node does.
 //
 // It replaces these pages' whole folders, so a layer or a page that's no longer there disappears too. It also
 // builds the run summaries of report families that have none yet (src/run-summaries.ts), so a dashboard change

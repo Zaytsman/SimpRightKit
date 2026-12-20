@@ -361,7 +361,7 @@
           "workflow": { "type": "string", "pattern": "^[A-Za-z0-9][\\w.-]*\\.ya?ml$", "description": "The file name of the run's caller in .github/workflows/ (default: <id>.yml). Keep it once the workflow has run: GitHub numbers a workflow's runs per file, and the portal keeps a family's highest run numbers." },
           "note": { "type": "string", "minLength": 1, "description": "The line under the label in the portal's side panel." },
           "project": { "enum": ["ui", "api", "all"], "description": "The Playwright project, or all for both in one run." },
-          "schedule": { "type": "string", "pattern": "^\\S+( \\S+){4}$", "description": "A cron in UTC. Without one, the run is started by hand only; every run can be." },
+          "schedule": { "type": "string", "pattern": "^\\S+( \\S+){4}$", "description": "A cron in UTC. Without one, the run is started by hand only; every run can be. The portal's Runs Schedule page shows it." },
           "grep": { "type": "string", "minLength": 1, "description": "Runs only the tests whose title or tags match, such as @smoke." },
           "paths": { "type": "string", "minLength": 1, "description": "Space-separated spec folders or files the run is limited to, such as tests/ui/products/." },
           "areaPicker": { "type": "boolean", "description": "A manual run with an area input: all, or one folder of the project's tests (instead of paths)." },
