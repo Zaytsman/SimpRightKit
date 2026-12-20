@@ -38,6 +38,7 @@ A Playwright project that didn't start from the template can use the parts too: 
 
 - [Build your framework](docs/build-your-framework.md): from "Use this template" to tests of your own app that run on a schedule and publish a portal.
 - A page per part, each with what the part does, what it needs, its keys, and how to turn it on and off: [`simpright`](packages/simpright), [`@simpright/scenarios`](packages/scenarios), [`@simpright/portal`](packages/portal), [the CI part](actions), [the setup](plugins/simpright), [the QA agents](plugins/simpright-qa), [the wiki](docs/wiki.md) and [API coverage](docs/coverage.md).
+- [The portal without GitHub Pages](docs/private-portal.md): on your machine or your own hosting, for a private repository.
 - [`simpright.yml`](docs/simpright-yml.md): every key, generated from its schema.
 - [Versions and upgrades](docs/versions.md): what a release may change, and how a project upgrades the kit and its core.
 - [The framework docs](https://github.com/Zaytsman/SimpRightTemplate/blob/main/docs/framework/README.md), in the template: how the core works, area by area.

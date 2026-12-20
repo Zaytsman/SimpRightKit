@@ -28,7 +28,7 @@ Show the parts first, one line each with what it needs, then two multi-select qu
    Recommend the scenarios and the inspector; recommend the agents when the user will write tests with Claude Code.
 2. **CI and publishing** (needs a GitHub repository):
    - "CI on GitHub Actions": generated workflows: the PR checks (`verify`), the test runs from round 5, Dependabot. They replace the template's own CI files (`pr-checks.yml`, `tests.yml`, `dependabot.yml`).
-   - "Portal on GitHub Pages": the dashboard with each run's report and history, and the Test Cases and Bugs pages. Needs CI.
+   - "Portal": the dashboard with each run's report and history, and the Test Cases and Bugs pages, on GitHub Pages or, without it, on the user's machine (`npm run portal:open`). Needs CI.
    - "Wiki": the pages of a folder, published to the repository's GitHub wiki. Needs CI.
    Recommend CI and the portal when the repository is on GitHub; the wiki only when the user wants one.
 
@@ -104,7 +104,7 @@ To type:
 ## Round 7: GitHub
 
 Read the repository with `gh repo view` when `gh` is logged in; ask only what that doesn't say.
-1. **Visibility** (when unknown): "Public", "Private". Say what it changes: a private repository needs a paid plan for Pages, a wiki and enforced rulesets, and a Pages site is public even for a private repository, so the reports there are public (the framework masks the test users' credentials in them).
+1. **Visibility** (when unknown): "Public", "Private". Say what it changes: a private repository needs a paid plan for Pages, a wiki and enforced rulesets, and a Pages site is public even for a private repository, so the reports there are public (the framework masks the test users' credentials in them). The portal works without Pages: `npm run portal:open` shows it on the user's machine.
 2. **The GitHub settings:** "After the local setup, one at a time (Recommended)", "Later: list them in the report". → section 7 of the skill.
 
 To type, when there's no GitHub remote yet: the repository the project will live in, as `<owner>/<name>`, or nothing if it isn't decided. → the portal's URL and the links in `README.md` and the wiki's `Home.md`; without it they're left out, never guessed from the `gh` login.

@@ -20,7 +20,7 @@ Each `action.yml` describes its inputs. Every action takes `working-directory` (
 - In `simpright.yml` ([the reference](../docs/simpright-yml.md)): `parts.ci`; `ci` (`branches.default`, `branches.work` for a work branch, `node`, and `secrets`: the names of the repository secrets the tests read); `runs`, one entry per test run; `commands.typecheck` and `commands.validateScenarios` for the `verify` job; `paths.wiki` with the wiki.
 - The repository secrets themselves, one per name in `ci.secrets`, which you set (`gh secret set <NAME>`, or Settings → Secrets and variables → Actions).
 - With submitted scenarios (`parts.portal.submitScenario`, on with the Test Cases page), Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
-- With the portal, GitHub Pages from the `gh-pages` branch ([the portal](../packages/portal)); with the wiki, its first page, made on GitHub ([the wiki part](../docs/wiki.md)).
+- With the portal, GitHub Pages from the `gh-pages` branch ([the portal](../packages/portal)), or [without Pages](../docs/private-portal.md); with the wiki, its first page, made on GitHub ([the wiki part](../docs/wiki.md)).
 - With the coverage part, a private package on GitHub Packages, which the workflows install with the job's own token (`packages: read`) and Dependabot with a `PACKAGES_READ_TOKEN` secret ([the coverage part](../docs/coverage.md)).
 
 ## Install and turn off

@@ -6,7 +6,7 @@ Both come from the template. `README.md` describes the template, so the setup re
 
 Replace the whole file, in this order, leaving out what the project doesn't have:
 
-1. **`# <the project's name>`** (the repository's name unless the user gave another), then two or three sentences: what it tests (the app, with its URL; the layers), how (TypeScript and Playwright, every test a YAML scenario that its spec follows step by step), and where the results are (with the portal part, its URL, `https://<owner>.github.io/<repo>/` with the owner in lower case, from the GitHub remote or round 7's answer; without either, say the portal comes with the GitHub settings, and never guess the owner).
+1. **`# <the project's name>`** (the repository's name unless the user gave another), then two or three sentences: what it tests (the app, with its URL; the layers), how (TypeScript and Playwright, every test a YAML scenario that its spec follows step by step), and where the results are (with the portal part, its URL, `https://<owner>.github.io/<repo>/` with the owner in lower case, from the GitHub remote or round 7's answer, or `npm run portal:open` when the user leaves Pages off; without an owner, say the portal comes with the GitHub settings, and never guess the owner).
 2. **Quick start:** Node.js (the version in `package.json`'s `engines`), then the commands, each with a short comment: `npm ci`; `npm run install:browsers` (UI layer); `cp .env.example .env` and fill in the values, never committed (when the roles have users); `npm test`.
 3. **Commands:** one line per script the project has, as the template's README lists them (e.g. `npm run test:api`, `npx playwright test -g "UI-001:"`, `npm run validate:scenarios`, `npm run doctor`, `npm run apply -- --dry-run`, `npm run inspect:ui -- <path>`).
 4. **Layout:** the template's tree, with the project's folders, without the layers and parts it doesn't have.
@@ -31,7 +31,7 @@ Keep `CLAUDE.md` within its size rule: under 200 lines and 30 KB.
 With the wiki part, the GitHub wiki shows the pages in `paths.wiki`: `publish-wiki.yml` copies the folder over the wiki on each push that changes it, and deletes a page the folder doesn't have (a folder with no page at all leaves the wiki alone). init creates the folder empty, so write its first page, `Home.md`:
 1. a first line naming its source, so nobody edits the copy: `<!-- Source: <paths.wiki>/Home.md in the repository. Edit it there: the publish overwrites changes made in the wiki. -->`;
 2. `# <the project's name>` and the README's opening sentences;
-3. links: the repository (`https://github.com/<owner>/<repo>`, when known), the portal (with the portal part), and the README's sections worth a click (the quick start, the test runs).
+3. links: the repository (`https://github.com/<owner>/<repo>`, when known), the portal (with the portal part, unless Pages stays off), and the README's sections worth a click (the quick start, the test runs).
 
 Wiki links name a page without `.md` (`[Test runs](Test-Runs)`). Each new page needs a link from `Home.md`, or a `_Sidebar.md` that lists the pages.
 

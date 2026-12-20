@@ -23,7 +23,7 @@ Three commands keep it together: `simpright init` turns a fresh copy of the temp
 
 You need Node.js 22.18 or later, git, and [Claude Code](https://claude.com/claude-code) (the desktop app, or `claude` in a terminal). The GitHub CLI, `gh`, logged in, lets the setup make the GitHub settings for you.
 
-1. On [SimpRightTemplate](https://github.com/Zaytsman/SimpRightTemplate), **Use this template** → **Create a new repository**. Public or private: a private repository needs a paid plan for Pages and a wiki, and a Pages site is public on most plans, so the portal's reports are public either way (the framework masks your test users' credentials in them).
+1. On [SimpRightTemplate](https://github.com/Zaytsman/SimpRightTemplate), **Use this template** → **Create a new repository**. Public or private: a private repository needs a paid plan for Pages and a wiki, and a Pages site is public on most plans, so the portal's reports are public either way (the framework masks your test users' credentials in them). Without Pages, [`npm run portal:open`](private-portal.md) shows the portal on your machine.
 2. Clone it, then:
 
    ```bash

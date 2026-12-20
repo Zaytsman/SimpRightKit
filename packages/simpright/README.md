@@ -72,7 +72,7 @@ The files of the parts that are on, and nothing for a part that's off: it remove
 | `inspector` | the script `inspect:ui` |
 | `agents` | the [`simpright-qa` plugin](../../plugins/simpright-qa) as plain files: its skills, agents and shared files |
 | `ci` | the workflows that run the tests and publish the portal through the kit's actions, and `.github/dependabot.yml`: the [CI part's README](../../actions/README.md) lists them |
-| `portal` | `@simpright/portal`; the scripts `test-cases:build`, `bugs:build` and `portal:build` |
+| `portal` | `@simpright/portal`; the scripts `test-cases:build`, `bugs:build`, `portal:build` and `portal:open` |
 | `wiki` | `.github/workflows/publish-wiki.yml` (with the CI part) |
 | `coverage` | in the workflows, what installs the optional API coverage package from GitHub Packages; the package stays your project's own optional dependency |
 

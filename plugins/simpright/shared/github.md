@@ -44,7 +44,7 @@ Applies with the portal: GitHub Pages serves the `gh-pages` branch, which the fi
 ## 6. Pages
 
 Applies with the portal, once `gh-pages` exists.
-- **Check:** `gh api repos/{owner}/{repo}/pages --jq '{source, html_url}'`: a 404 means Pages is off; the source should be the branch `gh-pages`, path `/`.
+- **Check:** `gh api repos/{owner}/{repo}/pages --jq '{source, html_url}'`: a 404 means Pages is off (which can be the user's choice in a private repository, below); the source should be the branch `gh-pages`, path `/`.
 - **Set:** Settings → Pages → Build and deployment: Source "Deploy from a branch", branch `gh-pages`, folder `/ (root)` → Save. With `gh`:
 
   ```bash
@@ -54,7 +54,7 @@ Applies with the portal, once `gh-pages` exists.
   ```
 
   Use `-X PUT` instead when Pages is already on with another source. The portal is at the `html_url` a minute or two later.
-- **Private repositories:** Pages needs a paid plan, and its site is public on the plans most people have, so the reports on it are public too (the framework masks the test users' credentials in them).
+- **Private repositories:** Pages needs a paid plan, and its site is public on the plans most people have, so the reports on it are public too (the framework masks the test users' credentials in them). Pages can stay off: the runs publish to `gh-pages` either way, and `npm run portal:open` shows the portal on the machine of anyone who can read the repository. Ask which the user wants; with Pages off, skip this setting.
 
 ## 7. Pull requests from Actions
 
