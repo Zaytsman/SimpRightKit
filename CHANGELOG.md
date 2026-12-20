@@ -2,7 +2,7 @@
 
 The kit's packages share one version; each release lists what changed in each of them.
 
-## 1.2.0 (unreleased)
+## 1.2.0 (2026-12-20)
 
 The portal without GitHub Pages, opened on your machine with one command, and a page with the runs' schedule.
 
