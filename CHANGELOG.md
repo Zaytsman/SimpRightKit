@@ -2,6 +2,10 @@
 
 The kit's packages share one version; each release lists what changed in each of them.
 
+## 1.2.1 (unreleased)
+
+- **The kit's checks:** the E2E sets up SimpRightTemplate v1.2.0, the template that ships with kit 1.2 (`e2e/template.json`), and the `upgrade` job moves a copy of v1.1.0 to it: two core files change, docs 09 and 10. The frozen case stays at v1.0.0.
+
 ## 1.2.0 (2026-12-20)
 
 The portal without GitHub Pages, opened on your machine with one command, and a page with the runs' schedule.
