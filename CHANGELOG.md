@@ -2,7 +2,11 @@
 
 The kit's packages share one version; each release lists what changed in each of them.
 
-## 1.2.0 (unreleased)
+## 1.2.0 (2026-12-20)
+
+The portal without GitHub Pages, opened on your machine with one command, and a page with the runs' schedule.
+
+To upgrade from 1.1.x: the three packages at 1.2.0 (one Dependabot pull request, group `simpright-kit`), `npm install`, then `npx simpright apply`, which adds the script `portal:open` and rewrites the setup's files in `.claude/` and, with the CI part, the actions' pins. Nothing in `simpright.yml` has to change. The portal changes with the first publish after the merge.
 
 - **The portal without GitHub Pages:** `npm run portal:open` fetches the newest portal from the `gh-pages` branch and opens it on your machine, for a private repository or a look without Pages. It uses your own git access and makes no copy of the site. [docs/private-portal.md](https://github.com/Zaytsman/SimpRightKit/blob/main/docs/private-portal.md) has that, what Pages offers a private repository, and how to serve the portal from your own hosting.
   - **@simpright/portal:** the command, `simpright-portal open`.
