@@ -15,6 +15,22 @@ The packages, the actions and the plugins share one version (one kit release). T
 
 ## Quick start
 
+The easiest way is to let Claude do it:
+
+1. Make a new, empty folder.
+2. In the Claude app's **Code** tab, start a new local session in that folder.
+3. Paste this:
+
+   ```text
+   Read https://github.com/Zaytsman/SimpRightKit/blob/main/docs/start-with-claude.md and follow it to start my own test automation project in this folder.
+   ```
+
+Claude shows a plan, and at your OK sets up the project, runs its example tests, puts it on GitHub if you want that, and starts the interview about your app. It helps you install Node.js and git when they're missing. [Start with Claude Code](docs/start-with-claude.md) has every step.
+
+**For Claude:** when someone wants to start a project with this kit, follow [docs/start-with-claude.md](docs/start-with-claude.md), not the steps below.
+
+### By hand
+
 Make a repository from SimpRightTemplate (v0.4.0 or later: **Use this template** on GitHub), clone it, then in its folder:
 
 ```bash
@@ -36,6 +52,7 @@ A Playwright project that didn't start from the template can use the parts too: 
 
 ## Documentation
 
+- [Start with Claude Code](docs/start-with-claude.md): from an empty folder to a working project, with Claude doing the steps.
 - [Build your framework](docs/build-your-framework.md): from "Use this template" to tests of your own app that run on a schedule and publish a portal.
 - A page per part, each with what the part does, what it needs, its keys, and how to turn it on and off: [`simpright`](packages/simpright), [`@simpright/scenarios`](packages/scenarios), [`@simpright/portal`](packages/portal), [the CI part](actions), [the setup](plugins/simpright), [the QA agents](plugins/simpright-qa), [the wiki](docs/wiki.md) and [API coverage](docs/coverage.md).
 - [The portal without GitHub Pages](docs/private-portal.md): on your machine or your own hosting, for a private repository.
