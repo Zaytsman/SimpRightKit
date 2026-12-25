@@ -9,6 +9,7 @@ import { sampleProject, type Project } from '../../../test/helpers.ts';
 import { buildPages } from '../src/build-pages.ts';
 import { preview } from '../src/preview.ts';
 import { publishRun } from '../src/publish-run.ts';
+import { pageHtml, type PageFile } from '../src/site.ts';
 
 // Where the pages link to, and a fixed build time, as on CI.
 process.env.GITHUB_REPOSITORY = 'Zaytsman/SimpRightKit-sample';
@@ -90,6 +91,7 @@ describe('simpright-portal publish-run', () => {
     assert.deepEqual(portal.runs.map((run: { id: string }) => run.id), ['ui-regression', 'api-regression', 'smoke', 'custom-ui']);
     assert.deepEqual(json('site.json'), { layoutVersion: 1 });
     assert.ok(existsSync(path.join(site, 'index.html')) && existsSync(path.join(site, '.nojekyll')));
+    assert.ok(existsSync(path.join(site, 'portal-assets/fonts.css')), 'a run publishes what the dashboard loads');
   });
 
   it("tells the dashboard which runs have a report and whether there's coverage, so a fresh site links and loads only those", () => {
@@ -159,6 +161,28 @@ describe('simpright-portal publish-run', () => {
   });
 });
 
+describe("the pages' theme", () => {
+  const PAGES = path.join(import.meta.dirname, '../pages');
+  const themed: PageFile[] = ['dashboard.html', 'test-cases.html', 'submit-scenario.html', 'bugs.html', 'runs-schedule.html'];
+  const theme = readFileSync(path.join(PAGES, 'theme.css'), 'utf8').replaceAll('\r\n', '\n');
+
+  for (const page of themed) {
+    it(`is in ${page}, which has no color of its own`, () => {
+      assert.ok(pageHtml(page).replaceAll('\r\n', '\n').includes(theme), 'the written page has theme.css in it');
+      // The brand's logo keeps its colors, in the page and as its icon.
+      const source = readFileSync(path.join(PAGES, page), 'utf8').replace(/<link rel="icon"[^>]*>/g, '').replace(/<svg [^>]*viewBox="0 0 44 44".*?<\/svg>/g, '');
+      assert.deepEqual(source.match(/#[0-9a-f]{3,8}\b(?=[;,'" )])|\b(?:rgb|hsl)a?\(\s*\d/gi) ?? [], [], 'colors belong in theme.css');
+    });
+
+    it(`has every variable ${page} uses`, () => {
+      const defined = new Set([...pageHtml(page).matchAll(/(--[\w-]+):/g)].map((match) => match[1]));
+      const used = new Set([...pageHtml(page).matchAll(/var\((--[\w-]+)\)/g)].map((match) => match[1]));
+      assert.ok(used.size > 5);
+      assert.deepEqual([...used].filter((name) => !defined.has(name)), []);
+    });
+  }
+});
+
 describe('simpright-portal build-pages', () => {
   it('builds the Test Cases page with every layer, the Bugs page and the dashboard', () => {
     silently(() => buildPages(project.root, readConfig(project.root), site));
@@ -185,6 +209,11 @@ describe('simpright-portal build-pages', () => {
     assert.deepEqual(bugs.bugs.map((bug: { id: string }) => bug.id), ['BUG-002', 'BUG-001', 'BUG-003'], 'open bugs first, then by severity');
     assert.deepEqual(bugs.regressions.map((run: { results: string }) => run.results), ['../latest/ui-regression/run-summary.json', '../latest/api-regression/run-summary.json']);
     for (const page of ['index.html', 'test-cases/index.html', 'test-cases/ui/index.html', 'test-cases/api/index.html', 'submit-scenario/index.html', 'bugs/index.html', 'portal.json', 'site.json']) assert.ok(existsSync(path.join(site, page)), page);
+    // Everything the pages load is in the site, the fonts that fonts.css names too.
+    assert.ok(existsSync(path.join(site, 'portal-assets/chart.umd.min.js')));
+    const fonts = [...readFileSync(path.join(site, 'portal-assets/fonts.css'), 'utf8').matchAll(/url\(([^)]+)\)/g)].map((match) => match[1]!);
+    assert.equal(fonts.length, 12);
+    for (const font of fonts) assert.ok(existsSync(path.join(site, 'portal-assets', font)), font);
     const portal = json('portal.json');
     assert.deepEqual([portal.testCases, portal.submitScenario, portal.bugs], [true, true, true], 'the dashboard links the pages');
     const submit = catalog('submit-scenario/submit-data.js', 'window.SUBMIT_SCENARIO');
@@ -327,6 +356,9 @@ describe('simpright-portal preview', () => {
       assert.match(await (await fetch(`${url}/bugs/`)).text(), /<title>Bugs<\/title>/);
       assert.match(await (await fetch(`${url}/runs-schedule/`)).text(), /<title>Runs Schedule<\/title>/);
       assert.equal(((await (await fetch(`${url}/portal.json`)).json()) as { title: string }).title, 'Sample Shop');
+      const font = await fetch(`${url}/portal-assets/fonts/ibm-plex-sans-latin-wght-normal.woff2`);
+      assert.deepEqual([font.status, font.headers.get('content-type')], [200, 'font/woff2'], "the package's fonts, which the sample hasn't");
+      assert.equal((await fetch(`${url}/portal-assets/%2e%2e/cli.js`)).status, 404, 'nothing else of the package');
     });
   });
 });

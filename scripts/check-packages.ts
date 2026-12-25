@@ -11,13 +11,14 @@ import { execFileSync } from 'node:child_process';
 const EXTRA: Record<string, string[]> = {
   simpright: ['simpright.schema.json', 'init-answers.schema.json', 'dist/kit-data.json'],
   '@simpright/scenarios': ['schemas/bug.schema.json', 'schemas/scenarios.schema.json'],
-  '@simpright/portal': ['pages/bugs.html', 'pages/dashboard.html', 'pages/test-cases.html', 'pages/test-cases-layer.html', 'pages/submit-scenario.html', 'pages/runs-schedule.html', 'sample/portal.json', 'sample/site.json'],
+  '@simpright/portal': ['pages/bugs.html', 'pages/dashboard.html', 'pages/test-cases.html', 'pages/test-cases-layer.html', 'pages/submit-scenario.html', 'pages/runs-schedule.html', 'pages/theme.css', 'dist/assets/chart.umd.min.js', 'dist/assets/fonts.css', 'sample/portal.json', 'sample/site.json'],
 };
 /**
- * Folders a package ships whole, besides the files above: the portal's sample site (scripts/sample-site.ts writes it)
- * and the kit's plugins that simpright apply writes into projects (scripts/kit-data.ts copies them).
+ * Folders a package ships whole, besides the files above: the portal's sample site (scripts/sample-site.ts writes it),
+ * its Chart.js and fonts (scripts/portal-assets.ts gathers them), and the kit's plugins that simpright apply writes into
+ * projects (scripts/kit-data.ts copies them).
  */
-const FOLDERS: Record<string, string[]> = { '@simpright/portal': ['sample/'], simpright: ['dist/plugins/'] };
+const FOLDERS: Record<string, string[]> = { '@simpright/portal': ['sample/', 'dist/assets/'], simpright: ['dist/plugins/'] };
 const COMMON = ['package.json', 'README.md', 'LICENSE'];
 
 interface Packed {

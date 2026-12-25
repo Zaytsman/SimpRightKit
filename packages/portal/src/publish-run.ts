@@ -6,6 +6,7 @@
 // and its API coverage (test-results/api-coverage/), relative to the project root.
 // Site layout:
 //   index.html, portal.json      the dashboard and what it shows (src/site.ts, on every publish)
+//   portal-assets/               Chart.js and the fonts, for every page (on every publish)
 //   site.json                    the layout version (written once)
 //   <id>-manifest.json           the kept runs of the family, newest first; older runs are deleted
 //   <id>-history.json            every kept run's stats + the newest run's known issues (read by the dashboard)

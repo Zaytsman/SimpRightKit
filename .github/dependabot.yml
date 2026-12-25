@@ -11,10 +11,6 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
-    ignore:
-      # The dashboard loads Chart.js from jsDelivr at a pinned version with its integrity hash; the screenshot tests
-      # use this copy of the same version. Upgrade the page's URL and hash, and this, together, by hand.
-      - dependency-name: "chart.js"
     groups:
       # One PR for all minor/patch bumps; major versions get their own PR.
       minor-and-patch:

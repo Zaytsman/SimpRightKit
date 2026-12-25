@@ -16,6 +16,9 @@ on:
       - '!packages/simpright/test/**'
       - 'examples/sample-project/**'
       - 'scripts/sample-site.ts'
+      # Chart.js and the fonts, which the pages load from the site.
+      - 'scripts/portal-assets.ts'
+      - 'package-lock.json'
       - '.github/workflows/demo.yml'
   workflow_dispatch:
 
