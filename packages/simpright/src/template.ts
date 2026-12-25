@@ -11,22 +11,46 @@ import { withLf, withoutRefs } from './state.ts';
 /** The template's repository on GitHub; `template` in simpright.yml names one of its tags. */
 export const TEMPLATE_REPO = 'Zaytsman/SimpRightTemplate';
 const FETCH_TIMEOUT_MS = 30_000;
+/** The waits before a download is tried again. */
+const RETRY_WAITS_MS = [500, 1_500, 3_000];
+
+/**
+ * The text at `url`; undefined when there's nothing there (404). GitHub's servers refuse a request now and then, so a
+ * server error (5xx) or a failed connection is tried again a few times. Any other answer, such as the rate limit's 403,
+ * and a download that ran out of time throw at once.
+ */
+async function download(url: string, fetchFile: typeof fetch, headers?: Record<string, string>): Promise<string | undefined> {
+  for (let tries = 0; ; tries++) {
+    let failure: unknown;
+    try {
+      const response = await fetchFile(url, { headers, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+      if (response.ok) return await response.text();
+      if (response.status === 404) return undefined;
+      failure = new Error(`${url}: ${response.status} ${response.statusText}`);
+      if (response.status < 500) throw failure;
+    } catch (error) {
+      if (error === failure || (error instanceof Error && error.name === 'TimeoutError')) throw error;
+      failure = error;
+    }
+    const wait = RETRY_WAITS_MS[tries];
+    if (wait === undefined) throw failure;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+  }
+}
 
 /** The template's copy of `file` at `version` (a tag), with LF line endings; undefined when the tag has no such file. */
 export async function fetchTemplateFile(version: string, file: string, fetchFile: typeof fetch): Promise<string | undefined> {
   const url = `https://raw.githubusercontent.com/${TEMPLATE_REPO}/refs/tags/${version}/${file}`;
-  const response = await fetchFile(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-  if (response.status === 404) return undefined;
-  if (!response.ok) throw new Error(`${url}: ${response.status} ${response.statusText}`);
-  return withLf(await response.text());
+  const text = await download(url, fetchFile);
+  return text === undefined ? undefined : withLf(text);
 }
 
 /** What GitHub's API says about the template's repository at `resource`, read without a token (60 requests an hour). */
 async function templateApi<T>(resource: string, fetchFile: typeof fetch): Promise<T> {
   const url = `https://api.github.com/repos/${TEMPLATE_REPO}/${resource}`;
-  const response = await fetchFile(url, { headers: { accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-  if (!response.ok) throw new Error(`${url}: ${response.status} ${response.statusText}`);
-  return (await response.json()) as T;
+  const text = await download(url, fetchFile, { accept: 'application/vnd.github+json' });
+  if (text === undefined) throw new Error(`${url}: 404 Not Found`);
+  return JSON.parse(text) as T;
 }
 
 /**
