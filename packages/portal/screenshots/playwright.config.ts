@@ -25,6 +25,8 @@ export default defineConfig({
     // The pages format dates in the browser's locale and time zone.
     locale: 'en-US',
     timezoneId: 'UTC',
+    // The pages follow the system's theme; a test that wants the light one asks for it.
+    colorScheme: 'dark',
     // The dashboard then draws its charts without animation. Chart.js animates from a script, which the screenshots'
     // `animations: 'disabled'` doesn't stop, so a screenshot could catch a chart partway through.
     reducedMotion: 'reduce',

@@ -8,7 +8,14 @@ import { addScenario } from '../../scenarios/src/add.ts';
 
 const SAMPLE = 'http://127.0.0.1:4183';
 const API_ONLY = 'http://127.0.0.1:4184';
+const DESKTOP = { width: 1280, height: 720 };
 const PHONE = { width: 390, height: 844 };
+/** How each page is compared: dark at both widths, and light at one (the theme changes colors, not the layout). */
+const LOOKS = [
+  { name: 'desktop', viewport: DESKTOP, colorScheme: 'dark' },
+  { name: 'phone', viewport: PHONE, colorScheme: 'dark' },
+  { name: 'desktop-light', viewport: DESKTOP, colorScheme: 'light' },
+] as const;
 
 /** The addresses outside the sites that the test's page asked for. */
 let outside: string[] = [];
@@ -37,6 +44,77 @@ for (const folder of ['', 'test-cases/', 'submit-scenario/', 'bugs/', 'runs-sche
     await expect.poll(loaded, 'IBM Plex Sans comes from portal-assets/').toContain('IBM Plex Sans');
   });
 }
+
+/** The theme the page shows. */
+const themeOf = (page: Page) => page.locator('html').getAttribute('data-theme');
+const switchTo = (page: Page, theme: 'light' | 'dark') => page.getByRole('button', { name: `Switch to the ${theme} theme` });
+
+test.describe('the theme', () => {
+  for (const folder of ['', 'test-cases/', 'submit-scenario/', 'bugs/', 'runs-schedule/']) {
+    test(`follows the system on /${folder}, until the reader switches`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: 'light' });
+      await page.goto(`${SAMPLE}/${folder}`);
+      expect(await themeOf(page), "A light system's theme").toBe('light');
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await expect(page.locator('html'), 'The system went dark, and the open page with it').toHaveAttribute('data-theme', 'dark');
+      await switchTo(page, 'light').click();
+      await expect(switchTo(page, 'dark'), 'The switch leads back').toBeVisible();
+      expect(await page.evaluate(() => (globalThis as any).getComputedStyle((globalThis as any).document.body).backgroundColor), "The light theme's background").toBe('rgb(246, 248, 250)');
+    });
+  }
+
+  test("holds the reader's choice on the next page, in an open tab, and on the way back", async ({ page, context }) => {
+    const tab = await context.newPage();
+    for (const open of [page, tab]) await open.emulateMedia({ colorScheme: 'dark' });
+    await tab.goto(`${SAMPLE}/bugs/`);
+    await page.goto(SAMPLE);
+    await switchTo(page, 'light').click();
+    await expect(tab.locator('html'), 'The tab that was open').toHaveAttribute('data-theme', 'light');
+    await page.goto(`${SAMPLE}/test-cases/`);
+    expect(await themeOf(page), 'The next page').toBe('light');
+    await switchTo(page, 'dark').click();
+    await page.goBack();
+    await expect(page.locator('html'), 'The page before it').toHaveAttribute('data-theme', 'dark');
+  });
+
+  test("follows the system again once the reader is back at its theme", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto(SAMPLE);
+    await switchTo(page, 'light').click();
+    await switchTo(page, 'dark').click();
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  });
+
+  test('switches in a browser that keeps no storage', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(globalThis, 'localStorage', { get: () => { throw new Error('no storage'); } }));
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto(SAMPLE);
+    await switchTo(page, 'light').click();
+    expect(await themeOf(page)).toBe('light');
+  });
+
+  test("draws the open charts again in the theme's colors", async ({ page }) => {
+    /** The duration chart's line and axis colors, and its width. */
+    const chart = () =>
+      page.locator('#uiDurationChart').evaluate((canvas) => {
+        const drawn = (globalThis as any).Chart.getChart(canvas);
+        return { line: drawn.data.datasets[0].borderColor, axis: drawn.options.scales.x.ticks.color, visible: drawn.width > 100 };
+      });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await openUiTrends(page);
+    await expect.poll(() => uiChartsAnimate(page), { message: 'Both charts drawn' }).toEqual([false, false]);
+    expect(await chart()).toEqual({ line: '#58a6ff', axis: '#9198a1', visible: true });
+    await switchTo(page, 'light').click();
+    expect(await chart()).toEqual({ line: '#0860ca', axis: '#59636e', visible: true });
+    // Closed, switched, and opened again: the charts are drawn at their size.
+    const trends = page.locator('button[data-trends="ui"]');
+    await trends.click();
+    await switchTo(page, 'dark').click();
+    await trends.click();
+    await expect.poll(chart, 'After a switch while the trends were closed').toEqual({ line: '#58a6ff', axis: '#9198a1', visible: true });
+  });
+});
 
 /** The dashboard, once its regressions' status and the run history have loaded. */
 async function openDashboard(page: Page, url: string) {
@@ -142,10 +220,14 @@ test.describe('the dashboard', () => {
     await expect(page.locator('[data-family-dot="api-regression"]'), "The API regression's dot").toHaveAttribute('title', 'Latest run: No tests');
   });
 
-  test('looks the same (desktop)', async ({ page }) => {
-    await openDashboard(page, SAMPLE);
-    await expect(page).toHaveScreenshot('dashboard-desktop.png', { fullPage: true });
-  });
+  for (const { name, viewport, colorScheme } of LOOKS) {
+    test(`looks the same (${name})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.setViewportSize(viewport);
+      await openDashboard(page, SAMPLE);
+      await expect(page).toHaveScreenshot(`dashboard-${name}.png`, { fullPage: true });
+    });
+  }
 
   test('animates its trend charts, unless the reader asks for reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -170,17 +252,14 @@ test.describe('the dashboard', () => {
     await expect(page.locator('#ui-duration'), "The card's duration").toHaveText('2.50m');
   });
 
-  test('looks the same with the UI trends open', async ({ page }) => {
-    await openUiTrends(page);
-    await expect.poll(() => uiChartsAnimate(page), { message: 'Both charts drawn, without animation (the config asks for reduced motion)' }).toEqual([false, false]);
-    await expect(page.locator('#ui-trends')).toHaveScreenshot('dashboard-ui-trends.png');
-  });
-
-  test('looks the same (phone)', async ({ page }) => {
-    await page.setViewportSize(PHONE);
-    await openDashboard(page, SAMPLE);
-    await expect(page).toHaveScreenshot('dashboard-phone.png', { fullPage: true });
-  });
+  for (const [colorScheme, file] of [['dark', 'dashboard-ui-trends.png'], ['light', 'dashboard-ui-trends-light.png']] as const) {
+    test(`looks the same with the UI trends open (${colorScheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await openUiTrends(page);
+      await expect.poll(() => uiChartsAnimate(page), { message: 'Both charts drawn, without animation (the config asks for reduced motion)' }).toEqual([false, false]);
+      await expect(page.locator('#ui-trends')).toHaveScreenshot(file);
+    });
+  }
 });
 
 test.describe("an API-only project's dashboard", () => {
@@ -271,9 +350,10 @@ test.describe('the Test Cases page', () => {
     await expect(page.locator('#layer-switch'), 'Nothing to switch to').toBeHidden();
   });
 
-  for (const [name, viewport] of [['desktop', undefined], ['phone', PHONE]] as const) {
+  for (const { name, viewport, colorScheme } of LOOKS) {
     test(`looks the same (${name})`, async ({ page }) => {
-      if (viewport) await page.setViewportSize(viewport);
+      await page.emulateMedia({ colorScheme });
+      await page.setViewportSize(viewport);
       await openTestCases(page);
       await expect(page).toHaveScreenshot(`test-cases-${name}.png`, { fullPage: true });
     });
@@ -453,9 +533,10 @@ scenarios:
     await expect(page.locator('#layer-field'), 'One layer, no switch').toBeHidden();
   });
 
-  for (const [name, viewport] of [['desktop', undefined], ['phone', PHONE]] as const) {
+  for (const { name, viewport, colorScheme } of LOOKS) {
     test(`looks the same (${name})`, async ({ page }) => {
-      if (viewport) await page.setViewportSize(viewport);
+      await page.emulateMedia({ colorScheme });
+      await page.setViewportSize(viewport);
       await openSubmitScenario(page);
       await fillScenario(page, { name: 'The cart badge counts the items removed' });
       await page.getByRole('heading', { level: 1 }).click();
@@ -559,9 +640,10 @@ test.describe('the Runs Schedule page', () => {
     });
   });
 
-  for (const [name, viewport] of [['desktop', undefined], ['phone', PHONE]] as const) {
+  for (const { name, viewport, colorScheme } of LOOKS) {
     test(`looks the same (${name})`, async ({ page }) => {
-      if (viewport) await page.setViewportSize(viewport);
+      await page.emulateMedia({ colorScheme });
+      await page.setViewportSize(viewport);
       // As a project's own portal: the sample's workflows don't run in the kit's repository, so it has no links.
       const workflowUrl = 'https://github.com/o/r/actions/workflows/run.yml';
       await openRunsSchedule(page, '2026-10-30T03:00:00Z', [
@@ -587,9 +669,10 @@ test.describe('the Bugs page', () => {
     await expect(page.locator('.test-row a.test-id').first(), 'The scenario that hits the bug').toHaveAttribute('href', '../test-cases/#scenario=API-0003');
   });
 
-  for (const [name, viewport] of [['desktop', undefined], ['phone', PHONE]] as const) {
+  for (const { name, viewport, colorScheme } of LOOKS) {
     test(`looks the same (${name})`, async ({ page }) => {
-      if (viewport) await page.setViewportSize(viewport);
+      await page.emulateMedia({ colorScheme });
+      await page.setViewportSize(viewport);
       await page.goto(`${SAMPLE}/bugs/`);
       await expect(page.getByText('The cart badge counts lines instead of items').first()).toBeVisible();
       await expect(page).toHaveScreenshot(`bugs-${name}.png`, { fullPage: true });

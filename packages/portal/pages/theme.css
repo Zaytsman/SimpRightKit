@@ -1,6 +1,8 @@
-    /* The portal's colors and fonts, for every page: src/site.ts puts this file into each page it writes, where the page
+    /* The portal's colors, fonts and theme switch, for every page: src/site.ts puts this file into each page it writes, where the page
        says "theme.css". A page names a color only through these variables (a test checks it), and so do the dashboard's
-       charts. The palette is the README banner's: GitHub's dark greys and greens. */
+       charts. The dark palette is the README banner's, GitHub's dark greys and greens; the light one goes with it, its
+       green, red and blue dark enough to read on every background (a test checks the contrast of both). theme.js sets
+       the theme. */
     :root {
       color-scheme: dark;
 
@@ -34,6 +36,9 @@
       --green-hover: #56d364;
       --green-bg: rgba(63, 185, 80, 0.12);
       --green-line: rgba(63, 185, 80, 0.4);
+      /* The marks of a run, such as its square: good and bad. */
+      --good: #3fb950;
+      --bad: #f85149;
       --red: #f85149;
       --red-text: #ffa198;
       --red-bg: rgba(248, 81, 73, 0.1);
@@ -53,3 +58,69 @@
       --sans: 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
     }
+
+    [data-theme="light"] {
+      color-scheme: light;
+
+      --bg: #f6f8fa;
+      --bg-end: #eff6f1;
+      --inset: #ffffff;
+      --panel: #ffffff;
+      --surface: #ffffff;
+      --surface-2: #eaeef2;
+      --surface-3: #dfe5ea;
+      --tint-1: rgba(31, 35, 40, 0.02);
+      --tint-2: rgba(31, 35, 40, 0.03);
+      --tint-3: rgba(31, 35, 40, 0.05);
+      --tint-4: rgba(31, 35, 40, 0.07);
+
+      --line: #d1d9e0;
+      --line-soft: #dfe4e9;
+      --line-bright: #818b98;
+      --grid: rgba(31, 35, 40, 0.1);
+
+      --text: #1f2328;
+      --text-strong: #0d1117;
+      --muted: #59636e;
+      --placeholder: #6b7480;
+      --on-green: #ffffff;
+
+      --green: #17702e;
+      --green-hover: #0f5323;
+      --green-bg: rgba(23, 112, 46, 0.1);
+      --green-line: rgba(23, 112, 46, 0.35);
+      --good: #2a9143;
+      --bad: #d1313e;
+      --red: #c21c2b;
+      --red-text: #a40e26;
+      --red-bg: rgba(207, 34, 46, 0.08);
+      --red-line: rgba(207, 34, 46, 0.35);
+      --red-line-strong: rgba(207, 34, 46, 0.7);
+      --amber: #8f5f00;
+      --amber-text: #7d4e00;
+      --amber-bg: rgba(154, 103, 0, 0.12);
+      --amber-line: rgba(154, 103, 0, 0.35);
+      --blue: #0860ca;
+      --blue-text: #0550ae;
+      --blue-bg: rgba(9, 105, 218, 0.08);
+      --blue-line: rgba(9, 105, 218, 0.3);
+    }
+
+    /* The switch, at the right end of a page's top row. theme.js draws and shows it. */
+    .top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .theme-switch {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .theme-switch:hover { background: var(--surface-3); border-color: var(--line-bright); }
+    .theme-switch:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
