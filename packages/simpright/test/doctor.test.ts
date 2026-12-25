@@ -10,6 +10,7 @@ import { apply } from '../src/apply.ts';
 import { ConfigError, readConfig } from '../src/config.ts';
 import { doctor, parseJsonc, type DoctorOptions, type DoctorResult } from '../src/doctor.ts';
 import { currentKit, type Kit } from '../src/kit.ts';
+import { skipWaits } from './waits.ts';
 
 const SETUP = '.github/actions/setup/action.yml';
 const SETUP_NODE = 'uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0';
@@ -541,7 +542,8 @@ describe('simpright doctor: the template check', () => {
     assert.deepEqual(result.problems, ['simpright.yml template: SimpRightTemplate has no tag v0.1.0, or none of the core files']);
   });
 
-  it("says when it can't read the template", async () => {
+  it("says when it can't read the template", async (t) => {
+    skipWaits(t);
     const result = await check(withTemplate, { fetch: (async () => { throw new Error('getaddrinfo ENOTFOUND'); }) as typeof fetch });
     assert.deepEqual(result.problems, ["simpright.yml template: couldn't read SimpRightTemplate v0.1.0: getaddrinfo ENOTFOUND"]);
   });
