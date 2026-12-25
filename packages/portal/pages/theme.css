@@ -1,0 +1,55 @@
+    /* The portal's colors and fonts, for every page: src/site.ts puts this file into each page it writes, where the page
+       says "theme.css". A page names a color only through these variables (a test checks it), and so do the dashboard's
+       charts. The palette is the README banner's: GitHub's dark greys and greens. */
+    :root {
+      color-scheme: dark;
+
+      /* Backgrounds: the page (a gradient), fields and code, the side panel, cards, buttons and their hover. */
+      --bg: #0d1117;
+      --bg-end: #0e1813;
+      --inset: #010409;
+      --panel: rgba(13, 17, 23, 0.85);
+      --surface: #161b22;
+      --surface-2: #21262d;
+      --surface-3: #292e36;
+      /* Tints over any background, faintest first: a table row's hover, a side link, a hovered item, a hovered side link. */
+      --tint-1: rgba(240, 246, 252, 0.02);
+      --tint-2: rgba(240, 246, 252, 0.03);
+      --tint-3: rgba(240, 246, 252, 0.04);
+      --tint-4: rgba(240, 246, 252, 0.06);
+
+      --line: #30363d;
+      --line-soft: #21262d;
+      --line-bright: #8b949e;
+      --grid: rgba(240, 246, 252, 0.08);
+
+      --text: #e6edf3;
+      --text-strong: #f0f6fc;
+      --muted: #9198a1;
+      --placeholder: #6e7681;
+      /* Text and marks on a green background. */
+      --on-green: #0d1117;
+
+      --green: #3fb950;
+      --green-hover: #56d364;
+      --green-bg: rgba(63, 185, 80, 0.12);
+      --green-line: rgba(63, 185, 80, 0.4);
+      --red: #f85149;
+      --red-text: #ffa198;
+      --red-bg: rgba(248, 81, 73, 0.1);
+      --red-line: rgba(248, 81, 73, 0.4);
+      /* The border of a field with a mistake. */
+      --red-line-strong: rgba(248, 81, 73, 0.6);
+      --amber: #d29922;
+      --amber-text: #e3b341;
+      --amber-bg: rgba(210, 153, 34, 0.12);
+      --amber-line: rgba(210, 153, 34, 0.4);
+      --blue: #58a6ff;
+      --blue-text: #79c0ff;
+      --blue-bg: rgba(88, 166, 255, 0.1);
+      --blue-line: rgba(88, 166, 255, 0.35);
+
+      /* IBM Plex comes from portal-assets/fonts.css; without it, the system's fonts. */
+      --sans: 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+    }

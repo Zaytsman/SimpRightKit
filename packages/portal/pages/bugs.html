@@ -8,41 +8,9 @@
   <title>Bugs</title>
   <!-- The portal's icon (the README banner's logo), inline like on the dashboard. -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='10' fill='%233fb950'/%3E%3Cpath d='M11 23l8 8l15-17' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../portal-assets/fonts.css">
   <style>
-    /* The portal's palette (index.html), from the README banner: GitHub's dark greys and greens. */
-    :root {
-      --bg: #0d1117;
-      --bg-end: #0e1813;
-      --inset: #010409;
-      --surface: #161b22;
-      --surface-2: #21262d;
-      --line: #30363d;
-      --line-soft: #21262d;
-      --line-bright: #8b949e;
-      --text: #e6edf3;
-      --text-strong: #f0f6fc;
-      --muted: #9198a1;
-      --green: #3fb950;
-      --green-hover: #56d364;
-      --green-bg: rgba(63, 185, 80, 0.12);
-      --green-line: rgba(63, 185, 80, 0.4);
-      --red: #f85149;
-      --red-text: #ffa198;
-      --red-bg: rgba(248, 81, 73, 0.1);
-      --red-line: rgba(248, 81, 73, 0.4);
-      --amber: #d29922;
-      --amber-text: #e3b341;
-      --amber-bg: rgba(210, 153, 34, 0.12);
-      --amber-line: rgba(210, 153, 34, 0.4);
-      --blue: #58a6ff;
-      --blue-text: #79c0ff;
-      --blue-bg: rgba(88, 166, 255, 0.1);
-      --blue-line: rgba(88, 166, 255, 0.35);
-      --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
-    }
+    /* theme.css: src/site.ts puts it here. */
 
     * { box-sizing: border-box; }
 
@@ -50,7 +18,7 @@
 
     body {
       margin: 0;
-      font-family: 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-family: var(--sans);
       background-color: var(--bg);
       background-image: linear-gradient(180deg, var(--bg) 0%, var(--bg-end) 100%);
       color: var(--text);
@@ -78,7 +46,7 @@
       flex-direction: column;
       height: 100vh;
       min-width: 0;
-      background: rgba(13, 17, 23, 0.85);
+      background: var(--panel);
       border-right: 1px solid var(--line-soft);
       overflow: hidden;
     }
@@ -321,7 +289,7 @@
       color: var(--text-strong);
       transition: background 0.15s ease;
     }
-    .tree-label:hover { background: rgba(240, 246, 252, 0.04); }
+    .tree-label:hover { background: var(--tint-3); }
     .tree-label.area { font-size: 14px; font-weight: 700; }
     .tree-label.file { font-size: 13px; font-weight: 500; color: var(--text); padding-left: 28px; }
     .tree-label .label-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -359,7 +327,7 @@
       font-size: 13px;
       color: var(--text);
     }
-    .tree-leaf:hover { background: rgba(240, 246, 252, 0.04); }
+    .tree-leaf:hover { background: var(--tint-3); }
     .tree-leaf.active { background: var(--green-bg); border-color: var(--green-line); color: var(--text-strong); }
     /* Level with the first line of a wrapped name. */
     .tree-leaf .status-dot { align-self: flex-start; margin-top: 6px; }
@@ -443,7 +411,7 @@
       white-space: nowrap;
       transition: background 0.15s ease, border-color 0.15s ease;
     }
-    .btn-action:hover { background: #292e36; border-color: var(--line-bright); }
+    .btn-action:hover { background: var(--surface-3); border-color: var(--line-bright); }
     .btn-action.copied { background: var(--green-bg); border-color: var(--green-line); color: var(--green); }
     .btn-action.active { background: var(--green-bg); border-color: var(--green-line); color: var(--green); }
 
@@ -465,7 +433,7 @@
     .chip.manual { color: var(--blue-text); background: var(--blue-bg); border-color: var(--blue-line); }
     .chip.known { color: var(--amber-text); background: var(--amber-bg); border-color: var(--amber-line); }
     .chip.role { color: var(--muted); }
-    .chip.tag { font-family: var(--mono); font-weight: 500; color: var(--blue-text); background: rgba(88, 166, 255, 0.08); border-color: rgba(88, 166, 255, 0.25); border-radius: 6px; padding: 2px 8px; }
+    .chip.tag { font-family: var(--mono); font-weight: 500; color: var(--blue-text); background: var(--blue-bg); border-color: var(--blue-line); border-radius: 6px; padding: 2px 8px; }
 
     /* The banners sit side by side and wrap; a known issue or a re-check takes the whole row. */
     #detail-banners {
@@ -530,7 +498,7 @@
       border-radius: 7px;
       cursor: pointer;
     }
-    .detail-tab:hover { color: var(--text); background: rgba(240, 246, 252, 0.04); }
+    .detail-tab:hover { color: var(--text); background: var(--tint-3); }
     .detail-tab.active { color: var(--green); background: var(--green-bg); }
     .detail-tabs-bar .btn-action { margin-left: auto; }
 
@@ -555,7 +523,7 @@
       height: 28px;
       border-radius: 8px;
       background: var(--green-bg);
-      border: 1px solid rgba(63, 185, 80, 0.3);
+      border: 1px solid var(--green-line);
       color: var(--green);
       display: flex;
       align-items: center;
@@ -567,7 +535,7 @@
     .step-kw-verify { color: var(--green); font-weight: 600; }
     .step-token-quote {
       color: var(--amber-text);
-      background: rgba(210, 153, 34, 0.1);
+      background: var(--amber-bg);
       padding: 1px 5px;
       border-radius: 4px;
       font-family: var(--mono);

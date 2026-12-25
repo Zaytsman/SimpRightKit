@@ -210,9 +210,10 @@ try {
   apiProject.dispose();
 }
 
-// The package's copy: the site without the pages, which `preview --sample` serves from the package itself.
+// The package's copy: the site without the pages and portal-assets/, which `preview --sample` serves from the package itself.
 rmSync(PACKAGE_SAMPLE, { recursive: true, force: true });
 cpSync(SITE, PACKAGE_SAMPLE, { recursive: true });
+rmSync(path.join(PACKAGE_SAMPLE, 'portal-assets'), { recursive: true });
 const pages = [
   'index.html',
   'bugs/index.html',

@@ -9,44 +9,17 @@
   <title>Submit Scenario</title>
   <!-- The portal's icon (the README banner's logo), inline like on the dashboard. -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='10' fill='%233fb950'/%3E%3Cpath d='M11 23l8 8l15-17' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../portal-assets/fonts.css">
   <style>
-    /* The portal's palette (index.html), from the README banner: GitHub's dark greys and greens. */
-    :root {
-      --bg: #0d1117;
-      --bg-end: #0e1813;
-      --inset: #010409;
-      --surface: #161b22;
-      --surface-2: #21262d;
-      --line: #30363d;
-      --line-soft: #21262d;
-      --line-bright: #8b949e;
-      --text: #e6edf3;
-      --text-strong: #f0f6fc;
-      --muted: #9198a1;
-      --green: #3fb950;
-      --green-hover: #56d364;
-      --green-bg: rgba(63, 185, 80, 0.12);
-      --green-line: rgba(63, 185, 80, 0.4);
-      --red-text: #ffa198;
-      --red-line: rgba(248, 81, 73, 0.6);
-      --amber-text: #e3b341;
-      --amber-bg: rgba(210, 153, 34, 0.12);
-      --amber-line: rgba(210, 153, 34, 0.4);
-      --blue-text: #79c0ff;
-      --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
-    }
+    /* theme.css: src/site.ts puts it here. */
 
     * { box-sizing: border-box; }
 
     [hidden] { display: none !important; }
 
-    html { color-scheme: dark; }
     body {
       margin: 0;
-      font-family: 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-family: var(--sans);
       background-color: var(--bg);
       background-image: linear-gradient(180deg, var(--bg) 0%, var(--bg-end) 100%);
       color: var(--text);
@@ -118,9 +91,9 @@
       line-height: 1.5;
     }
     textarea { resize: vertical; }
-    input[type="text"]::placeholder, textarea::placeholder { color: #6e7681; }
+    input[type="text"]::placeholder, textarea::placeholder { color: var(--placeholder); }
     input[type="text"]:focus, select:focus, textarea:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px var(--green-bg); }
-    [aria-invalid="true"] { border-color: var(--red-line) !important; }
+    [aria-invalid="true"] { border-color: var(--red-line-strong) !important; }
 
     fieldset { margin: 14px 0 0; padding: 0; border: none; min-width: 0; }
     legend { padding: 0; margin-bottom: 6px; }
@@ -128,7 +101,7 @@
     .switch label { position: relative; min-width: 56px; padding: 6px 14px; border-radius: 7px; text-align: center; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; }
     .switch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
     .switch label:hover { color: var(--text); }
-    .switch label:has(input:checked) { color: var(--bg); background: var(--green); }
+    .switch label:has(input:checked) { color: var(--on-green); background: var(--green); }
     .switch label:has(input:focus-visible) { outline: 2px solid var(--green); outline-offset: 2px; }
 
     .similar { margin-top: 2px; padding: 10px 12px; border: 1px solid var(--amber-line); border-radius: 8px; background: var(--amber-bg); font-size: 13px; line-height: 1.5; }
@@ -149,7 +122,7 @@
       white-space: nowrap;
     }
     .btn:hover { border-color: var(--line-bright); }
-    .btn.primary { border-color: var(--green); background: var(--green); color: var(--bg); }
+    .btn.primary { border-color: var(--green); background: var(--green); color: var(--on-green); }
     .btn.primary:hover { background: var(--green-hover); }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn.quiet { margin-left: auto; border-color: transparent; background: none; color: var(--muted); }

@@ -2,8 +2,11 @@
 
 The kit's packages share one version; each release lists what changed in each of them.
 
-## 1.2.1 (unreleased)
+## 1.3.0 (unreleased)
 
+- **@simpright/portal:** the portal loads nothing from outside its own site. Chart.js and the IBM Plex fonts come with it, in a new folder of the site, `portal-assets/` (about 430 KB, rewritten on every publish), instead of from jsDelivr and Google Fonts. It works offline and on a closed network, and a reader's visit isn't seen by either.
+  - The scrollbars and the browser's own controls are dark on every page now, not only on Submit Scenario and Runs Schedule.
+- **The kit's own code:** the pages' colors and fonts are in one file, `packages/portal/pages/theme.css`. The page tests use ports of their own (4183 and 4184), and fail on any request that leaves the site.
 - **The kit's checks:** the E2E sets up SimpRightTemplate v1.2.0, the template that ships with kit 1.2 (`e2e/template.json`), and the `upgrade` job moves a copy of v1.1.0 to it: two core files change, docs 09 and 10. The frozen case stays at v1.0.0.
 
 ## 1.2.0 (2026-12-20)

@@ -67,9 +67,12 @@ test-cases/               the Test Cases page; its data per layer is in <layer>/
 submit-scenario/          the Submit Scenario page
 bugs/                     the Bugs page
 runs-schedule/            the Runs Schedule page (rewritten on every publish, like the dashboard)
+portal-assets/            Chart.js and the IBM Plex fonts, with their licenses (rewritten on every publish)
 ```
 
 A run's full `results.json` isn't published (an API regression's is about 8 MB): the pages read the small summaries.
+
+The pages load nothing from outside the site, so the portal works offline and on a closed network. A page built on its own (`build-test-cases`, `build-bugs`) has no `portal-assets/` next to it and shows in the system's fonts.
 
 `site.json` records the layout above as version 1. Every 1.x release publishes into a layout-1 site, so runs published earlier stay readable; a new layout would come in a major release, with `publish-run` moving an older site to it ([versions](../../docs/versions.md)).
 

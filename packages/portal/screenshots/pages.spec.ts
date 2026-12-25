@@ -1,32 +1,42 @@
 // The portal's pages with the sample's data: what each page says (checked on every system) and how it looks (compared
-// with the baselines). The tests use no network: the fonts fall back to the system's, and Chart.js comes from
-// node_modules, the same file the pages load from jsDelivr (so its integrity hash matches).
+// with the baselines). The pages load nothing from outside their site: a request that leaves it fails the test.
 
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { parse } from 'yaml';
 import { sampleProject } from '../../../test/helpers.ts';
 import { addScenario } from '../../scenarios/src/add.ts';
 
-const KIT = fileURLToPath(new URL('../../../', import.meta.url));
-const SAMPLE = 'http://127.0.0.1:4173';
-const API_ONLY = 'http://127.0.0.1:4174';
-const CHART_JS_VERSION = (JSON.parse(readFileSync(path.join(KIT, 'node_modules/chart.js/package.json'), 'utf8')) as { version: string }).version;
+const SAMPLE = 'http://127.0.0.1:4183';
+const API_ONLY = 'http://127.0.0.1:4184';
 const PHONE = { width: 390, height: 844 };
 
+/** The addresses outside the sites that the test's page asked for. */
+let outside: string[] = [];
+
 test.beforeEach(async ({ page }) => {
-  await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) => route.abort());
-  await page.route(`https://cdn.jsdelivr.net/npm/chart.js@${CHART_JS_VERSION}/dist/chart.umd.min.js`, (route) =>
-    route.fulfill({ path: path.join(KIT, 'node_modules/chart.js/dist/chart.umd.min.js'), contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } }),
-  );
+  outside = [];
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1:418[34]\/)/, (route) => {
+    outside.push(route.request().url());
+    return route.abort();
+  });
 });
 
-test('the dashboard loads the Chart.js version that the kit tests with', () => {
-  const page = readFileSync(path.join(KIT, 'packages/portal/pages/dashboard.html'), 'utf8');
-  expect(page, 'Upgrade the page\'s Chart.js URL and integrity hash together with the devDependency').toContain(`chart.js@${CHART_JS_VERSION}/`);
+test.afterEach(() => {
+  expect(outside, 'Requests that leave the site').toEqual([]);
 });
+
+for (const folder of ['', 'test-cases/', 'submit-scenario/', 'bugs/', 'runs-schedule/']) {
+  test(`the portal's own fonts load on /${folder}`, async ({ page }) => {
+    await page.goto(`${SAMPLE}/${folder}`);
+    await expect(page.getByRole('heading', { level: 1 }), "The page's title").toBeVisible();
+    const loaded = () =>
+      page.evaluate(() => {
+        const { fonts } = (globalThis as unknown as { document: { fonts: Iterable<{ family: string; status: string }> } }).document;
+        return [...fonts].filter((font) => font.status === 'loaded').map((font) => font.family.replaceAll('"', ''));
+      });
+    await expect.poll(loaded, 'IBM Plex Sans comes from portal-assets/').toContain('IBM Plex Sans');
+  });
+}
 
 /** The dashboard, once its regressions' status and the run history have loaded. */
 async function openDashboard(page: Page, url: string) {

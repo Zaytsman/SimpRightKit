@@ -30,7 +30,7 @@ test/plugin.test.ts       the plugins' checks: their fields, names, paths and si
                           copies, the setup interview's example answers, and no app's facts
 test/submit-scenario-action.test.ts   the submit-scenario action's script, in local git repositories with a stand-in for gh
 scripts/                  the repo's own scripts: check-packages.ts, config-reference.ts, sample-site.ts, kit-data.ts,
-                          release.ts, validate-plugins.ts
+                          portal-assets.ts, release.ts, validate-plugins.ts
 ```
 
 ## Working on the kit
@@ -104,6 +104,8 @@ node packages/portal/dist/cli.js preview --sample    # look at it on http://127.
 ```
 
 - `sample:build` (`scripts/sample-site.ts`) also writes `packages/portal/sample/`, the site without its pages, which the portal ships for `preview --sample`. Its output is the same on every machine; CI fails when the committed copy isn't what the sample builds, so run it after a change to the sample, the builders or the run summaries, and commit the result.
+- Every color and font of the pages is in `packages/portal/pages/theme.css`, which the portal puts into each page it writes (`pageHtml` in `src/site.ts`), so a page opened straight from `pages/` has none. A new color goes there: a test fails on one in a page.
+- The pages load nothing from outside the site, and the page tests fail on a request that leaves it. Chart.js and the fonts are exact devDependencies that the build gathers into `packages/portal/dist/assets/` (`scripts/portal-assets.ts`), and every publish copies them into the site as `portal-assets/`. A new version changes what every portal ships: look at the charts in its pull request.
 - The committed baselines are Linux's, the system CI compares on. A run on Windows or macOS writes and compares its own (git ignores them). After a change to how a page looks, run the **Update screenshots** workflow and commit the PNGs from its artifact.
 
 ## Versions and releases
