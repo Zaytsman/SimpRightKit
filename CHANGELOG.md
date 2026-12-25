@@ -2,6 +2,10 @@
 
 The kit's packages share one version; each release lists what changed in each of them.
 
+## 1.3.1 (unreleased)
+
+- **The kit's checks:** the E2E sets up SimpRightTemplate v1.3.0, the template that ships with kit 1.3 (`e2e/template.json`), and the `upgrade` job moves a copy of v1.2.0 to it: one core file changes, doc 09. The frozen case stays at v1.0.0.
+
 ## 1.3.0 (2026-12-25)
 
 A light theme for the portal, and a portal that loads nothing from outside its own site.
