@@ -24,12 +24,12 @@
     "node": ">=22.18"
   },
   "devDependencies": {
-    "@anthropic-ai/claude-code": "2.1.348",
+    "@anthropic-ai/claude-code": "2.1.352",
     "@fontsource-variable/ibm-plex-sans": "5.3.1",
     "@fontsource/ibm-plex-mono": "5.3.2",
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
-    "chart.js": "4.5.1",
-    "typescript": "^7.0.2"
+    "chart.js": "4.6.3",
+    "typescript": "^7.1.2"
   }
 }
