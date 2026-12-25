@@ -2,7 +2,7 @@
 
 The kit's packages share one version; each release lists what changed in each of them.
 
-## 1.3.0 (unreleased)
+## 1.3.0 (2026-12-25)
 
 A light theme for the portal, and a portal that loads nothing from outside its own site.
 
