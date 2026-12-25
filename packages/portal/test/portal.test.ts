@@ -165,10 +165,59 @@ describe("the pages' theme", () => {
   const PAGES = path.join(import.meta.dirname, '../pages');
   const themed: PageFile[] = ['dashboard.html', 'test-cases.html', 'submit-scenario.html', 'bugs.html', 'runs-schedule.html'];
   const theme = readFileSync(path.join(PAGES, 'theme.css'), 'utf8').replaceAll('\r\n', '\n');
+  const script = readFileSync(path.join(PAGES, 'theme.js'), 'utf8').replaceAll('\r\n', '\n');
+  /** A theme's colors by their variable's name, from its block in theme.css. */
+  const palette = (selector: string) => {
+    const block = theme.slice(theme.indexOf(`    ${selector} {\n`)).split('\n    }\n')[0]!;
+    return Object.fromEntries([...block.matchAll(/--([\w-]+): (#[0-9a-f]{6}|rgba\([^)]+\));/g)].map((match) => [match[1]!, match[2]!]));
+  };
+  const palettes = { dark: palette(':root'), light: palette('[data-theme="light"]') };
+
+  it('has the same colors to set in both themes', () => {
+    assert.ok(Object.keys(palettes.dark).length > 30);
+    assert.deepEqual(Object.keys(palettes.light).sort(), Object.keys(palettes.dark).sort());
+  });
+
+  for (const [name, colors] of Object.entries(palettes)) {
+    it(`is readable in ${name}: text at 4.5:1 (WCAG AA) and marks at 3:1 on their backgrounds`, () => {
+      type Rgb = [number, number, number];
+      const parts = (color: string): { rgb: Rgb; alpha: number } => {
+        const numbers = color.startsWith('#') ? [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16)) : color.match(/[\d.]+/g)!.map(Number);
+        return { rgb: numbers.slice(0, 3) as Rgb, alpha: numbers[3] ?? 1 };
+      };
+      /** A color as it shows over an opaque background. */
+      const over = (color: string, background: Rgb): Rgb => {
+        const { rgb, alpha } = parts(color);
+        return rgb.map((value, i) => value * alpha + background[i]! * (1 - alpha)) as Rgb;
+      };
+      const luminance = (rgb: Rgb) => {
+        const [r, g, b] = rgb.map((value) => (value / 255 <= 0.04045 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4)) as Rgb;
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const contrast = (a: Rgb, b: Rgb) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+      const color = (key: string) => parts(colors[key]!).rgb;
+      const low: string[] = [];
+      const check = (text: string, background: Rgb, where: string, least: number) => {
+        const ratio = contrast(color(text), background);
+        if (ratio < least) low.push(`${text} on ${where}: ${ratio.toFixed(2)}`);
+      };
+      const backgrounds = ['bg', 'bg-end', 'inset', 'surface', 'surface-2'];
+      for (const text of ['text', 'text-strong', 'muted', 'green', 'green-hover', 'red', 'red-text', 'amber', 'amber-text', 'blue', 'blue-text'])
+        for (const background of backgrounds) check(text, color(background), background, 4.5);
+      // A chip's text on its tint, over what the chip stands on.
+      for (const [text, tint] of [['green', 'green-bg'], ['red-text', 'red-bg'], ['amber-text', 'amber-bg'], ['blue-text', 'blue-bg']] as const)
+        for (const background of ['bg', 'bg-end', 'surface']) check(text, over(colors[tint]!, color(background)), `${tint} over ${background}`, 4.5);
+      for (const background of ['green', 'green-hover']) check('on-green', color(background), background, 4.5);
+      for (const mark of ['good', 'bad']) for (const background of ['bg', 'surface', 'surface-2']) check(mark, color(background), background, 3);
+      assert.deepEqual(low, []);
+    });
+  }
 
   for (const page of themed) {
     it(`is in ${page}, which has no color of its own`, () => {
-      assert.ok(pageHtml(page).replaceAll('\r\n', '\n').includes(theme), 'the written page has theme.css in it');
+      const written = pageHtml(page).replaceAll('\r\n', '\n');
+      assert.ok(written.includes(theme), 'the written page has theme.css in it');
+      assert.ok(written.includes(script), 'and theme.js');
       // The brand's logo keeps its colors, in the page and as its icon.
       const source = readFileSync(path.join(PAGES, page), 'utf8').replace(/<link rel="icon"[^>]*>/g, '').replace(/<svg [^>]*viewBox="0 0 44 44".*?<\/svg>/g, '');
       assert.deepEqual(source.match(/#[0-9a-f]{3,8}\b(?=[;,'" )])|\b(?:rgb|hsl)a?\(\s*\d/gi) ?? [], [], 'colors belong in theme.css');

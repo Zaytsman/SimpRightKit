@@ -10,8 +10,8 @@ import { describeCron, projectPath, repositoryUrl, type Config, type Portal } fr
 /** The pages this package ships, without their theme: dashboard.html is the site's index.html. */
 const PAGES_DIR = fileURLToPath(new URL('../pages/', import.meta.url));
 export type PageFile = 'dashboard.html' | 'test-cases.html' | 'test-cases-layer.html' | 'submit-scenario.html' | 'bugs.html' | 'runs-schedule.html';
-/** Where a page takes its theme: the line that pages/theme.css replaces. */
-const THEME_LINE = /^ *\/\* theme\.css: src\/site\.ts puts it here\. \*\/\r?\n/m;
+/** Where a page takes its theme: the lines that pages/theme.css and pages/theme.js replace. */
+const THEME_LINES = { 'theme.css': /^ *\/\* theme\.css: src\/site\.ts puts it here\. \*\/\r?\n/m, 'theme.js': /^ *\/\/ theme\.js: src\/site\.ts puts it here\.\r?\n/m };
 /** Chart.js and the fonts, which the kit's build gathers (its scripts/portal-assets.ts), and their folder in a site. */
 export const ASSETS_DIR = fileURLToPath(new URL('../dist/assets/', import.meta.url));
 export const SITE_ASSETS = 'portal-assets';
@@ -22,8 +22,10 @@ const SITE_LAYOUT_VERSION = 1;
 
 /** One of the package's pages as a site has it: with the theme in it, so the page is whole on its own. */
 export function pageHtml(page: PageFile): string {
-  const html = readFileSync(path.join(PAGES_DIR, page), 'utf8');
-  return html.replace(THEME_LINE, () => readFileSync(path.join(PAGES_DIR, 'theme.css'), 'utf8'));
+  return Object.entries(THEME_LINES).reduce(
+    (html, [file, line]) => html.replace(line, () => readFileSync(path.join(PAGES_DIR, file), 'utf8')),
+    readFileSync(path.join(PAGES_DIR, page), 'utf8'),
+  );
 }
 
 /** Writes one of the package's pages into `dir` as its index.html. */

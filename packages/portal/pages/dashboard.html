@@ -9,6 +9,9 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='10' fill='%233fb950'/%3E%3Cpath d='M11 23l8 8l15-17' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <!-- Deferred, so the page and its data load while it downloads. -->
   <script defer src="portal-assets/chart.umd.min.js"></script>
+  <script>
+    // theme.js: src/site.ts puts it here.
+  </script>
   <style>
     /* theme.css: src/site.ts puts it here. */
 
@@ -123,8 +126,8 @@
       flex: none;
       background: var(--muted);
     }
-    .run-dot.good { background: var(--green); }
-    .run-dot.bad { background: var(--red); }
+    .run-dot.good { background: var(--good); }
+    .run-dot.bad { background: var(--bad); }
 
     .side-note {
       margin: auto 0 0;
@@ -240,7 +243,7 @@
       display: block;
       height: 100%;
       width: 0;
-      background: var(--green);
+      background: var(--good);
     }
 
     /* Sections */
@@ -391,8 +394,8 @@
       border-radius: 3px;
       background: var(--surface-2);
     }
-    .run-strip span.good { background: var(--green); }
-    .run-strip span.bad { background: var(--red); }
+    .run-strip span.good { background: var(--good); }
+    .run-strip span.bad { background: var(--bad); }
 
     .run-list {
       list-style: none;
@@ -434,9 +437,11 @@
       .chart-grid { grid-template-columns: 1fr; }
     }
 
-    /* The side panel moves above the content, its link lists side by side. */
+    /* The side panel moves above the content, its link lists side by side, and the theme switch up next to the brand. */
     @media (max-width: 900px) {
-      .page { grid-template-columns: minmax(0, 1fr); }
+      .page { position: relative; grid-template-columns: minmax(0, 1fr); }
+      .theme-switch { position: absolute; top: 30px; right: 20px; }
+      .sidebar .brand { padding-right: 48px; }
       .sidebar {
         position: static;
         height: auto;
@@ -452,6 +457,7 @@
 
     @media (max-width: 600px) {
       .sidebar { grid-template-columns: 1fr; padding: 20px 16px; }
+      .theme-switch { top: 22px; right: 16px; }
       .intro h1 { font-size: 28px; }
       .status-row, .status-row.cards-3, .status-row.cards-2 { grid-template-columns: 1fr; }
       .stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -504,7 +510,10 @@
 
     <main class="content">
       <section class="intro">
-        <h1>Automation Portal</h1>
+        <div class="top-row">
+          <h1>Automation Portal</h1>
+          <button type="button" class="theme-switch" hidden></button>
+        </div>
         <div class="actions">
           <!-- Coverage elements stay hidden until latest/api-coverage/totals.json exists (the coverage tool is optional). -->
           <a class="button" data-coverage hidden href="latest/api-coverage/" target="_blank" rel="noreferrer">API coverage</a>
@@ -650,7 +659,8 @@
   <script>
     // The theme's colors, for the charts (Chart.js draws on a canvas, so it can't read the CSS variables itself).
     const themeColor = (name) => getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim();
-    const COLORS = Object.fromEntries(['green', 'red', 'blue', 'muted', 'text', 'grid'].map((name) => [name, themeColor(name)]));
+    const readColors = () => Object.fromEntries(['green', 'red', 'blue', 'muted', 'text', 'grid'].map((name) => [name, themeColor(name)]));
+    let COLORS = readColors();
 
     // A layer's latest regression is healthy when its failure rate is at or below its threshold (portal.json
     // healthThreshold), so a threshold of 0 means healthy only without failures.
@@ -714,11 +724,14 @@
     }
 
     // A chart animates its lines in, unless the reader's system asks for reduced motion. The screenshot tests ask for
-    // it too, so they compare the charts as drawn, not a frame of their animation.
+    // it too, so they compare the charts as drawn, not a frame of their animation. A chart that replaces the one on its
+    // canvas (in another theme's colors) is there at once.
     function createChart(canvasId, labels, datasets, options) {
       const ctx = document.getElementById(canvasId).getContext('2d');
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      return new Chart(ctx, { type: 'line', data: { labels, datasets }, options: reducedMotion ? { ...options, animation: false } : options });
+      const drawn = Chart.getChart(ctx);
+      drawn?.destroy();
+      const still = drawn || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      return new Chart(ctx, { type: 'line', data: { labels, datasets }, options: still ? { ...options, animation: false } : options });
     }
 
     // The line is in minutes; a point's tooltip says the duration as the section's cards do.
@@ -1062,7 +1075,8 @@
     }
 
     // Show trends / Hide trends: the charts of a regression are created the first time they're shown,
-    // so Chart.js measures a visible canvas, and only when Chart.js has loaded (chartsReady).
+    // so Chart.js measures a visible canvas, and only when Chart.js has loaded (chartsReady). A change of theme draws
+    // them again in its colors.
     function bindTrendToggles(seriesByLayer, chartsReady, thresholds) {
       const built = new Set();
       document.querySelectorAll('[data-trends]').forEach((button) => {
@@ -1078,8 +1092,13 @@
           built.add(layer);
           await chartsReady;
           const series = await seriesByLayer[layer];
-          createFailureRateChart(`${layer}FailureRateChart`, series, thresholds[layer] ?? DEFAULT_THRESHOLD);
-          createDurationChart(`${layer}DurationChart`, series);
+          const drawCharts = () => {
+            COLORS = readColors();
+            createFailureRateChart(`${layer}FailureRateChart`, series, thresholds[layer] ?? DEFAULT_THRESHOLD);
+            createDurationChart(`${layer}DurationChart`, series);
+          };
+          drawCharts();
+          window.addEventListener('themechange', drawCharts);
         });
       });
     }

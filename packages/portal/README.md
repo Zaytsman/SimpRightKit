@@ -72,6 +72,8 @@ portal-assets/            Chart.js and the IBM Plex fonts, with their licenses (
 
 A run's full `results.json` isn't published (an API regression's is about 8 MB): the pages read the small summaries.
 
+Every page has a light and a dark theme. It follows the visitor's system until they press the switch at the top right; their choice stays in their browser. The Playwright reports and the coverage report keep their own look.
+
 The pages load nothing from outside the site, so the portal works offline and on a closed network. A page built on its own (`build-test-cases`, `build-bugs`) has no `portal-assets/` next to it and shows in the system's fonts.
 
 `site.json` records the layout above as version 1. Every 1.x release publishes into a layout-1 site, so runs published earlier stay readable; a new layout would come in a major release, with `publish-run` moving an older site to it ([versions](../../docs/versions.md)).
