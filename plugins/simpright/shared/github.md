@@ -1,10 +1,26 @@
 # The GitHub settings
 
-What a kit project needs on GitHub besides its code, in the order to set it up. Each setting says when it applies, how to check it (read-only) and how to set it: the click path, or a `gh` command run after the user's OK. `gh` fills `{owner}` and `{repo}` from the repository of the current folder.
+What a kit project needs on GitHub besides its code: the repository, then its settings in the order to make them. Each setting says when it applies, how to check it (read-only) and how to set it: the click path, or a `gh` command run after the user's OK. `gh` fills `{owner}` and `{repo}` from the repository of the current folder.
 
 Never ask for a secret's value, never put one in a command, and never read one back.
 
-**Before any of them:** a GitHub remote (`git remote get-url origin`) and `gh auth status` logged in with access to it. Without them, list the settings below with their click paths for later. Read the repository once: `gh repo view --json nameWithOwner,visibility,hasWikiEnabled,defaultBranchRef`.
+**Before any of them:** `gh auth status` logged in, and a GitHub remote (`git remote get-url origin`; SimpRightTemplate itself doesn't count) that it has access to. Logged out, or without `gh`: ask "I've logged in" (the user runs `gh auth login` in their own terminal), "I'll do it on GitHub" (the click paths below, one after the other), "Later" (list them in the report). Read the repository once: `gh repo view --json nameWithOwner,visibility,isInOrganization,isEmpty,hasWikiEnabled,defaultBranchRef`.
+
+## The repository
+
+Applies in the setup, when the project has no remote and the user asked for a new repository or gave a link. The setup's commit comes first.
+- **A new one:** show the command with the account it goes to (`gh api user --jq .login`, or the organization the user named) and what it makes: `gh repo create <owner>/<name> --private` or `--public`, as the user chose. Ask: "Create it (Recommended)", "Change something", "Later". A name that's taken already: say so and ask for another. By hand: https://github.com/new, without a README, a license or a .gitignore, since the project has its own.
+- **Its remote,** for a new one and for a link: `git remote add origin https://github.com/<owner>/<name>.git`, or `git remote set-url origin <the same>` when origin is SimpRightTemplate. Check with `git remote get-url origin`.
+- **An existing one that isn't empty** refuses the first push: say so and ask for another. Never force-push over it.
+- Then update what `README.md` and the wiki's `Home.md` left out without an owner: their links to the repository and the portal.
+
+## One list, one question
+
+First run every check below that applies, then show one table of what's left to do, in order: the setting, what it changes, the exact command, and who does it. The push is one of its rows, with its branch, its remote and the workflows it starts. Then ask, in one call:
+1. "Make these GitHub settings?": "Do them all (Recommended)", "One at a time", "I'll do them myself" (with the click paths).
+2. Section 8's question about the default branch, when it applies: it changes how the user works, so it's never part of "all".
+
+After "Do them all", make them in order without asking again, one line each on how it went. Stop at the two that are the user's, and wait: the wiki's first page (section 2) and the secrets' values (section 4). Stop and ask, too, when a command fails, when a check shows something the table didn't say, and before anything that isn't in the table.
 
 **Why this order:** the first push to the default branch already starts the publishing workflows (Publish Test Cases with the portal, Publish Wiki with the wiki), so the settings they need come first; the tests' secrets come before the first test run; the rulesets come last, because after them nobody pushes to that branch directly.
 
@@ -25,7 +41,7 @@ Applies with the wiki part: `publish-wiki.yml` copies the pages in `paths.wiki` 
 
 Applies always: the workflows run, and Pages publishes, from what's pushed.
 - **Check:** `git status -sb` (the branch ahead of its remote, or no upstream yet).
-- **Set:** `git push` (with `-u origin <branch>` the first time), after an OK that names the remote and the branch, and the workflows the push starts. With a work branch (`ci.branches.work`): also create and push it (`git switch -c <work>`, `git push -u origin <work>`), and say that work happens there from now on, merged into the default branch with a pull request.
+- **Set:** `git push` (with `-u origin <branch>` the first time), after an OK that names the remote and the branch, and the workflows the push starts (its row in the table does). With a work branch (`ci.branches.work`): also create and push it (`git switch -c <work>`, `git push -u origin <work>`), and say that work happens there from now on, merged into the default branch with a pull request.
 - **Then:** `gh run list --limit 5` shows the runs the push started; a failed one is worth a look (`gh run view <id> --log-failed`) before the next setting.
 - **A Dependabot pull request** may be open already in a repository made from the template: the template's own `dependabot.yml` can open one within a minute of the repository's creation, before the setup. After the push Dependabot rebases it onto the setup, and the project's `verify` checks it. Read it again before saying anything about it (`gh pr view <number> --json baseRefName,commits`, `gh pr checks <number>`), and once its checks pass, it can be merged like any other.
 
@@ -54,7 +70,15 @@ Applies with the portal, once `gh-pages` exists.
   ```
 
   Use `-X PUT` instead when Pages is already on with another source. The portal is at the `html_url` a minute or two later.
-- **Private repositories:** Pages needs a paid plan, and its site is public on the plans most people have, so the reports on it are public too (the framework masks the test users' credentials in them). Pages can stay off: the runs publish to `gh-pages` either way, and `npm run portal:open` shows the portal on the machine of anyone who can read the repository. Ask which the user wants; with Pages off, skip this setting.
+- **Private repositories:** Pages needs a paid plan, and on Pro and Team its site is public, so the reports on it are public too (the framework masks the test users' credentials in them). So Pages stays off, unless the user chose GitHub Enterprise Cloud in the setup or asks for it knowing that: the runs publish to `gh-pages` either way, and `npm run portal:open` shows the portal on the machine of anyone who can read the repository.
+- **GitHub Enterprise Cloud:** a private repository of an organization can publish its site privately, for people who can read the repository. Right after turning Pages on, in the same go:
+
+  ```bash
+  gh api -X PUT repos/{owner}/{repo}/pages -F public=false
+  gh api repos/{owner}/{repo}/pages --jq '{public, html_url}'
+  ```
+
+  `public` must be `false`. When it isn't, or the first command fails, the organization's plan doesn't have it: turn Pages off again at once (`gh api -X DELETE repos/{owner}/{repo}/pages`), say so, and go on as for any private repository. By hand: Settings → Pages → GitHub Pages visibility: Private. The site gets an address of its own, the `html_url`: use that one in `README.md` and `Home.md`, not `<owner>.github.io`.
 
 ## 7. Pull requests from Actions
 
@@ -94,7 +118,7 @@ Applies when the user wants the default branch protected: changes only through a
   ```
 
   With a work branch, a second ruleset for it, "Protect <work>", with the deletion and force-push rules only, and `"include": ["refs/heads/<work>"]`.
-- **Private repositories** on GitHub Free don't enforce rulesets.
+- **Private repositories** on GitHub Free don't have rulesets: the check answers 403 ("Upgrade to GitHub Pro or make this repository public"). Then don't ask, and say so in the report.
 
 ## Afterwards
 
