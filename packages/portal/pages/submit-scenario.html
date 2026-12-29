@@ -41,7 +41,9 @@
     header { display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px; }
     .brand { display: flex; align-items: center; gap: 12px; align-self: flex-start; }
     .brand svg { flex: none; }
-    .brand-name { display: block; font-size: 20px; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; color: var(--text-strong); }
+    .brand, .brand > span { min-width: 0; }
+    /* A long word in the title, such as a repository's name, wraps instead of widening the page. */
+    .brand-name { display: block; overflow-wrap: anywhere; font-size: 20px; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; color: var(--text-strong); }
     .brand-name span { color: var(--green); }
     .brand-sub { display: block; margin-top: 4px; font-size: 12px; line-height: 1.1; color: var(--muted); }
     .links { display: flex; gap: 20px; flex-wrap: wrap; }

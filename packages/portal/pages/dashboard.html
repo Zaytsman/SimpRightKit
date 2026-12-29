@@ -62,8 +62,11 @@
       text-decoration: none;
     }
     .brand svg { flex: none; }
+    .brand > span { min-width: 0; }
     .brand-name {
       display: block;
+      /* A long word, such as a repository's name, wraps instead of widening the side panel. */
+      overflow-wrap: anywhere;
       font-size: 22px;
       font-weight: 700;
       line-height: 1.1;
@@ -1011,8 +1014,8 @@
       return series[series.length - 1].failureRate <= threshold;
     }
 
-    // The status card's chip and the regression's dot in Latest reports. A latest run that ran no tests (a filter that
-    // matched none fails the run with "No tests found") is neither healthy nor unhealthy.
+    // The status card's chip and the regression's dot in Latest reports. A latest run that ran no tests (a new project
+    // has none, or a filter matched none) is neither healthy nor unhealthy.
     function updateStatus(layer, family, series, threshold) {
       const chip = document.getElementById(`${layer}-status`);
       if (series.length === 0) return;

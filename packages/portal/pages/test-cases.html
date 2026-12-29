@@ -73,8 +73,11 @@
       align-self: flex-start;
     }
     .brand svg { flex: none; }
+    .brand, .brand > span { min-width: 0; }
     .brand-name {
       display: block;
+      /* A long word, such as a repository's name, wraps instead of widening the page. */
+      overflow-wrap: anywhere;
       font-size: 20px;
       font-weight: 700;
       line-height: 1.1;
