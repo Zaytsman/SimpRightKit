@@ -115,5 +115,10 @@ jobs:
         env:
           FAMILY: ${{ inputs.family }}
         run: |
-          echo "::error::Tests failed. Report: https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/${FAMILY}/run-${GITHUB_RUN_NUMBER}/"
+          # No report when the tests never started, such as with a secret missing: then there is no page to link to.
+          if [ -f playwright-report/index.html ]; then
+            echo "::error::Tests failed. Report: https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/${FAMILY}/run-${GITHUB_RUN_NUMBER}/ (with GitHub Pages off: npm run portal:open, then ${FAMILY}, run ${GITHUB_RUN_NUMBER})"
+          else
+            echo "::error::The tests did not start, so there is no report. The Run tests step above says why."
+          fi
           exit 1

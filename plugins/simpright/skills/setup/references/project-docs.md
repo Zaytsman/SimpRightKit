@@ -37,4 +37,4 @@ Wiki links name a page without `.md` (`[Test runs](Test-Runs)`). Each new page n
 
 ## Later changes
 
-After a change in section 8 of the skill, update only the parts these files say about it: a part turned on or off (its commands, its README section), a run added or changed (the runs table, the CI section), a moved folder (the layout).
+After a change in section 8 of the skill, update only the parts these files say about it: another app under test (the README's opening, its quick start with `.env`, its runs' secrets; `CLAUDE.md`'s "Project" and "The app under test" sections, written again from the answers, and the layout with `docs/exemplars/`), a part turned on or off (its commands, its README section), a run added or changed (the runs table, the CI section), a moved folder (the layout).

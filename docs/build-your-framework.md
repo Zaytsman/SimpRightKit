@@ -45,7 +45,7 @@ Open the folder in Claude Code and type `/simpright-setup`. It asks a few short 
 
 Everything else has a default: the folders, the branch, the test runs and their times, the portal's pages, the health threshold, Node.js. The summary shows each one, and you can change any of them there.
 
-Then it shows the changes, and writes nothing before your OK: `simpright init` and `simpright apply`, each after a dry run; `doctor`, the typecheck, the validator and a first test run; your README, CLAUDE.md and the wiki's first page; a commit; and on GitHub the new repository, if you asked for one, and its settings from one list.
+It writes nothing before your OK to that summary. Then it runs `simpright init` and `simpright apply`, each after a dry run; `doctor`, the typecheck, the validator and a first test run; and writes your README, CLAUDE.md and the wiki's first page. It asks again before the commit, and once more, with one list, before anything changes on GitHub: the new repository, if you asked for one, the push and the settings.
 
 **By hand** it's the same commands. An answers file says what `init` changes ([its format](../packages/simpright#what-init-does)):
 
@@ -57,7 +57,9 @@ npm install                                          # when apply says the kit's
 npx simpright doctor
 ```
 
-Run `/simpright-setup` again later to turn a part on or off, add a login, change the runs or the portal, or point the agents' exemplars at your own files.
+Started with `example`? Run `/simpright-setup` again in the same folder and choose "Test my own app": your app replaces the demo shop.
+
+Run it again later, too, to turn a part on or off, add a login, change the runs or the portal, or point the agents' exemplars at your own files.
 
 ## 4. Your app
 
@@ -98,7 +100,7 @@ With the CI part, `apply` writes the workflows from `simpright.yml` ([the CI par
 | Smoke | both | by hand: the `@smoke` tests |
 | Custom UI, Custom API | `ui`, `api` | by hand, with an area picked at the start |
 
-Your own runs are `runs` entries: a schedule in UTC, a grep, folders, an area picker, the reports to keep. A run's workflow file name is fixed once it has run, because GitHub numbers runs per file. A run that finds no test, as in a new project, passes with a warning, and the portal shows it as "No tests".
+Your own runs are `runs` entries: a schedule in UTC, a grep, folders, an area picker, the reports to keep. A run's workflow file name is fixed once it has run, because GitHub numbers runs per file. A run that finds no test, as in a new project, passes with a warning once the secrets it reads are set, and the portal shows it as "No tests".
 
 **The GitHub settings,** in this order ([the setup's list](../plugins/simpright/shared/github.md), each with its check, click path and `gh` command): Actions allowed to run the kit's actions; the wiki's first page; the push (and the work branch, if you have one); the secrets; a first test run, which creates `gh-pages`; Pages from `gh-pages`; pull requests from Actions, for submitted scenarios; and last a ruleset, so changes reach the default branch only through pull requests that pass `verify`.
 

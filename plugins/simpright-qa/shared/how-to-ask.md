@@ -3,7 +3,7 @@
 Shared by the kit's skills that ask the user something: each plugin carries the same copy. Each skill reads this file before its first question and says which questions it asks at its checkpoints; these rules say how, so a skill doesn't repeat them.
 
 Every question to the user goes through the AskUserQuestion tool:
-- Show what the question is about (the plan, the proposal, the findings, the diagnosis, the failures) as text first, as the agent returned it; the question itself stays short.
+- Show what the question is about (the plan, the proposal, the findings, the diagnosis, the failures) as text first, as the agent returned it; the question itself stays short, but it names what it asks about (which plan, which file, how many findings): the user may not see the text above while the dialog is open.
 - 2–4 options per question, at most 4 questions per call; more questions go in further calls. The tool adds "Other" for free text, so edits, wording changes and lists of IDs or numbers go there; don't add an option for it.
 - Put an option first and mark it "(Recommended)" only when the agent's report or your own check supports it, and say why in its description. When it's the user's judgment call, recommend nothing.
 - Use a multi-select when the choices aren't exclusive (findings to apply, items to write, causes to fix): one option per item when there are up to 4; with more, options for groups ("All blockers", "All", "None") and the numbers through "Other".

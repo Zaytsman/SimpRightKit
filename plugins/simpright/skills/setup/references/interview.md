@@ -2,7 +2,7 @@
 
 Four steps: the app, where the tests run, GitHub (only for tests that run there), the login. Ask only what the user knows and only what an earlier answer leaves open; the rest gets a default, and the summary shows every one. The recommended options give a project that works.
 
-Two kinds of asking: AskUserQuestion for the questions with options below, and a plain chat message for text (URLs, names), which that tool has no field for. Use the questions' and options' texts as they stand here, in the user's language.
+Two kinds of asking: AskUserQuestion for the questions with options below, and a plain chat message for text (URLs, names), which that tool has no field for. Use the questions' and options' texts word for word, in the user's language, and add nothing to them: no explanation of yours, nothing about this app, even when it's true and useful. That goes in the next message or in the summary. Where a text here is in brackets like `<this>`, fill it in.
 
 **Read first,** so the defaults are this project's: `simpright.yml` (`paths`, `roles`, `parts`, `ci`), `src/envs/TEST.json` (the URLs), the scripts in `package.json`, `git remote get-url origin`, and with a remote and `gh` logged in `gh repo view --json nameWithOwner,visibility,isInOrganization,hasWikiEnabled,defaultBranchRef`. An origin that is SimpRightTemplate itself counts as no remote.
 
@@ -24,7 +24,7 @@ Two kinds of asking: AskUserQuestion for the questions with options below, and a
 - **The test-id attribute** isn't asked. With the UI layer, an own app gets `app.testIdAttribute: data-testid`, Playwright's own default, or the one its source code uses, when the user gives the source below. The page inspector says when a page uses another one.
 
 **Then one question, multi-select,** for an own app: "Anything to add about your app?"
-- "Nothing to add (Recommended)".
+- "Nothing to add (Recommended)": you can add any of these later.
 - "Other environments": such as staging, next to the test environment.
 - "Things tests should be careful with": what does lasting harm, and how the app misbehaves for a while.
 - "The app's source code is available": a folder on this computer that the QA agents can read.
@@ -63,14 +63,16 @@ Only with "On GitHub".
    - "Yes": I'll ask for its link.
    - "Not yet": I'll set everything up on this computer and list the GitHub steps for later.
 2. "When should the tests run on their own?"
-   - "Every weekday night (Recommended)", "Every night", "Only when I start them"; other days and times in "Other".
+   - "Every weekday night (Recommended)": <API tests at 02:15 and UI tests at 04:15>, your time. For other days or times, use "Other". (With one layer, only its time.)
+   - "Every night": the same, weekends included.
+   - "Only when I start them": no schedule; you start each run on GitHub.
 
 **Second call:** "Will your GitHub repository be public or private?" For a repository that exists, read it instead (`gh repo view <link> --json visibility,isInOrganization,isEmpty`; ask for a "Yes" repository's link first, with the message below); a private one that belongs to an organization still leaves the choice between the last two.
 - "Public": anyone can see the code and the test results. The portal is a public web page.
 - "Private": only people with access see the code and the results.
 - "Private, with GitHub Enterprise Cloud": the portal is a web page that only people with access can open.
 
-What each means: "Public" has GitHub Pages and the wiki. "Private" has neither (`wiki: false`): Pages for a private repository needs a paid plan and is a public site on Pro and Team, so the portal opens with `npm run portal:open`; say so in the summary, and that a wiki can come later on a paid plan. "Private, with GitHub Enterprise Cloud" has the wiki, and Pages published privately, for an organization's repository. When the user wants Pages on Pro or Team anyway, do it only after saying that anyone on the internet can open the reports.
+What each means: "Public" has GitHub Pages and the wiki. "Private" has neither (`wiki: false`): Pages for a private repository needs a paid plan and is a public site on Pro and Team, so the portal opens with `npm run portal:open`. Say that in the summary, not in the option, with one line that a wiki can come later on a paid plan. "Private, with GitHub Enterprise Cloud" has the wiki, and Pages published privately, for an organization's repository. When the user wants Pages on Pro or Team anyway, do it only after saying that anyone on the internet can open the reports.
 
 **A message,** with what applies, numbered, each with its default:
 1. **The repository's name** ("No, create one for me"): the folder's name in kebab-case unless the user says otherwise. It's created in the account `gh` is logged in to; `<organization>/<name>` puts it in an organization. **Or its link** ("Yes"). Neither for "Not yet".
@@ -97,7 +99,7 @@ Nothing is created now: the repository comes after the local setup (section 7 of
 ## Step 4: the login
 
 **First call:** "Do your tests need to log in?"
-- "Yes, with a username and password".
+- "Yes, with a username and password": an email works as a username too.
 - "Yes, another way": single sign-on, one-time codes or a captcha.
 - "Not now": tests run logged out. You can add a login later with `/simpright:setup`.
 
@@ -105,8 +107,8 @@ Nothing is created now: the repository comes after the local setup (section 7 of
 
 **Second call,** for a username and password:
 1. "Which users should tests log in as?"
-   - "One user (Recommended)". → the role `default`.
-   - "Several users (regular, admin etc)". → ask for their names in a message, the main one first (e.g. `regular, admin`): one role each, in kebab-case, the first being the one tests use unless they say otherwise. `guest`, a logged-out visitor, is always there and never in the list.
+   - "One user (Recommended)": every logged-in test uses the same user. → the role `default`.
+   - "Several users (regular, admin etc)": I'll ask for their names. → ask for their names in a message, the main one first (e.g. `regular, admin`): one role each, in kebab-case, the first being the one tests use unless they say otherwise. `guest`, a logged-out visitor, is always there and never in the list.
 2. "Where do these users come from?" (with the API layer; without it, test accounts, and say so)
    - "I have test accounts (Recommended)": you'll put their passwords in a file on your computer, never in this chat.
    - "Create new ones for each run": the tests register them through your app's API (the project's `beforeRun`, written after init, `login.md`).

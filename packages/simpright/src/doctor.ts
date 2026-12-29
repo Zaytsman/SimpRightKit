@@ -545,7 +545,8 @@ function selects(run: Run, scenario: AutomatedScenario): boolean {
 
 /**
  * A note for each run that selects no automated scenario (an areaPicker run as with its default area, all): it tests
- * nothing, and passes with a warning (actions/run-tests). A note, not a problem: a new project has no tests yet.
+ * nothing, and passes with a warning (actions/run-tests). With ci.secrets it passes only once they're set: the tests'
+ * config reads the users' values before Playwright looks for tests. A note, not a problem: a new project has no tests yet.
  */
 function runsWithoutTests(root: string, config: Config, read: Read): string[] {
   const runs = config.runs ?? [];
@@ -553,18 +554,19 @@ function runsWithoutTests(root: string, config: Config, read: Read): string[] {
   if (!scenarios) return [];
   const empty = runs.filter((run) => !scenarios.some((scenario) => selects(run, scenario)));
   if (empty.length === 0) return [];
+  const passes = `passes with a warning${config.ci?.secrets.length ? ' (once the secrets in ci.secrets are set)' : ''}`;
   if (scenarios.length === 0) {
-    return [`No tests: no scenario is automated yet, so every run (${listOf(empty.map((run) => run.id))}) passes with a warning and tests nothing until one is.`];
+    return [`No tests: no scenario is automated yet, so every run (${listOf(empty.map((run) => run.id))}) ${passes} and tests nothing until one is.`];
   }
   return empty.map((run) => {
     const layers = run.project === 'all' ? Object.keys(config.ids.layers) : [run.project];
     const inLayers = scenarios.filter((scenario) => layers.includes(scenario.layer)).length;
     if (inLayers === 0) {
-      return `No tests: ${run.id} selects no automated scenario (no ${layers.map((layer) => layer.toUpperCase()).join(' or ')} scenario is automated yet), so it passes with a warning and tests nothing until one is.`;
+      return `No tests: ${run.id} selects no automated scenario (no ${layers.map((layer) => layer.toUpperCase()).join(' or ')} scenario is automated yet), so it ${passes} and tests nothing until one is.`;
     }
     const filters = [run.grep !== undefined ? `its grep '${run.grep}'` : '', run.paths ? `its paths '${run.paths}'` : ''].filter(Boolean).join(' and ');
     const verb = run.grep !== undefined && !run.paths ? 'matches' : 'match';
-    return `No tests: ${run.id} selects no automated scenario (${filters} ${verb} none of the ${inLayers} automated), so it passes with a warning and tests nothing until one does.`;
+    return `No tests: ${run.id} selects no automated scenario (${filters} ${verb} none of the ${inLayers} automated), so it ${passes} and tests nothing until one does.`;
   });
 }
 

@@ -4,23 +4,23 @@ What a kit project needs on GitHub besides its code: the repository, then its se
 
 Never ask for a secret's value, never put one in a command, and never read one back.
 
-**Before any of them:** `gh auth status` logged in, and a GitHub remote (`git remote get-url origin`; SimpRightTemplate itself doesn't count) that it has access to. Logged out, or without `gh`: ask "I've logged in" (the user runs `gh auth login` in their own terminal), "I'll do it on GitHub" (the click paths below, one after the other), "Later" (list them in the report). Read the repository once: `gh repo view --json nameWithOwner,visibility,isInOrganization,isEmpty,hasWikiEnabled,defaultBranchRef`.
+**Before any of them:** `gh auth status` logged in, and a GitHub remote (`git remote get-url origin`; SimpRightTemplate itself doesn't count) that it has access to. Logged out, or without `gh`: ask "I've logged in" (the user runs `gh auth login` in their own terminal), "I'll do it on GitHub" (the click paths below, one after the other), "Later" (list them in the report). Read the repository, when there is one: `gh repo view --json nameWithOwner,visibility,isInOrganization,isEmpty,hasWikiEnabled,defaultBranchRef`.
 
 ## The repository
 
 Applies in the setup, when the project has no remote and the user asked for a new repository or gave a link. The setup's commit comes first.
-- **A new one:** show the command with the account it goes to (`gh api user --jq .login`, or the organization the user named) and what it makes: `gh repo create <owner>/<name> --private` or `--public`, as the user chose. Ask: "Create it (Recommended)", "Change something", "Later". A name that's taken already: say so and ask for another. By hand: https://github.com/new, without a README, a license or a .gitignore, since the project has its own.
+- **A new one** is the first row of the list below, with the account it goes to (`gh api user --jq .login`, or the organization the user named): `gh repo create <owner>/<name> --private` or `--public`, as the user chose. Check the name before you show the list (`gh repo view <owner>/<name>` fails when it's free); for one that's taken, say so and ask for another. By hand: https://github.com/new, without a README, a license or a .gitignore, since the project has its own.
 - **Its remote,** for a new one and for a link: `git remote add origin https://github.com/<owner>/<name>.git`, or `git remote set-url origin <the same>` when origin is SimpRightTemplate. Check with `git remote get-url origin`.
 - **An existing one that isn't empty** refuses the first push: say so and ask for another. Never force-push over it.
 - Then update what `README.md` and the wiki's `Home.md` left out without an owner: their links to the repository and the portal.
 
-## One list, one question
+## One list, one OK
 
-First run every check below that applies, then show one table of what's left to do, in order: the setting, what it changes, the exact command, and who does it. The push is one of its rows, with its branch, its remote and the workflows it starts. Then ask, in one call:
-1. "Make these GitHub settings?": "Do them all (Recommended)", "One at a time", "I'll do them myself" (with the click paths).
-2. Section 8's question about the default branch, when it applies: it changes how the user works, so it's never part of "all".
+First run every check below that applies. For a repository that doesn't exist yet there's nothing to check: a new one has Actions on, and no secrets, no `gh-pages`, no Pages, no rulesets, and pull requests from Actions off. Then send **one plain message that ends your turn**, not a dialog, since the user may not see text written before one: a table of what's to do, in order, with what it changes, the exact command, and who does it. The new repository is its first row; the push is one of its rows too, with its branch, its remote and the workflows it starts. The last line has the replies it takes: "Reply **go** to make them all. Or write **one at a time**, **I'll do them myself**, **later**, or what to change." ("I'll do them myself" gets the click paths; "later", the list in the report.)
 
-After "Do them all", make them in order without asking again, one line each on how it went. Stop at the two that are the user's, and wait: the wiki's first page (section 2) and the secrets' values (section 4). Stop and ask, too, when a command fails, when a check shows something the table didn't say, and before anything that isn't in the table.
+Section 8's question about the default branch, when it applies, comes at the end, through AskUserQuestion: it changes how the user works, so it's never part of "go".
+
+After "go", make them in order without asking again. Right after creating a repository, run the checks. Report one line each on how it went. Stop at the two that are the user's, and wait: the wiki's first page (section 2) and the secrets' values (section 4). Stop and ask, too, when a command fails, when a check shows something the table didn't say, and before anything that isn't in the table.
 
 **Why this order:** the first push to the default branch already starts the publishing workflows (Publish Test Cases with the portal, Publish Wiki with the wiki), so the settings they need come first; the tests' secrets come before the first test run; the rulesets come last, because after them nobody pushes to that branch directly.
 
@@ -42,6 +42,7 @@ Applies with the wiki part: `publish-wiki.yml` copies the pages in `paths.wiki` 
 Applies always: the workflows run, and Pages publishes, from what's pushed.
 - **Check:** `git status -sb` (the branch ahead of its remote, or no upstream yet).
 - **Set:** `git push` (with `-u origin <branch>` the first time), after an OK that names the remote and the branch, and the workflows the push starts (its row in the table does). With a work branch (`ci.branches.work`): also create and push it (`git switch -c <work>`, `git push -u origin <work>`), and say that work happens there from now on, merged into the default branch with a pull request.
+- **Refused, "without `workflow` scope":** the project has workflow files, and the login `gh` gave git may not push those. The user runs `gh auth refresh -h github.com -s workflow` in their own terminal and confirms it in the browser; then push again. Nothing else has to change.
 - **Then:** `gh run list --limit 5` shows the runs the push started; a failed one is worth a look (`gh run view <id> --log-failed`) before the next setting.
 - **A Dependabot pull request** may be open already in a repository made from the template: the template's own `dependabot.yml` can open one within a minute of the repository's creation, before the setup. After the push Dependabot rebases it onto the setup, and the project's `verify` checks it. Read it again before saying anything about it (`gh pr view <number> --json baseRefName,commits`, `gh pr checks <number>`), and once its checks pass, it can be merged like any other.
 
@@ -50,6 +51,7 @@ Applies always: the workflows run, and Pages publishes, from what's pushed.
 Applies with the CI part, for each name in `ci.secrets`: the generated workflows pass each one by name to the tests, which read the users' credentials from them. Needed before the first test run.
 - **Check:** `gh secret list` (names and dates only) against `ci.secrets`.
 - **Set:** the user runs `gh secret set <NAME>` in their own terminal (it asks for the value and doesn't show it), or adds it on the web: Settings → Secrets and variables → Actions → New repository secret. You only name the secrets and wait until the user says they're done.
+- **Left for later:** fine, but say what it means: every run on GitHub fails until they're set, a scheduled one each time, even while the project has no tests.
 
 ## 5. The first publish
 
