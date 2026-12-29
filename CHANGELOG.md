@@ -4,6 +4,18 @@ The kit's packages share one version; each release lists what changed in each of
 
 ## 1.4.1 (unreleased)
 
+Fixes from the first live runs of the new setup.
+
+To upgrade from 1.4.0: the three packages at 1.4.1 (one Dependabot pull request, group `simpright-kit`), `npm install`, then `npx simpright apply`, which rewrites the setup's and the agents' files in `.claude/` and, with the CI part, the actions' pins and the last step of `playwright-run.yml`. Nothing in `simpright.yml` has to change.
+
+- **The `simpright` plugin** (the setup):
+  - It asks for three approvals instead of six: the summary, which now covers everything written on your computer, the commit, and one list for GitHub, the new repository included.
+  - The summary and the GitHub list are messages that wait for your reply, so you can read them in full before you answer.
+  - A project set up with `example` can switch to your own app in the same folder: `/simpright-setup`, "Test my own app".
+  - It says what to do when GitHub refuses a push because the login has no `workflow` scope, and that runs on GitHub fail until the secrets are set.
+- **simpright:** `doctor`'s `No tests:` note says that a run without tests passes only once the secrets in `ci.secrets` are set. The tests read them before anything else, so a run without them fails.
+- **simpright:** `init` that drops a layer drops its limit in `portal.healthThreshold` too, for a project whose portal is already set up.
+- **simpright:** a failed run's message links to its report only when there is one, and names `npm run portal:open` for a repository without GitHub Pages.
 - **The kit's checks:** the E2E sets up SimpRightTemplate v1.4.0, the template that ships with kit 1.4 (`e2e/template.json`), and the `upgrade` job moves a copy of v1.3.0 to it: three core files change, the page inspector and docs 09 and 11. The frozen case stays at v1.0.0.
 
 ## 1.4.0 (2026-12-29)

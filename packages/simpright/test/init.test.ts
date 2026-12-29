@@ -10,7 +10,7 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 import { type Answers, checkAnswers } from '../src/answers.ts';
-import { ConfigError, type Config } from '../src/config.ts';
+import { ConfigError, type Config, type Run } from '../src/config.ts';
 import { init, initReport, type InitResult } from '../src/init.ts';
 import { skipWaits } from './waits.ts';
 
@@ -199,6 +199,39 @@ describe('simpright init', () => {
       assert.equal(config.agents?.api?.exemplars.fixtures, 'src/api/fixtures/fixtures.ts');
       assert.equal(config.agents?.ui?.exemplars.fixturesIndex, 'src/fixtures/index.ts');
       assert.equal(config.agents?.ui?.exemplars.constants, 'src/data/TestConstants.ts');
+    } finally {
+      project.dispose();
+    }
+  });
+
+  it('swaps the app of a project already set up with the examples, and drops a layer with its health limit', async () => {
+    const project = templateCopy();
+    const api: Run = { id: 'api-regression', label: 'API regression', project: 'api', trend: 'api' };
+    const ui: Run = { id: 'ui-regression', label: 'UI regression', project: 'ui', trend: 'ui' };
+    try {
+      const first = await run(project, {
+        config: {
+          parts: { agents: true, ci: true, portal: { testCases: true, bugs: true } },
+          ci: { branches: { default: 'main' }, node: 24, secrets: [] },
+          runs: [api, ui],
+          portal: { title: 'Shop Tests', healthThreshold: { ui: 1, api: 1 } },
+        },
+      });
+      assert.deepEqual(first.problems, []);
+      const second = await run(project, {
+        layers: ['api'],
+        app: { apiBaseUrl: 'https://api.shop.example.com' },
+        examples: 'remove',
+        config: { runs: [api] },
+      });
+      assert.deepEqual(second.problems, []);
+      const config = project.config();
+      assert.deepEqual(config.portal?.healthThreshold, { api: 1 });
+      assert.deepEqual(config.runs?.map((entry) => entry.id), ['api-regression']);
+      assert.equal(config.parts?.agents, true);
+      assert.equal(project.exists('docs/exemplars/src/api/clients/ProductsClient.ts'), true);
+      assert.equal(project.exists('src/ui/pages/HomePage.ts'), false);
+      assert.match(project.read('src/envs/TEST.json'), /"apiBaseUrl": "https:\/\/api\.shop\.example\.com"/);
     } finally {
       project.dispose();
     }

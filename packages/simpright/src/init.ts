@@ -196,6 +196,8 @@ export async function init(root: string, answers: Answers, options: InitOptions 
     yaml.remove(['ids', 'layers', layer]);
     yaml.remove(['paths', `${layer}Tests`]);
     yaml.remove(['agents', layer]);
+    // Set when init runs again on a project set up with the examples (/simpright-setup, "Test my own app").
+    yaml.remove(['portal', 'healthThreshold', layer]);
     if (layer === 'api') {
       const fileNames = Object.keys((yaml.get(['ids', 'fileNames']) ?? {}) as object);
       yaml.remove(fileNames.every((name) => name === 'api') ? ['ids', 'fileNames'] : ['ids', 'fileNames', 'api']);
