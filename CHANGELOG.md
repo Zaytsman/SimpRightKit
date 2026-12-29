@@ -2,9 +2,38 @@
 
 The kit's packages share one version; each release lists what changed in each of them.
 
-## 1.2.1 (unreleased)
+## 1.4.1 (unreleased)
 
-- **Start a project from an empty folder with Claude Code:** paste one sentence, and Claude copies the template, installs it, runs the example tests, creates the GitHub repository if you want one, and starts the setup interview ([docs/start-with-claude.md](https://github.com/Zaytsman/SimpRightKit/blob/main/docs/start-with-claude.md)). It needs no kit upgrade.
+- **Start a project from an empty folder with Claude Code:** paste one sentence, and Claude copies the template, installs it, runs the example tests and starts the setup interview, which also puts the project on GitHub if you want that ([docs/start-with-claude.md](https://github.com/Zaytsman/SimpRightKit/blob/main/docs/start-with-claude.md)). It needs no kit upgrade.
+
+## 1.4.0 (2026-12-29)
+
+A shorter setup: it asks for what only you know, and shows the defaults for the rest.
+
+To upgrade from 1.3.x: the three packages at 1.4.0 (one Dependabot pull request, group `simpright-kit`), `npm install`, then `npx simpright apply`, which rewrites the setup's files in `.claude/` and, with the CI part, the actions' pins. Nothing in `simpright.yml` has to change. One behavior is different: a test run that finds no test now passes with a warning, where it used to fail. So look at the warnings after you change a run's `paths` or `grep`.
+
+- **The `simpright` plugin** (the setup): the interview has four short steps instead of seven rounds.
+  - It starts with your app's URLs, and they decide the layers. `example` sets the project up with the demo shop the sample tests use.
+  - One question decides where the tests run, on GitHub with everything that comes with it or locally, and one adds the QA agents.
+  - It can create the GitHub repository for you, public or private, and it makes the GitHub settings from one list, after one question. For an organization on GitHub Enterprise Cloud, it publishes the portal of a private repository privately.
+  - It learns how your login works from the app's source code, its API docs or your description, and shows what it found.
+  - The folders, the branch, the runs' times (at night in your time zone), the portal's pages and the rest have defaults, which the summary shows and you can change there.
+  - In a project already set up, it can add a login.
+- **The `run-tests` action:** a run that finds no test passes with a warning on the run's page, and the portal shows it as "No tests". It used to fail with "No tests found", on every schedule of a new project. `doctor`'s `No tests:` note says so.
+- **@simpright/portal:** a long word in the portal's title, such as a repository's name, wraps instead of widening the page.
+- **The kit's checks:** the E2E sets up SimpRightTemplate v1.3.0, the template that ships with kit 1.3 (`e2e/template.json`), and the `upgrade` job moves a copy of v1.2.0 to it: one core file changes, doc 09. The frozen case stays at v1.0.0. The tests on macOS run weekly and by hand, in a workflow of their own, instead of on every pull request.
+
+## 1.3.0 (2026-12-25)
+
+A light theme for the portal, and a portal that loads nothing from outside its own site.
+
+To upgrade from 1.2.x: the three packages at 1.3.0 (one Dependabot pull request, group `simpright-kit`), `npm install`, then `npx simpright apply`. Nothing in `simpright.yml` has to change. The portal changes with the first publish after the merge; its other pages follow with the next Publish Test Cases run.
+
+- **@simpright/portal:** a light theme, on every page of the portal. A page follows the visitor's system, light or dark, so a portal that was always dark now shows light to visitors whose system is. The button with the sun or the moon, at the top right of each page, switches the theme; the choice holds on every page and in open tabs, and going back to the system's own theme follows the system again. The dark theme's colors are the same as before. The Playwright reports and the API coverage report have their own looks.
+- **@simpright/portal:** the portal loads nothing from outside its own site. Chart.js and the IBM Plex fonts come with it, in a new folder of the site, `portal-assets/` (about 430 KB, rewritten on every publish), instead of from jsDelivr and Google Fonts. It works offline and on a closed network, and a reader's visit isn't seen by either.
+  - The scrollbars and the browser's own controls follow the theme on every page. In dark, only Submit Scenario and Runs Schedule had them dark before.
+- **simpright:** `init`, `doctor` and `upgrade` try a download from GitHub again when its server answers with an error (5xx) or the connection fails, up to three times within about five seconds. One such answer used to stop them.
+- **The kit's own code:** the pages' colors and fonts are in one file, `packages/portal/pages/theme.css`, and the switch in `theme.js`. A test checks the contrast of both themes. The page tests use ports of their own (4183 and 4184), and fail on any request that leaves the site.
 - **The kit's checks:** the E2E sets up SimpRightTemplate v1.2.0, the template that ships with kit 1.2 (`e2e/template.json`), and the `upgrade` job moves a copy of v1.1.0 to it: two core files change, docs 09 and 10. The frozen case stays at v1.0.0.
 
 ## 1.2.0 (2026-12-20)

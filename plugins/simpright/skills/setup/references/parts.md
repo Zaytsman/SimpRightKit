@@ -4,7 +4,7 @@ Every change in a project already set up goes through `simpright.yml` and `npx s
 
 The rules: the agents need the scenarios, and with the UI layer the page inspector, which needs `commands.inspectUi`; the runs, the portal and the wiki need the CI part, which needs `ci` (with `node` and `secrets`); the Test Cases and Bugs pages need the scenarios; coverage needs the API layer; the wiki needs `paths.wiki`.
 
-For the values (runs, the portal's text, folders), ask as the interview does: `interview.md` in this folder has each round's questions and defaults.
+For the values (runs, the portal's text, folders, the login), ask as the interview does: `interview.md` in this folder has its questions, texts and defaults.
 
 ## Turning a part on
 
@@ -24,14 +24,23 @@ Set it to `false`. `apply` then removes what it wrote for it (the workflows, the
 
 ## The runs
 
-Each entry of `runs`: `id`, `label`, `project`, and optionally `note`, `schedule`, `grep`, `paths`, `areaPicker`, `keep`, `trend`, `publishCoverage`, `workflow` (round 5 has the defaults and how to write a schedule).
+Each entry of `runs`: `id`, `label`, `project`, and optionally `note`, `schedule`, `grep`, `paths`, `areaPicker`, `keep`, `trend`, `publishCoverage`, `workflow` (the interview's step 3 has the defaults and how to write a schedule).
 - A run's `workflow` (its caller's file name, `<id>.yml` by default) never changes once the workflow has run: GitHub numbers a workflow's runs per file, and the portal keeps a family's highest numbers.
 - Removing a run removes its workflow; its reports stay on Pages.
 - A new folder under the tests changes the area pickers' options: run `apply` after adding one.
 
 ## The portal
 
-`portal`: `title`, and optionally `titleAccent`, `tagline`, `description`, `healthThreshold` (round 6). The next publish shows the change.
+`portal`: `title`, and optionally `titleAccent`, `tagline`, `description`, `healthThreshold` (the interview's defaults). The next publish shows the change.
+
+## A login
+
+For a project whose tests run logged out so far (`src/config/project.ts` has the `none` preset's members, which throw a message saying what's missing). init runs only once, so this is written by hand; show each change and get an OK before writing it.
+1. Ask the interview's step 4: the users, where they come from, how to learn the login.
+2. **The roles:** `src/config/roles.ts` (a seam: the first one is the default) and `roles` in `simpright.yml`, with `guest` kept.
+3. **The users:** `testUsers` in each `src/envs/<ENV>.json` (`"<role>": { "username": "${<ROLE>_USERNAME}", "password": "${<ROLE>_PASSWORD}" }`) and the names, without values, in `.env.example`. With the CI part, the names go in `ci.secrets` too; then `apply`, and the secrets' values as `github.md` says.
+4. **The login itself:** `login` in `src/config/project.ts` and, for UI tests that start logged in, `browserState`, as `login.md` says. For a token as a top-level field of a JSON body, write what init's `bearer` preset writes: `login` through an `AuthClient` in `src/api/clients/AuthClient.ts`.
+5. `npm run typecheck`, then the login check of `login.md`. The tests written logged out keep `authMode: 'none'`; a test without it now runs as the default role, so run the suite once.
 
 ## A layer
 

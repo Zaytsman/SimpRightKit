@@ -10,6 +10,7 @@ import { apply } from '../src/apply.ts';
 import { ConfigError, readConfig } from '../src/config.ts';
 import { doctor, parseJsonc, type DoctorOptions, type DoctorResult } from '../src/doctor.ts';
 import { currentKit, type Kit } from '../src/kit.ts';
+import { skipWaits } from './waits.ts';
 
 const SETUP = '.github/actions/setup/action.yml';
 const SETUP_NODE = 'uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0';
@@ -321,19 +322,19 @@ describe('simpright doctor', () => {
   /** doctor's notes about runs that select no automated scenario. */
   const noTests = (result: DoctorResult) => result.notes.filter((note) => note.startsWith('No tests:'));
 
-  it('notes a run whose grep selects no automated scenario: it would fail with "No tests found"', async () => {
+  it('notes a run whose grep selects no automated scenario: it would test nothing', async () => {
     const result = await check((p) => {
       p.edit('test-scenarios/api/products/get-products.yml', '    tags: ["@smoke"]\n', '');
       p.edit('test-scenarios/ui/products/product-search.yml', '    tags: ["@smoke"]\n', '');
     });
     assert.deepEqual(result.problems, []);
-    assert.deepEqual(noTests(result), [`No tests: smoke selects no automated scenario (its grep '@smoke' matches none of the 8 automated), so it fails with "No tests found" until one does.`]);
+    assert.deepEqual(noTests(result), [`No tests: smoke selects no automated scenario (its grep '@smoke' matches none of the 8 automated), so it passes with a warning and tests nothing until one does.`]);
   });
 
   it('notes the runs of a layer without an automated scenario, a scheduled one with its schedule', async () => {
     const result = await check((p) => p.remove('test-scenarios/api'));
     assert.deepEqual(result.problems, []);
-    assert.deepEqual(noTests(result), ['No tests: api-regression selects no automated scenario (no API scenario is automated yet), so it fails with "No tests found", on its schedule too, until one is.']);
+    assert.deepEqual(noTests(result), ['No tests: api-regression selects no automated scenario (no API scenario is automated yet), so it passes with a warning and tests nothing until one is.']);
   });
 
   it('notes every run once when no scenario is automated, as after init removed the examples', async () => {
@@ -343,13 +344,13 @@ describe('simpright doctor', () => {
     });
     assert.deepEqual(result.problems, []);
     assert.deepEqual(noTests(result), [
-      'No tests: no scenario is automated yet, so every run (ui-regression, api-regression, smoke, custom-ui) fails with "No tests found", the scheduled ones on their schedule too, until one is.',
+      'No tests: no scenario is automated yet, so every run (ui-regression, api-regression, smoke, custom-ui) passes with a warning and tests nothing until one is.',
     ]);
   });
 
   it('reads a run by its paths, and leaves runs alone without the scenarios part', async () => {
     const byPaths = await check((p) => p.edit('simpright.yml', "    grep: '@smoke'\n", "    paths: tests/api/carts\n"));
-    assert.deepEqual(noTests(byPaths), [`No tests: smoke selects no automated scenario (its paths 'tests/api/carts' match none of the 8 automated), so it fails with "No tests found" until one does.`]);
+    assert.deepEqual(noTests(byPaths), [`No tests: smoke selects no automated scenario (its paths 'tests/api/carts' match none of the 8 automated), so it passes with a warning and tests nothing until one does.`]);
     const withoutPart = await check((p) => {
       p.edit('simpright.yml', 'parts:\n  scenarios: true\n  ci: true\n  portal: { testCases: true, bugs: true }\n', 'parts:\n  scenarios: false\n  ci: true\n  portal: {}\n');
       p.remove('test-scenarios/api');
@@ -541,7 +542,8 @@ describe('simpright doctor: the template check', () => {
     assert.deepEqual(result.problems, ['simpright.yml template: SimpRightTemplate has no tag v0.1.0, or none of the core files']);
   });
 
-  it("says when it can't read the template", async () => {
+  it("says when it can't read the template", async (t) => {
+    skipWaits(t);
     const result = await check(withTemplate, { fetch: (async () => { throw new Error('getaddrinfo ENOTFOUND'); }) as typeof fetch });
     assert.deepEqual(result.problems, ["simpright.yml template: couldn't read SimpRightTemplate v0.1.0: getaddrinfo ENOTFOUND"]);
   });

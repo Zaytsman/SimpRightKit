@@ -5,21 +5,22 @@
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import type { Server } from 'node:http';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_PORT, serveSite } from './serve.ts';
-import { PAGES_DIR } from './site.ts';
+import { ASSETS_DIR, pageHtml, SITE_ASSETS, type PageFile } from './site.ts';
 
-/** The sample site's data (no pages): built from the kit's sample project by its scripts/sample-site.ts. */
+/** The sample site's data (no pages, no portal-assets/): built from the kit's sample project by its scripts/sample-site.ts. */
 export const SAMPLE_DIR = fileURLToPath(new URL('../sample/', import.meta.url));
 
-/** The sample's pages: the URL of each one in a site, and the file of this package that is that page. */
-function samplePage(urlPath: string): string | undefined {
-  if (urlPath === '/index.html') return path.join(PAGES_DIR, 'dashboard.html');
-  if (urlPath === '/test-cases/index.html') return path.join(PAGES_DIR, 'test-cases.html');
-  if (/^\/test-cases\/[^/]+\/index\.html$/.test(urlPath)) return path.join(PAGES_DIR, 'test-cases-layer.html');
-  if (urlPath === '/submit-scenario/index.html') return path.join(PAGES_DIR, 'submit-scenario.html');
-  if (urlPath === '/bugs/index.html') return path.join(PAGES_DIR, 'bugs.html');
-  if (urlPath === '/runs-schedule/index.html') return path.join(PAGES_DIR, 'runs-schedule.html');
+/** The sample's pages: the URL of each one in a site, and this package's page for it. */
+function samplePage(urlPath: string): PageFile | undefined {
+  if (urlPath === '/index.html') return 'dashboard.html';
+  if (urlPath === '/test-cases/index.html') return 'test-cases.html';
+  if (/^\/test-cases\/[^/]+\/index\.html$/.test(urlPath)) return 'test-cases-layer.html';
+  if (urlPath === '/submit-scenario/index.html') return 'submit-scenario.html';
+  if (urlPath === '/bugs/index.html') return 'bugs.html';
+  if (urlPath === '/runs-schedule/index.html') return 'runs-schedule.html';
   return undefined;
 }
 
@@ -37,6 +38,8 @@ export function preview(options: PreviewOptions): Promise<Server> {
   if (!existsSync(root) || !statSync(root).isDirectory()) throw new Error(`No site folder at ${root}.`);
 
   const isFile = (file: string) => existsSync(file) && statSync(file).isFile();
+  // The sample has no portal-assets/ of its own: the files are this package's too.
+  const assets = path.join(root, SITE_ASSETS) + path.sep;
   const inside = (file: string) => file === root || file.startsWith(root + path.sep);
   return serveSite(
     {
@@ -47,7 +50,12 @@ export function preview(options: PreviewOptions): Promise<Server> {
       file: (urlPath) => {
         const file = path.join(root, urlPath);
         if (!inside(file)) return 'outside';
-        const target = (options.sample ? samplePage(urlPath) : undefined) ?? file;
+        const page = options.sample ? samplePage(urlPath) : undefined;
+        if (page) {
+          const html = Buffer.from(pageHtml(page));
+          return { size: html.length, read: () => Readable.from([html]) };
+        }
+        const target = options.sample && file.startsWith(assets) ? path.join(ASSETS_DIR, file.slice(assets.length)) : file;
         return isFile(target) ? { size: statSync(target).size, read: () => createReadStream(target) } : undefined;
       },
     },

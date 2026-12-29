@@ -12,6 +12,7 @@ import { parse } from 'yaml';
 import { type Answers, checkAnswers } from '../src/answers.ts';
 import { ConfigError, type Config } from '../src/config.ts';
 import { init, initReport, type InitResult } from '../src/init.ts';
+import { skipWaits } from './waits.ts';
 
 const TEMPLATE = fileURLToPath(new URL('./fixtures/template-v0.3.0', import.meta.url));
 const TAG_URL = 'https://raw.githubusercontent.com/Zaytsman/SimpRightTemplate/refs/tags/v0.3.0/';
@@ -339,7 +340,8 @@ describe('simpright init', () => {
     }
   });
 
-  it("says when it can't read the template, and writes nothing", async () => {
+  it("says when it can't read the template, and writes nothing", async (t) => {
+    skipWaits(t);
     const project = templateCopy();
     try {
       const offline = (async () => {

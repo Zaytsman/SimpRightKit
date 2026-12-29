@@ -1,8 +1,8 @@
 name: Run the tests
 description: >-
   Runs one Playwright project (or all of them), optionally narrowed to spec paths and a grep, then, when asked, checks
-  the tests' step titles against their scenarios. Fails when the tests fail; the step-title check only warns. Part of
-  the SimpRight Kit's CI (actions/README.md).
+  the tests' step titles against their scenarios. Fails when the tests fail; a run that finds no test and the step-title
+  check only warn. Part of the SimpRight Kit's CI (actions/README.md).
 
 inputs:
   project:
@@ -42,8 +42,12 @@ runs:
         args=()
         [ "$PROJECT" != all ] && args+=(--project="$PROJECT")
         [ -n "$GREP" ] && args+=(--grep "$GREP")
+        # A new project has no tests yet, and a filter may match none: the run passes, with a warning. Its report counts no
+        # test, which the portal shows as "No tests".
+        rm -f test-results/results.json
         # SPEC_PATHS is a space-separated list of spec folders/files.
-        npx --no-install playwright test "${args[@]}" $SPEC_PATHS
+        npx --no-install playwright test --pass-with-no-tests "${args[@]}" $SPEC_PATHS
+        node "$GITHUB_ACTION_PATH/warn-no-tests.mjs" test-results/results.json
 
     # Warns (an annotation per test) when a test's step titles aren't its scenario's steps verbatim. It runs after
     # failed tests too, and never fails the action.

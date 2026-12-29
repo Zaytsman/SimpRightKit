@@ -38,17 +38,16 @@ Three commands keep it together: `simpright init` turns a fresh copy of the temp
 
 ## 3. The setup
 
-Open the folder in Claude Code and type `/simpright-setup`. It asks seven short rounds of questions, the recommended answer first:
+Open the folder in Claude Code and type `/simpright-setup`. It asks a few short questions, the recommended answer first:
 
-1. **the app:** the layers (API, UI or both), your app or the examples as they are, its URLs, its test-id attribute, what tests should know about it (what does lasting harm, what misbehaves for a while), where its source code is (optional, for the QA agents);
-2. **the parts:** scenarios, the page inspector, the QA agents; CI, the portal, a wiki;
-3. **the login and the roles:** none, an API login that returns a token, a login page, something else; the roles and where their users come from;
-4. **the folders and the examples:** the default layout or your own, and whether the examples stay;
-5. **CI and the runs:** one branch or a work branch, the test runs and their schedules, the reports kept, Node.js;
-6. **the portal:** its pages, its title, the health thresholds;
-7. **GitHub:** the repository and when to make its settings.
+1. **Your app:** the URLs of its test environment. The app's URL gives UI tests, the API's URL gives API tests, both give both. Answer `example` instead to see the framework work with the demo shop its sample tests use. Optionally: other environments, what tests should be careful with, and where the app's source code is, for the QA agents.
+2. **Where the tests run:** on GitHub (scheduled runs, checked pull requests, the portal, a wiki) or locally, and whether you want the QA agents.
+3. **GitHub,** for tests that run there: your repository or a new one the setup creates, public or private, when the tests run on their own, and the portal's title.
+4. **The login:** a username and password, another way, or none for now; which users, where they come from, and where the setup can read how your login works (the app's source, its API docs, or you).
 
-Then it shows every choice in one table and the changes, and writes nothing before your OK: `simpright init` and `simpright apply`, each after a dry run; `doctor`, the typecheck, the validator and a first test run; your README, CLAUDE.md and the wiki's first page; a commit; and the GitHub settings, one at a time.
+Everything else has a default: the folders, the branch, the test runs and their times, the portal's pages, the health threshold, Node.js. The summary shows each one, and you can change any of them there.
+
+Then it shows the changes, and writes nothing before your OK: `simpright init` and `simpright apply`, each after a dry run; `doctor`, the typecheck, the validator and a first test run; your README, CLAUDE.md and the wiki's first page; a commit; and on GitHub the new repository, if you asked for one, and its settings from one list.
 
 **By hand** it's the same commands. An answers file says what `init` changes ([its format](../packages/simpright#what-init-does)):
 
@@ -60,18 +59,18 @@ npm install                                          # when apply says the kit's
 npx simpright doctor
 ```
 
-Run `/simpright-setup` again later to turn a part on or off, change the runs or the portal, or point the agents' exemplars at your own files.
+Run `/simpright-setup` again later to turn a part on or off, add a login, change the runs or the portal, or point the agents' exemplars at your own files.
 
 ## 4. Your app
 
 - **URLs and environments:** `src/envs/TEST.json`, and another file per environment (`src/envs/STAGING.json`), picked with `TEST_ENV` ([configuration](https://github.com/Zaytsman/SimpRightTemplate/blob/main/docs/framework/02-configuration.md)).
-- **Test ids:** the attribute your app marks elements with for tests (`data-test`, `data-testid`, ...), in `src/config/project.ts`. `npm run inspect:ui -- <path>` shows which elements carry it ([the page inspector](https://github.com/Zaytsman/SimpRightTemplate/blob/main/docs/framework/11-page-inspector.md)).
+- **Test ids:** the attribute your app marks elements with for tests (`data-test`, `data-testid`, ...), in `src/config/project.ts`. `npm run inspect:ui -- <path>` shows which elements carry it, and says when the page uses another common one ([the page inspector](https://github.com/Zaytsman/SimpRightTemplate/blob/main/docs/framework/11-page-inspector.md)).
 - **The login** is `src/config/project.ts` ([the project file](https://github.com/Zaytsman/SimpRightTemplate/blob/main/docs/framework/02-configuration.md#the-project-file)):
   - `init` writes two presets: `none`, and `bearer`, an API login endpoint that returns a token (its path, body fields, token field, lifetime, and the `localStorage` key a logged-in page keeps it under);
   - the setup writes the other cases with you: a token in a cookie, a login page only (`uiLogin`, with `"uiAuthMode": "storageState"` in the env file), users created for each run (`beforeRun`);
   - single sign-on, multi-factor login or a captcha can't be scripted: ask the app's team for a test login (a token endpoint for tests, a test user without the second factor).
 - **Roles and users:** the roles in `src/config/roles.ts` and in `simpright.yml` (`roles`); each role's user in the env file, with `${VAR}` placeholders whose values live in `.env` on your machine (never committed) and in repository secrets on CI, named in `ci.secrets`. Set them with `gh secret set <NAME>` or on GitHub, never in a chat.
-- **What tests should know about the app:** what does lasting harm (failed logins that lock a shared account, data that can't be deleted) and how it misbehaves for a while (a data reset, a rate limit, a cache, a slow area). Write it in your `CLAUDE.md` and, with the agents, one sentence each in `agents.liveApi`: the harm in `dangerous`, which the agents never do, the rest in `transient`, so they tell those failures from bugs. The setup sorts round 1's notes that way.
+- **What tests should know about the app:** what does lasting harm (failed logins that lock a shared account, data that can't be deleted) and how it misbehaves for a while (a data reset, a rate limit, a cache, a slow area). Write it in your `CLAUDE.md` and, with the agents, one sentence each in `agents.liveApi`: the harm in `dangerous`, which the agents never do, the rest in `transient`, so they tell those failures from bugs. The setup sorts what you tell it that way.
 
 ## 5. Your first tests
 
@@ -97,11 +96,11 @@ With the CI part, `apply` writes the workflows from `simpright.yml` ([the CI par
 
 | Run | Layer | When |
 |---|---|---|
-| UI regression, API regression | `ui`, `api` | weekdays, at :15 past an hour (UTC), feeding the portal's trends |
+| API regression, UI regression | `api`, `ui` | weekday nights, 02:15 and 04:15 in your time zone (written in UTC), feeding the portal's trends |
 | Smoke | both | by hand: the `@smoke` tests |
 | Custom UI, Custom API | `ui`, `api` | by hand, with an area picked at the start |
 
-Your own runs are `runs` entries: a schedule in UTC, a grep, folders, an area picker, the reports to keep. A run's workflow file name is fixed once it has run, because GitHub numbers runs per file.
+Your own runs are `runs` entries: a schedule in UTC, a grep, folders, an area picker, the reports to keep. A run's workflow file name is fixed once it has run, because GitHub numbers runs per file. A run that finds no test, as in a new project, passes with a warning, and the portal shows it as "No tests".
 
 **The GitHub settings,** in this order ([the setup's list](../plugins/simpright/shared/github.md), each with its check, click path and `gh` command): Actions allowed to run the kit's actions; the wiki's first page; the push (and the work branch, if you have one); the secrets; a first test run, which creates `gh-pages`; Pages from `gh-pages`; pull requests from Actions, for submitted scenarios; and last a ruleset, so changes reach the default branch only through pull requests that pass `verify`.
 

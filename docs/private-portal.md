@@ -21,7 +21,7 @@ It fetches the newest portal, serves it on http://127.0.0.1:4173/, only to your 
 
 - **Who can:** anyone who can read the repository. It uses your own git access, so there's no token to set up.
 - **On disk:** nothing but what git fetches. The files are served from the branch, with no copy of the site in your project.
-- **Offline:** it shows the portal as last fetched, and says so. The charts and the fonts still come from the internet.
+- **Offline:** it shows the portal as last fetched, and says so. The portal's pages load nothing from outside the site, the charts and the fonts included.
 - `npm run portal:open -- --port 8080` takes another port, and `-- --no-open` only prints the address.
 
 `npm run portal:open` comes with the portal part (`simpright apply` writes it). Without it: `npx simpright-portal open`.

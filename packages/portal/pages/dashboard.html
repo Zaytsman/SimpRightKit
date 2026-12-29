@@ -4,40 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Automation Portal</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <!-- The README banner's logo, inline: the publish copies only this file, so there's no favicon file on the site. -->
+  <link rel="stylesheet" href="portal-assets/fonts.css">
+  <!-- The README banner's logo, inline, so it needs no file of its own. -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='10' fill='%233fb950'/%3E%3Cpath d='M11 23l8 8l15-17' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <!-- Pinned with its hash; deferred, so the page and its data load while it downloads. -->
-  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
+  <!-- Deferred, so the page and its data load while it downloads. -->
+  <script defer src="portal-assets/chart.umd.min.js"></script>
+  <script>
+    // theme.js: src/site.ts puts it here.
+  </script>
   <style>
-    /* The palette of the README banner (.github/assets/banner-dark.svg): GitHub's dark greys and greens. */
-    :root {
-      --bg: #0d1117;
-      --bg-end: #0e1813;
-      --surface: #161b22;
-      --surface-2: #21262d;
-      --line: #30363d;
-      --line-soft: #21262d;
-      --text: #e6edf3;
-      --text-strong: #f0f6fc;
-      --muted: #9198a1;
-      --green: #3fb950;
-      --green-hover: #56d364;
-      --green-bg: rgba(63, 185, 80, 0.12);
-      --green-line: rgba(63, 185, 80, 0.4);
-      --red: #f85149;
-      --red-text: #ffa198;
-      --red-bg: rgba(248, 81, 73, 0.1);
-      --red-line: rgba(248, 81, 73, 0.4);
-      --amber: #d29922;
-      --amber-text: #e3b341;
-      --amber-bg: rgba(210, 153, 34, 0.12);
-      --amber-line: rgba(210, 153, 34, 0.4);
-      --blue: #58a6ff;
-      --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
-    }
+    /* theme.css: src/site.ts puts it here. */
 
     * { box-sizing: border-box; }
 
@@ -47,7 +23,7 @@
     body {
       margin: 0;
       line-height: 1.5;
-      font-family: 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-family: var(--sans);
       min-height: 100vh;
       background-color: var(--bg);
       background-image: linear-gradient(180deg, var(--bg) 0%, var(--bg-end) 100%);
@@ -73,7 +49,7 @@
       overflow-y: auto;
       padding: 28px 20px;
       border-right: 1px solid var(--line-soft);
-      background: rgba(13, 17, 23, 0.85);
+      background: var(--panel);
       display: flex;
       flex-direction: column;
       gap: 28px;
@@ -86,8 +62,11 @@
       text-decoration: none;
     }
     .brand svg { flex: none; }
+    .brand > span { min-width: 0; }
     .brand-name {
       display: block;
+      /* A long word, such as a repository's name, wraps instead of widening the side panel. */
+      overflow-wrap: anywhere;
       font-size: 22px;
       font-weight: 700;
       line-height: 1.1;
@@ -124,7 +103,7 @@
       padding: 10px 12px;
       border-radius: 8px;
       border: 1px solid transparent;
-      background: rgba(240, 246, 252, 0.03);
+      background: var(--tint-2);
       color: var(--text);
       font-size: 14px;
       font-weight: 600;
@@ -133,14 +112,14 @@
     }
     .side-link:hover {
       color: var(--text);
-      background: rgba(240, 246, 252, 0.06);
+      background: var(--tint-4);
       border-color: var(--line);
     }
     .side-link svg { flex: none; color: var(--muted); }
     .side-link .text { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
     .side-link .sub { font-size: 12px; font-weight: 400; color: var(--muted); }
     /* A run with no report yet: no link, so it doesn't light up. */
-    .side-link.no-report:hover { background: rgba(240, 246, 252, 0.03); border-color: transparent; }
+    .side-link.no-report:hover { background: var(--tint-2); border-color: transparent; }
 
     /* A family's latest run: green healthy or without failures, red unhealthy or with failures, grey unknown. */
     .run-dot {
@@ -150,8 +129,8 @@
       flex: none;
       background: var(--muted);
     }
-    .run-dot.good { background: var(--green); }
-    .run-dot.bad { background: var(--red); }
+    .run-dot.good { background: var(--good); }
+    .run-dot.bad { background: var(--bad); }
 
     .side-note {
       margin: auto 0 0;
@@ -198,8 +177,8 @@
     }
     .button:hover {
       color: var(--text-strong);
-      background: #292e36;
-      border-color: #8b949e;
+      background: var(--surface-3);
+      border-color: var(--line-bright);
     }
     .button svg { flex: none; color: var(--green); transition: transform .2s ease; }
     .button[aria-expanded="true"] svg { transform: rotate(180deg); }
@@ -267,7 +246,7 @@
       display: block;
       height: 100%;
       width: 0;
-      background: var(--green);
+      background: var(--good);
     }
 
     /* Sections */
@@ -364,7 +343,7 @@
       color: var(--text);
     }
     td.issue-text { color: var(--muted); }
-    tbody tr:hover td { background: rgba(240, 246, 252, 0.02); }
+    tbody tr:hover td { background: var(--tint-1); }
     .area-chip {
       display: inline-block;
       padding: 2px 8px;
@@ -418,8 +397,8 @@
       border-radius: 3px;
       background: var(--surface-2);
     }
-    .run-strip span.good { background: var(--green); }
-    .run-strip span.bad { background: var(--red); }
+    .run-strip span.good { background: var(--good); }
+    .run-strip span.bad { background: var(--bad); }
 
     .run-list {
       list-style: none;
@@ -444,8 +423,8 @@
     }
     .run-link:hover { color: var(--text); border-color: var(--line); }
     .run-link .run-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-    .run-link .run-result { font-family: 'IBM Plex Sans', sans-serif; font-size: 12px; color: var(--muted); }
-    .run-link .open { font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; color: var(--green); }
+    .run-link .run-result { font-family: var(--sans); font-size: 12px; color: var(--muted); }
+    .run-link .open { font-family: var(--sans); font-weight: 600; color: var(--green); }
     .run-empty { color: var(--muted); font-size: 14px; padding: 4px 0; }
 
     .footer-note {
@@ -461,9 +440,11 @@
       .chart-grid { grid-template-columns: 1fr; }
     }
 
-    /* The side panel moves above the content, its link lists side by side. */
+    /* The side panel moves above the content, its link lists side by side, and the theme switch up next to the brand. */
     @media (max-width: 900px) {
-      .page { grid-template-columns: minmax(0, 1fr); }
+      .page { position: relative; grid-template-columns: minmax(0, 1fr); }
+      .theme-switch { position: absolute; top: 30px; right: 20px; }
+      .sidebar .brand { padding-right: 48px; }
       .sidebar {
         position: static;
         height: auto;
@@ -479,6 +460,7 @@
 
     @media (max-width: 600px) {
       .sidebar { grid-template-columns: 1fr; padding: 20px 16px; }
+      .theme-switch { top: 22px; right: 16px; }
       .intro h1 { font-size: 28px; }
       .status-row, .status-row.cards-3, .status-row.cards-2 { grid-template-columns: 1fr; }
       .stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -531,7 +513,10 @@
 
     <main class="content">
       <section class="intro">
-        <h1>Automation Portal</h1>
+        <div class="top-row">
+          <h1>Automation Portal</h1>
+          <button type="button" class="theme-switch" hidden></button>
+        </div>
         <div class="actions">
           <!-- Coverage elements stay hidden until latest/api-coverage/totals.json exists (the coverage tool is optional). -->
           <a class="button" data-coverage hidden href="latest/api-coverage/" target="_blank" rel="noreferrer">API coverage</a>
@@ -675,15 +660,10 @@
   </div>
 
   <script>
-    // The page's colors, for the charts (Chart.js draws on a canvas, so it can't read the CSS variables).
-    const COLORS = {
-      green: '#3fb950',
-      red: '#f85149',
-      blue: '#58a6ff',
-      muted: '#9198a1',
-      text: '#e6edf3',
-      grid: 'rgba(240, 246, 252, 0.08)'
-    };
+    // The theme's colors, for the charts (Chart.js draws on a canvas, so it can't read the CSS variables itself).
+    const themeColor = (name) => getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim();
+    const readColors = () => Object.fromEntries(['green', 'red', 'blue', 'muted', 'text', 'grid'].map((name) => [name, themeColor(name)]));
+    let COLORS = readColors();
 
     // A layer's latest regression is healthy when its failure rate is at or below its threshold (portal.json
     // healthThreshold), so a threshold of 0 means healthy only without failures.
@@ -747,11 +727,14 @@
     }
 
     // A chart animates its lines in, unless the reader's system asks for reduced motion. The screenshot tests ask for
-    // it too, so they compare the charts as drawn, not a frame of their animation.
+    // it too, so they compare the charts as drawn, not a frame of their animation. A chart that replaces the one on its
+    // canvas (in another theme's colors) is there at once.
     function createChart(canvasId, labels, datasets, options) {
       const ctx = document.getElementById(canvasId).getContext('2d');
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      return new Chart(ctx, { type: 'line', data: { labels, datasets }, options: reducedMotion ? { ...options, animation: false } : options });
+      const drawn = Chart.getChart(ctx);
+      drawn?.destroy();
+      const still = drawn || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      return new Chart(ctx, { type: 'line', data: { labels, datasets }, options: still ? { ...options, animation: false } : options });
     }
 
     // The line is in minutes; a point's tooltip says the duration as the section's cards do.
@@ -1031,8 +1014,8 @@
       return series[series.length - 1].failureRate <= threshold;
     }
 
-    // The status card's chip and the regression's dot in Latest reports. A latest run that ran no tests (a filter that
-    // matched none fails the run with "No tests found") is neither healthy nor unhealthy.
+    // The status card's chip and the regression's dot in Latest reports. A latest run that ran no tests (a new project
+    // has none, or a filter matched none) is neither healthy nor unhealthy.
     function updateStatus(layer, family, series, threshold) {
       const chip = document.getElementById(`${layer}-status`);
       if (series.length === 0) return;
@@ -1095,7 +1078,8 @@
     }
 
     // Show trends / Hide trends: the charts of a regression are created the first time they're shown,
-    // so Chart.js measures a visible canvas, and only when Chart.js has loaded (chartsReady).
+    // so Chart.js measures a visible canvas, and only when Chart.js has loaded (chartsReady). A change of theme draws
+    // them again in its colors.
     function bindTrendToggles(seriesByLayer, chartsReady, thresholds) {
       const built = new Set();
       document.querySelectorAll('[data-trends]').forEach((button) => {
@@ -1111,8 +1095,13 @@
           built.add(layer);
           await chartsReady;
           const series = await seriesByLayer[layer];
-          createFailureRateChart(`${layer}FailureRateChart`, series, thresholds[layer] ?? DEFAULT_THRESHOLD);
-          createDurationChart(`${layer}DurationChart`, series);
+          const drawCharts = () => {
+            COLORS = readColors();
+            createFailureRateChart(`${layer}FailureRateChart`, series, thresholds[layer] ?? DEFAULT_THRESHOLD);
+            createDurationChart(`${layer}DurationChart`, series);
+          };
+          drawCharts();
+          window.addEventListener('themechange', drawCharts);
         });
       });
     }

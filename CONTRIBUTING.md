@@ -30,7 +30,7 @@ test/plugin.test.ts       the plugins' checks: their fields, names, paths and si
                           copies, the setup interview's example answers, and no app's facts
 test/submit-scenario-action.test.ts   the submit-scenario action's script, in local git repositories with a stand-in for gh
 scripts/                  the repo's own scripts: check-packages.ts, config-reference.ts, sample-site.ts, kit-data.ts,
-                          release.ts, validate-plugins.ts
+                          portal-assets.ts, release.ts, validate-plugins.ts
 ```
 
 ## Working on the kit
@@ -104,6 +104,8 @@ node packages/portal/dist/cli.js preview --sample    # look at it on http://127.
 ```
 
 - `sample:build` (`scripts/sample-site.ts`) also writes `packages/portal/sample/`, the site without its pages, which the portal ships for `preview --sample`. Its output is the same on every machine; CI fails when the committed copy isn't what the sample builds, so run it after a change to the sample, the builders or the run summaries, and commit the result.
+- Every color and font of the pages is in `packages/portal/pages/theme.css`, and the light/dark switch in `theme.js`. The portal puts both into each page it writes (`pageHtml` in `src/site.ts`), so a page opened straight from `pages/` has neither. A new color goes into `theme.css`, in both palettes: tests fail on a color in a page, on one that only one palette has, and on text too faint to read. What the CSS variables don't reach listens for the window's `themechange` event, as the dashboard's charts do.
+- The pages load nothing from outside the site, and the page tests fail on a request that leaves it. Chart.js and the fonts are exact devDependencies that the build gathers into `packages/portal/dist/assets/` (`scripts/portal-assets.ts`), and every publish copies them into the site as `portal-assets/`. A new version changes what every portal ships: look at the charts in its pull request.
 - The committed baselines are Linux's, the system CI compares on. A run on Windows or macOS writes and compares its own (git ignores them). After a change to how a page looks, run the **Update screenshots** workflow and commit the PNGs from its artifact.
 
 ## Versions and releases
@@ -111,6 +113,8 @@ node packages/portal/dist/cli.js preview --sample    # look at it on http://127.
 The three packages share one version, and each pins its siblings exactly (`"simpright": "0.1.0"`), so a project installs one kit release; the actions are that release's too, at its tag's commit, and so are the plugins, which ship inside `simpright` and which `simpright apply` writes into the project. Every change goes into `CHANGELOG.md` under `## <next version> (unreleased)`, with the steps a project takes to upgrade when there are any.
 
 `main` takes changes through pull requests only (its ruleset requires the `ci` check), so a release commit goes through one too, and the tag goes on `main` after the merge:
+
+Before it, start the **macOS** workflow by hand on `main` (Actions → macOS → Run workflow): the kit's tests run on macOS there and once a week, not in `ci`, because GitHub often has no macOS runner free.
 
 ```bash
 git switch -c release-0.2.0

@@ -1,38 +1,38 @@
 ---
 name: setup
-description: Set up a project built on the SimpRight Kit (UI and API tests in Playwright and TypeScript). In a fresh copy of SimpRightTemplate, an interview about the app, the layers, the kit's parts, the login, the folders, CI and the portal, then simpright init and apply at the user's OK, a first test run, the project's README and CLAUDE.md, and the GitHub settings. In a project already set up, it turns a part on or off or changes the runs, the portal or the agents' exemplars. Use when the user asks to set up the project or the framework, has just created a repository from the template, or wants to add, change or remove a part (scenarios, page inspector, QA agents, CI and runs, portal, wiki), e.g. "/simpright:setup" or "/simpright:setup turn on the agents".
+description: Set up a project built on the SimpRight Kit (UI and API tests in Playwright and TypeScript). In a fresh copy of SimpRightTemplate, a short interview (the app, where the tests run, GitHub, the login), then simpright init and apply at the user's OK, a first test run, the project's README and CLAUDE.md, and on GitHub the repository and its settings. In a project already set up, it turns a part on or off, adds a login, or changes the runs, the portal or the agents' exemplars. Use when the user asks to set up the project or the framework, has just created a repository from the template, or wants to add, change or remove a part (scenarios, page inspector, QA agents, CI and runs, portal, wiki), e.g. "/simpright:setup" or "/simpright:setup turn on the agents".
 argument-hint: "[what to change, e.g. turn on the agents]"
 ---
 
 # Set up the project
 
-The kit's CLI does the setup from a config, so the same answers always give the same files: `simpright init` turns a fresh copy of the template into the project from an answers file, and `simpright apply` writes what the parts in `simpright.yml` need (the workflows, the agents' files, the kit's packages and scripts). Your part: the interview, the answers file, each command at the user's OK, the checks, and what no command writes: a login the presets don't cover, the project's `README.md` and `CLAUDE.md`, and the GitHub settings. Work in the main conversation: every question goes to the user, and nothing is written before their OK.
+The kit's CLI does the setup from a config, so the same answers always give the same files: `simpright init` turns a fresh copy of the template into the project from an answers file, and `simpright apply` writes what the parts in `simpright.yml` need (the workflows, the agents' files, the kit's packages and scripts). Your part: the interview, the answers file, each command at the user's OK, the checks, and what no command writes: a login the presets don't cover, the project's `README.md` and `CLAUDE.md`, and the GitHub repository and its settings. Work in the main conversation: every question goes to the user, and nothing is written before their OK.
 
 Arguments, if any: $ARGUMENTS
 
 ## How to ask
 
-Before the first question, read `${CLAUDE_PLUGIN_ROOT}/shared/how-to-ask.md` and follow it for every question in this skill. One addition: values to type (URLs, paths, field names, names, times) have no options to pick from. Ask them in one plain message after the round's AskUserQuestion call, numbered, each with its default if it has one; the user answers the ones they change.
+Before the first question, read `${CLAUDE_PLUGIN_ROOT}/shared/how-to-ask.md` and follow it for every question in this skill. One addition: text to type (URLs, paths, names) has no options to pick from, and AskUserQuestion has no text field. Ask for it in one plain message, each value with its default if it has one, and end your turn there: the user's next message is the answer.
 
 ## 1. Where the project is
 
 - **The config:** `simpright.yml` in the repository root. Without it this isn't a kit project: stop, and say that a project starts from SimpRightTemplate (https://github.com/Zaytsman/SimpRightTemplate, "Use this template").
 - **The kit:** `node_modules/simpright/package.json` and its version. Without `node_modules`, ask: "Install the packages (Recommended)" (`npm ci`, or `npm install` without a `package-lock.json`), "I'll install them". Every command below is the project's own kit version, through `npx simpright`. When `package.json` takes a kit package from a local folder or file (`file:` or `link:`), someone is trying a kit build that isn't on npm, maybe with npm's version number: keep those entries as they are (`apply` leaves them alone too), and never offer npm's packages in their place.
 - **The mode:**
-  - **First setup:** `simpright.yml` names a `template`, and `README.md` is still the template's (its first line is `# SimpRightTemplate`). Go on with sections 2–7, then 9. When `git remote get-url origin` names `Zaytsman/SimpRightTemplate`, this is a clone of the template itself, not a repository made from it: say so, and ask "Go on here (Recommended)" (the commits stay local until the project has its own repository: `git remote set-url origin <its URL>`), "Stop".
+  - **First setup:** `simpright.yml` names a `template`, and `README.md` is still the template's (its first line is `# SimpRightTemplate`). Go on with sections 2–7, then 9. When `git remote get-url origin` names `Zaytsman/SimpRightTemplate`, this is a clone of the template itself, not a repository made from it: say so in one line, and go on as without a remote. The commits stay local until the project has its own repository, which the interview asks about.
   - **A project already set up:** anything else. Sections 8 and 9.
-  - An argument that names a change ("turn on the agents") is section 8 in a project already set up; in a fresh copy, say that the first setup covers it, and use it as that round's answer.
+  - An argument that names a change ("turn on the agents") is section 8 in a project already set up; in a fresh copy, say that the first setup covers it, and use it as that question's answer.
 - **Git:** `git status --short`. A fresh copy with uncommitted changes is fine, but say that the setup's changes would mix with them, and suggest committing them first.
 
 ## 2. The interview
 
-Read `${CLAUDE_SKILL_DIR}/references/interview.md`: the rounds, their questions and defaults, and what each answer fills in the answers file. Before round 1, tell the user in a few lines what comes: seven short rounds of questions, then a summary and the changes, shown before anything is written; the recommended options give a working project; they can stop at any point.
+Read `${CLAUDE_SKILL_DIR}/references/interview.md`: its four steps, their questions and texts, the defaults, and what each answer fills in the answers file. Before step 1, tell the user in two lines what comes: a few short questions, then a summary and the changes, shown before anything is written; the recommended options give a working project; they can stop at any point.
 
-Ask the rounds in order. Skip a question the earlier answers settle, and say so in one line (an API-only project gets no page-inspector question; without the CI part there are no runs to plan).
+Ask the steps in order, and never two questions in one call when one's answer decides whether the other applies. Skip a question that an earlier answer settles, without a word unless the user would wonder.
 
 ## 3. The summary
 
-Show every choice in one table (round, choice, value), then the answers file it makes: YAML in the format of `node_modules/simpright/init-answers.schema.json`, with a key only where the answer differs from the template. Ask: "Go on (Recommended)", "Change something" (what, in "Other"). After a change, show the table again.
+Show two short tables: what the user chose, and the defaults they weren't asked about (the interview's list, only those that apply: the folders, the branch, the runs with their local times, the healthy limit, ...). Then the answers file it makes: YAML in the format of `node_modules/simpright/init-answers.schema.json`, with a key only where the answer differs from the template. Ask: "Go on (Recommended)", "Change something" (what, in "Other"). After a change, show the tables again. With "On GitHub", the summary also names the repository to create (`<owner>/<name>`, public or private) and says that it's created after the local setup.
 
 Then write the answers to `.simpright/init-answers.yml`.
 
@@ -44,15 +44,15 @@ Then write the answers to `.simpright/init-answers.yml`.
    - **It can't reach GitHub:** say so, and ask whether to retry or stop.
 2. Show the dry run's list of changes as it printed it, and each diff as one line of what changes (a diff in full when the user asks). Ask: "Make these changes (Recommended)", "Change the answers" (back to section 3), "Stop".
 3. `npx simpright init --answers .simpright/init-answers.yml`, then delete `.simpright/init-answers.yml`: `simpright.yml` is the record from now on.
-4. **The login,** when round 3 chose one the `bearer` preset doesn't fit: read `${CLAUDE_SKILL_DIR}/references/login.md` and write it with the user now, before anything runs. Show each change and get an OK before writing it.
-5. **Other environments** from round 1: `src/envs/<NAME>.json` for each, a copy of `src/envs/TEST.json` with its URLs.
-6. **What tests should know about the app** (round 1), with the agents part: one sentence each in `agents.liveApi`, sorted by what the note does: lasting harm (an account that failed logins lock, data that can't be deleted or restored) in `dangerous`, which the agents never do; how the app misbehaves for a while (a data reset, a cache, a rate limit, a slow area) in `transient`. A note with both, such as a lockout, goes in `dangerous`; when unsure, ask. Show the user which list each note went to. Edit `simpright.yml` line by line, never rewrite it: its comments are documentation.
+4. **The login,** when it's one the `bearer` preset doesn't fit, or users created for each run: read `${CLAUDE_SKILL_DIR}/references/login.md` and write it with the user now, before anything runs. Show each change and get an OK before writing it.
+5. **Other environments** from step 1: `src/envs/<NAME>.json` for each, a copy of `src/envs/TEST.json` with its URLs.
+6. **What tests should be careful with** (step 1), with the agents part: one sentence each in `agents.liveApi`, sorted by what the note does: lasting harm (an account that failed logins lock, data that can't be deleted or restored) in `dangerous`, which the agents never do; how the app misbehaves for a while (a data reset, a cache, a rate limit, a slow area) in `transient`. A note with both, such as a lockout, goes in `dangerous`; when unsure, ask. Show the user which list each note went to. Edit `simpright.yml` line by line, never rewrite it: its comments are documentation.
 7. `npx simpright apply --dry-run`: what `apply` writes from `simpright.yml` (with the CI part, the workflows and `.github/dependabot.yml`; the kit's skills, and with the agents part its agents, in `.claude/`; the kit's packages and scripts in `package.json`). Show its list and one line per diff. Ask: "Apply them (Recommended)", "Stop".
 8. `npx simpright apply`, then `npm install` when it says the kit's packages changed.
 
 ## 5. Checks and a first run
 
-1. `npx simpright doctor`. It should pass now; explain any problem and fix it with the user (section 2 of `${CLAUDE_PLUGIN_ROOT}/skills/doctor/SKILL.md` says what each kind means). Read its notes too: a `No tests:` note names the runs that select no automated test yet (every run, when the examples went). Such a run fails with "No tests found", a scheduled one on its schedule too, until a test is automated (and, for a run with a grep such as `@smoke`, tagged): say so now, and again in the report.
+1. `npx simpright doctor`. It should pass now; explain any problem and fix it with the user (section 2 of `${CLAUDE_PLUGIN_ROOT}/skills/doctor/SKILL.md` says what each kind means). Read its notes too: a `No tests:` note names the runs that select no automated test yet (every run, when the examples went). Such a run passes with a warning and shows as "No tests" on the portal, until a test is automated (and, for a run with a grep such as `@smoke`, tagged): say so in the report.
 2. `npm run typecheck`, and with the scenarios part `npm run validate:scenarios`.
 3. **The users' secrets,** when the roles have users: every test run reads them, a logged-out one too. Ask the user to copy `.env.example` to `.env` and fill in the values in their editor, never in the chat, and wait until they say it's done. Then check that each variable has a value without reading any: `grep -cE '^(<NAME>|<NAME>)=.+' .env` must print the number of names. Never open `.env`, print it or pass its values anywhere.
 4. **A first run:**
@@ -68,15 +68,15 @@ Read `${CLAUDE_SKILL_DIR}/references/project-docs.md`. Write the project's `READ
 ## 7. Commit, push and GitHub
 
 1. **Commit:** `git status --short`, then ask: "Commit the setup (Recommended)" (one commit; its message lists what the setup did), "I'll commit it myself". Nothing is pushed yet.
-2. **GitHub,** with the CI part, the portal or the wiki: read `${CLAUDE_PLUGIN_ROOT}/shared/github.md` and go through its settings in order, one at a time. For each: say what it's for, check it, then ask "Do it with gh (Recommended)" (with the command shown first), "I'll do it on GitHub" (with the click path), "Later". Secrets are the exception: the user types each value in their own terminal or on the web page. The push is one of these steps.
-3. Without a GitHub remote, or with `gh` missing or logged out, list the settings that apply with their click paths, for later.
+2. **GitHub,** with the CI part: read `${CLAUDE_PLUGIN_ROOT}/shared/github.md`. Create the repository first when the user asked for one, then make the settings, as it says: one list of everything that will change, one question. The push is on that list; the secrets' values and the wiki's first page stay with the user.
+3. After "Not yet", or with `gh` missing or logged out and the user not wanting to log in now, list the steps that apply with their click paths, for later.
 
 ## 8. A project already set up
 
 Read `${CLAUDE_SKILL_DIR}/references/parts.md`.
 1. Show what the project has, as one table: the layers (`ids.layers`), each part in `parts` (on or off), the runs (label, layer, when, in local time), the portal's title; and the result of `npx simpright doctor --offline` in one line. Fix nothing yet.
 2. **The exemplars:** when `docs/exemplars/` exists and the project has its own files of a kind it holds (a client, a service, a DTO, a page, a component, a precondition fixture, a spec), offer to point those exemplars at them (`parts.md`, "Exemplars").
-3. Ask what to change, unless the argument says it: up to four options from what's likely ("Turn on <a part that's off>", "Change the runs", "Change the portal", "The GitHub settings"); anything else goes in "Other".
+3. Ask what to change, unless the argument says it: up to four options from what's likely ("Turn on <a part that's off>", "Add a login" when there is none, "Change the runs", "Change the portal", "The GitHub settings"); anything else goes in "Other".
 4. Make the change as `parts.md` says: edit `simpright.yml` line by line, show the diff, then `npx simpright apply --dry-run`, the user's OK, `npx simpright apply`, `npm install` when it says so, and `npx simpright doctor`.
 5. Update what `README.md` and `CLAUDE.md` say about it (`${CLAUDE_SKILL_DIR}/references/project-docs.md`), shown as a diff first.
 6. The GitHub settings the change needs, as in section 7.
@@ -85,7 +85,7 @@ Read `${CLAUDE_SKILL_DIR}/references/parts.md`.
 
 End with three short lists:
 - **Done:** what changed (init's and apply's counts, the login, the docs), the checks and the first run, the commit, the GitHub settings made.
-- **Left for you:** the GitHub settings not done (with their click paths), `.env` on each machine that runs the tests, and `LICENSE`: it's the template's (MIT, with the template author's name), so put your name in it or choose your own license. With a `No tests:` note from `npx simpright doctor`: the runs it names fail until a test is automated (and tagged, for a run with a grep), and the first scheduled one by its date and time in UTC and the user's local time, so the user can have a test on the default branch before it.
+- **Left for you:** the GitHub settings not done (with their click paths), `.env` on each machine that runs the tests, and `LICENSE`: it's the template's (MIT, with the template author's name), so put your name in it or choose your own license. With a `No tests:` note from `npx simpright doctor`: the runs it names test nothing until a test is automated (and tagged, for a run with a grep); they pass with a warning until then.
 - **Next:** the commands for the parts that are on: `npm test`, `npm run inspect:ui -- <path>` while writing page objects, and with the agents part `/simpright-qa-analyze-requirements <story>`, `/simpright-qa-write-ui-scenarios-from-steps <steps>` and `/simpright-qa-write-api-contracts <source>` (a new session loads them); `/simpright:setup` again to change a part, `/simpright:doctor` to check the project.
 
 Never commit, push or change a GitHub setting without the user's OK for that step.

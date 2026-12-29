@@ -9,6 +9,7 @@ import { sampleProject, type Project } from '../../../test/helpers.ts';
 import { buildPages } from '../src/build-pages.ts';
 import { preview } from '../src/preview.ts';
 import { publishRun } from '../src/publish-run.ts';
+import { pageHtml, type PageFile } from '../src/site.ts';
 
 // Where the pages link to, and a fixed build time, as on CI.
 process.env.GITHUB_REPOSITORY = 'Zaytsman/SimpRightKit-sample';
@@ -90,6 +91,7 @@ describe('simpright-portal publish-run', () => {
     assert.deepEqual(portal.runs.map((run: { id: string }) => run.id), ['ui-regression', 'api-regression', 'smoke', 'custom-ui']);
     assert.deepEqual(json('site.json'), { layoutVersion: 1 });
     assert.ok(existsSync(path.join(site, 'index.html')) && existsSync(path.join(site, '.nojekyll')));
+    assert.ok(existsSync(path.join(site, 'portal-assets/fonts.css')), 'a run publishes what the dashboard loads');
   });
 
   it("tells the dashboard which runs have a report and whether there's coverage, so a fresh site links and loads only those", () => {
@@ -159,6 +161,77 @@ describe('simpright-portal publish-run', () => {
   });
 });
 
+describe("the pages' theme", () => {
+  const PAGES = path.join(import.meta.dirname, '../pages');
+  const themed: PageFile[] = ['dashboard.html', 'test-cases.html', 'submit-scenario.html', 'bugs.html', 'runs-schedule.html'];
+  const theme = readFileSync(path.join(PAGES, 'theme.css'), 'utf8').replaceAll('\r\n', '\n');
+  const script = readFileSync(path.join(PAGES, 'theme.js'), 'utf8').replaceAll('\r\n', '\n');
+  /** A theme's colors by their variable's name, from its block in theme.css. */
+  const palette = (selector: string) => {
+    const block = theme.slice(theme.indexOf(`    ${selector} {\n`)).split('\n    }\n')[0]!;
+    return Object.fromEntries([...block.matchAll(/--([\w-]+): (#[0-9a-f]{6}|rgba\([^)]+\));/g)].map((match) => [match[1]!, match[2]!]));
+  };
+  const palettes = { dark: palette(':root'), light: palette('[data-theme="light"]') };
+
+  it('has the same colors to set in both themes', () => {
+    assert.ok(Object.keys(palettes.dark).length > 30);
+    assert.deepEqual(Object.keys(palettes.light).sort(), Object.keys(palettes.dark).sort());
+  });
+
+  for (const [name, colors] of Object.entries(palettes)) {
+    it(`is readable in ${name}: text at 4.5:1 (WCAG AA) and marks at 3:1 on their backgrounds`, () => {
+      type Rgb = [number, number, number];
+      const parts = (color: string): { rgb: Rgb; alpha: number } => {
+        const numbers = color.startsWith('#') ? [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16)) : color.match(/[\d.]+/g)!.map(Number);
+        return { rgb: numbers.slice(0, 3) as Rgb, alpha: numbers[3] ?? 1 };
+      };
+      /** A color as it shows over an opaque background. */
+      const over = (color: string, background: Rgb): Rgb => {
+        const { rgb, alpha } = parts(color);
+        return rgb.map((value, i) => value * alpha + background[i]! * (1 - alpha)) as Rgb;
+      };
+      const luminance = (rgb: Rgb) => {
+        const [r, g, b] = rgb.map((value) => (value / 255 <= 0.04045 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4)) as Rgb;
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const contrast = (a: Rgb, b: Rgb) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+      const color = (key: string) => parts(colors[key]!).rgb;
+      const low: string[] = [];
+      const check = (text: string, background: Rgb, where: string, least: number) => {
+        const ratio = contrast(color(text), background);
+        if (ratio < least) low.push(`${text} on ${where}: ${ratio.toFixed(2)}`);
+      };
+      const backgrounds = ['bg', 'bg-end', 'inset', 'surface', 'surface-2'];
+      for (const text of ['text', 'text-strong', 'muted', 'green', 'green-hover', 'red', 'red-text', 'amber', 'amber-text', 'blue', 'blue-text'])
+        for (const background of backgrounds) check(text, color(background), background, 4.5);
+      // A chip's text on its tint, over what the chip stands on.
+      for (const [text, tint] of [['green', 'green-bg'], ['red-text', 'red-bg'], ['amber-text', 'amber-bg'], ['blue-text', 'blue-bg']] as const)
+        for (const background of ['bg', 'bg-end', 'surface']) check(text, over(colors[tint]!, color(background)), `${tint} over ${background}`, 4.5);
+      for (const background of ['green', 'green-hover']) check('on-green', color(background), background, 4.5);
+      for (const mark of ['good', 'bad']) for (const background of ['bg', 'surface', 'surface-2']) check(mark, color(background), background, 3);
+      assert.deepEqual(low, []);
+    });
+  }
+
+  for (const page of themed) {
+    it(`is in ${page}, which has no color of its own`, () => {
+      const written = pageHtml(page).replaceAll('\r\n', '\n');
+      assert.ok(written.includes(theme), 'the written page has theme.css in it');
+      assert.ok(written.includes(script), 'and theme.js');
+      // The brand's logo keeps its colors, in the page and as its icon.
+      const source = readFileSync(path.join(PAGES, page), 'utf8').replace(/<link rel="icon"[^>]*>/g, '').replace(/<svg [^>]*viewBox="0 0 44 44".*?<\/svg>/g, '');
+      assert.deepEqual(source.match(/#[0-9a-f]{3,8}\b(?=[;,'" )])|\b(?:rgb|hsl)a?\(\s*\d/gi) ?? [], [], 'colors belong in theme.css');
+    });
+
+    it(`has every variable ${page} uses`, () => {
+      const defined = new Set([...pageHtml(page).matchAll(/(--[\w-]+):/g)].map((match) => match[1]));
+      const used = new Set([...pageHtml(page).matchAll(/var\((--[\w-]+)\)/g)].map((match) => match[1]));
+      assert.ok(used.size > 5);
+      assert.deepEqual([...used].filter((name) => !defined.has(name)), []);
+    });
+  }
+});
+
 describe('simpright-portal build-pages', () => {
   it('builds the Test Cases page with every layer, the Bugs page and the dashboard', () => {
     silently(() => buildPages(project.root, readConfig(project.root), site));
@@ -185,6 +258,11 @@ describe('simpright-portal build-pages', () => {
     assert.deepEqual(bugs.bugs.map((bug: { id: string }) => bug.id), ['BUG-002', 'BUG-001', 'BUG-003'], 'open bugs first, then by severity');
     assert.deepEqual(bugs.regressions.map((run: { results: string }) => run.results), ['../latest/ui-regression/run-summary.json', '../latest/api-regression/run-summary.json']);
     for (const page of ['index.html', 'test-cases/index.html', 'test-cases/ui/index.html', 'test-cases/api/index.html', 'submit-scenario/index.html', 'bugs/index.html', 'portal.json', 'site.json']) assert.ok(existsSync(path.join(site, page)), page);
+    // Everything the pages load is in the site, the fonts that fonts.css names too.
+    assert.ok(existsSync(path.join(site, 'portal-assets/chart.umd.min.js')));
+    const fonts = [...readFileSync(path.join(site, 'portal-assets/fonts.css'), 'utf8').matchAll(/url\(([^)]+)\)/g)].map((match) => match[1]!);
+    assert.equal(fonts.length, 12);
+    for (const font of fonts) assert.ok(existsSync(path.join(site, 'portal-assets', font)), font);
     const portal = json('portal.json');
     assert.deepEqual([portal.testCases, portal.submitScenario, portal.bugs], [true, true, true], 'the dashboard links the pages');
     const submit = catalog('submit-scenario/submit-data.js', 'window.SUBMIT_SCENARIO');
@@ -327,6 +405,9 @@ describe('simpright-portal preview', () => {
       assert.match(await (await fetch(`${url}/bugs/`)).text(), /<title>Bugs<\/title>/);
       assert.match(await (await fetch(`${url}/runs-schedule/`)).text(), /<title>Runs Schedule<\/title>/);
       assert.equal(((await (await fetch(`${url}/portal.json`)).json()) as { title: string }).title, 'Sample Shop');
+      const font = await fetch(`${url}/portal-assets/fonts/ibm-plex-sans-latin-wght-normal.woff2`);
+      assert.deepEqual([font.status, font.headers.get('content-type')], [200, 'font/woff2'], "the package's fonts, which the sample hasn't");
+      assert.equal((await fetch(`${url}/portal-assets/%2e%2e/cli.js`)).status, 404, 'nothing else of the package');
     });
   });
 });
