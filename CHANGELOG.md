@@ -6,7 +6,7 @@ The kit's packages share one version; each release lists what changed in each of
 
 A shorter setup: it asks for what only you know, and shows the defaults for the rest.
 
-To upgrade from 1.3.x: the three packages at 1.4.0 (one Dependabot pull request, group `simpright-kit`), `npm install`, then `npx simpright apply`, which rewrites the setup's files in `.claude/` and, with the CI part, the actions' pins. Nothing in `simpright.yml` has to change. One behavior does: a test run that finds no test now passes with a warning, where it used to fail.
+To upgrade from 1.3.x: the three packages at 1.4.0 (one Dependabot pull request, group `simpright-kit`), `npm install`, then `npx simpright apply`, which rewrites the setup's files in `.claude/` and, with the CI part, the actions' pins. Nothing in `simpright.yml` has to change. One behavior is different: a test run that finds no test now passes with a warning, where it used to fail. So look at the warnings after you change a run's `paths` or `grep`.
 
 - **The `simpright` plugin** (the setup): the interview has four short steps instead of seven rounds.
   - It starts with your app's URLs, and they decide the layers. `example` sets the project up with the demo shop the sample tests use.
