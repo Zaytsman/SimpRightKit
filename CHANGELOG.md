@@ -2,11 +2,11 @@
 
 The kit's packages share one version; each release lists what changed in each of them.
 
-## 1.4.0 (unreleased)
+## 1.4.0 (2026-12-29)
 
 A shorter setup: it asks for what only you know, and shows the defaults for the rest.
 
-To upgrade from 1.3.x: the three packages at 1.4.0 (one Dependabot pull request, group `simpright-kit`), `npm install`, then `npx simpright apply`, which rewrites the setup's files in `.claude/` and, with the CI part, the actions' pins. Nothing in `simpright.yml` has to change. One behavior does: a test run that finds no test now passes with a warning, where it used to fail.
+To upgrade from 1.3.x: the three packages at 1.4.0 (one Dependabot pull request, group `simpright-kit`), `npm install`, then `npx simpright apply`, which rewrites the setup's files in `.claude/` and, with the CI part, the actions' pins. Nothing in `simpright.yml` has to change. One behavior is different: a test run that finds no test now passes with a warning, where it used to fail. So look at the warnings after you change a run's `paths` or `grep`.
 
 - **The `simpright` plugin** (the setup): the interview has four short steps instead of seven rounds.
   - It starts with your app's URLs, and they decide the layers. `example` sets the project up with the demo shop the sample tests use.
@@ -17,7 +17,7 @@ To upgrade from 1.3.x: the three packages at 1.4.0 (one Dependabot pull request,
   - In a project already set up, it can add a login.
 - **The `run-tests` action:** a run that finds no test passes with a warning on the run's page, and the portal shows it as "No tests". It used to fail with "No tests found", on every schedule of a new project. `doctor`'s `No tests:` note says so.
 - **@simpright/portal:** a long word in the portal's title, such as a repository's name, wraps instead of widening the page.
-- **The kit's checks:** the E2E sets up SimpRightTemplate v1.3.0, the template that ships with kit 1.3 (`e2e/template.json`), and the `upgrade` job moves a copy of v1.2.0 to it: one core file changes, doc 09. The frozen case stays at v1.0.0.
+- **The kit's checks:** the E2E sets up SimpRightTemplate v1.3.0, the template that ships with kit 1.3 (`e2e/template.json`), and the `upgrade` job moves a copy of v1.2.0 to it: one core file changes, doc 09. The frozen case stays at v1.0.0. The tests on macOS run weekly and by hand, in a workflow of their own, instead of on every pull request.
 
 ## 1.3.0 (2026-12-25)
 

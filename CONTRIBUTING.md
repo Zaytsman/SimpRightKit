@@ -114,6 +114,8 @@ The three packages share one version, and each pins its siblings exactly (`"simp
 
 `main` takes changes through pull requests only (its ruleset requires the `ci` check), so a release commit goes through one too, and the tag goes on `main` after the merge:
 
+Before it, start the **macOS** workflow by hand on `main` (Actions → macOS → Run workflow): the kit's tests run on macOS there and once a week, not in `ci`, because GitHub often has no macOS runner free.
+
 ```bash
 git switch -c release-0.2.0
 npm run release -- 0.2.0                 # the versions, the pins, the lockfile, the CHANGELOG date
