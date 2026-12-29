@@ -5,7 +5,7 @@ GitHub Actions composite actions for a Playwright project, plus the workflows `s
 | Action | What it does |
 |---|---|
 | [`setup`](setup/action.yml) | Node.js with the npm cache, `npm ci --ignore-scripts`, an optional private registry for one scope, and the Playwright browsers (cached) |
-| [`run-tests`](run-tests/action.yml) | `playwright test` for a project (`ui`, `api` or `all`), narrowed to paths and a grep; then, optionally, the step-title check (warnings only) |
+| [`run-tests`](run-tests/action.yml) | `playwright test` for a project (`ui`, `api` or `all`), narrowed to paths and a grep; then, optionally, the step-title check (warnings only). A run that finds no test passes with a warning |
 | [`publish-run`](publish-run/action.yml) | The run's report onto the `gh-pages` branch, with the newest runs kept and the dashboard refreshed (`simpright-portal publish-run`) |
 | [`publish-pages`](publish-pages/action.yml) | The Test Cases page, the Bugs page and the dashboard onto `gh-pages` (`simpright-portal build-pages`) |
 | [`submit-scenario`](submit-scenario/action.yml) | A scenario submitted in an issue turned into a pull request, or a comment that says what to fix (`simpright-scenarios add`) |

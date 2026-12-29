@@ -10,7 +10,7 @@
 //   coverage publishing and the runs it keeps; an areaPicker run's area input offers all plus the folders of its
 //   project's tests; a run with a trend runs that layer, one run per layer, with a portal.healthThreshold for each;
 // - with the scenarios part, a note (not a problem: a new project has no tests yet) for each run that selects no
-//   automated scenario, by its project, grep and paths: Playwright then stops with "No tests found" and the run fails;
+//   automated scenario, by its project, grep and paths: such a run tests nothing and passes with a warning;
 // - the reusable workflow declares exactly ci.secrets, and its callers pass them by name;
 // - every workflow step that uses a local action (./.github/actions/<name>) or one of the kit's actions
 //   (Zaytsman/SimpRightKit/actions/<name>) finds it, and passes the action's required inputs and no inputs it doesn't
@@ -544,9 +544,8 @@ function selects(run: Run, scenario: AutomatedScenario): boolean {
 }
 
 /**
- * A note for each run that selects no automated scenario (an areaPicker run as with its default area, all):
- * Playwright then stops with "No tests found" and the run fails, a scheduled one on every schedule. A note, not a
- * problem: a new project has no tests yet.
+ * A note for each run that selects no automated scenario (an areaPicker run as with its default area, all): it tests
+ * nothing, and passes with a warning (actions/run-tests). A note, not a problem: a new project has no tests yet.
  */
 function runsWithoutTests(root: string, config: Config, read: Read): string[] {
   const runs = config.runs ?? [];
@@ -554,20 +553,18 @@ function runsWithoutTests(root: string, config: Config, read: Read): string[] {
   if (!scenarios) return [];
   const empty = runs.filter((run) => !scenarios.some((scenario) => selects(run, scenario)));
   if (empty.length === 0) return [];
-  const fails = (run: Run) => `fails with "No tests found"${run.schedule ? ', on its schedule too,' : ''}`;
   if (scenarios.length === 0) {
-    const scheduled = empty.some((run) => run.schedule) ? ', the scheduled ones on their schedule too,' : '';
-    return [`No tests: no scenario is automated yet, so every run (${listOf(empty.map((run) => run.id))}) fails with "No tests found"${scheduled} until one is.`];
+    return [`No tests: no scenario is automated yet, so every run (${listOf(empty.map((run) => run.id))}) passes with a warning and tests nothing until one is.`];
   }
   return empty.map((run) => {
     const layers = run.project === 'all' ? Object.keys(config.ids.layers) : [run.project];
     const inLayers = scenarios.filter((scenario) => layers.includes(scenario.layer)).length;
     if (inLayers === 0) {
-      return `No tests: ${run.id} selects no automated scenario (no ${layers.map((layer) => layer.toUpperCase()).join(' or ')} scenario is automated yet), so it ${fails(run)} until one is.`;
+      return `No tests: ${run.id} selects no automated scenario (no ${layers.map((layer) => layer.toUpperCase()).join(' or ')} scenario is automated yet), so it passes with a warning and tests nothing until one is.`;
     }
     const filters = [run.grep !== undefined ? `its grep '${run.grep}'` : '', run.paths ? `its paths '${run.paths}'` : ''].filter(Boolean).join(' and ');
     const verb = run.grep !== undefined && !run.paths ? 'matches' : 'match';
-    return `No tests: ${run.id} selects no automated scenario (${filters} ${verb} none of the ${inLayers} automated), so it ${fails(run)} until one does.`;
+    return `No tests: ${run.id} selects no automated scenario (${filters} ${verb} none of the ${inLayers} automated), so it passes with a warning and tests nothing until one does.`;
   });
 }
 
