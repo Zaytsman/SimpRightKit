@@ -2,7 +2,7 @@
 
 The kit's packages share one version; each release lists what changed in each of them.
 
-## 1.4.1 (unreleased)
+## 1.4.1 (2026-12-29)
 
 Fixes from the first live runs of the new setup.
 
