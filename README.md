@@ -25,7 +25,7 @@ The easiest way is to let Claude do it:
    Read https://github.com/Zaytsman/SimpRightKit/blob/main/docs/start-with-claude.md and follow it to start my own test automation project in this folder.
    ```
 
-Claude shows a plan, and at your OK sets up the project, runs its example tests, puts it on GitHub if you want that, and starts the interview about your app. It helps you install Node.js and git when they're missing. [Start with Claude Code](docs/start-with-claude.md) has every step.
+Claude shows a plan, and at your OK copies the template, runs its example tests and starts the interview about your app, which also puts the project on GitHub if you want that. It helps you install Node.js and git when they're missing. [Start with Claude Code](docs/start-with-claude.md) has every step.
 
 **For Claude:** when someone wants to start a project with this kit, follow [docs/start-with-claude.md](docs/start-with-claude.md), not the steps below.
 

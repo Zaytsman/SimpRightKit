@@ -21,7 +21,7 @@ Three commands keep it together: `simpright init` turns a fresh copy of the temp
 
 ## 2. Your repository
 
-**With Claude:** open an empty folder in the Claude app and paste the sentence from [Start with Claude Code](start-with-claude.md). Claude does this section with you, installs what's missing at your OK, and goes on to the setup (section 3). GitHub is optional there and can come later.
+**With Claude:** open an empty folder in the Claude app and paste the sentence from [Start with Claude Code](start-with-claude.md). Claude does this section with you, installs what's missing at your OK, and goes on to the setup (section 3), which can also create the GitHub repository.
 
 **By hand:** you need Node.js 22.18 or later, git, and [Claude Code](https://claude.com/claude-code) (the desktop app, or `claude` in a terminal). The GitHub CLI, `gh`, logged in, lets the setup make the GitHub settings for you.
 
