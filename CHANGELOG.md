@@ -2,7 +2,7 @@
 
 The kit's packages share one version; each release lists what changed in each of them.
 
-## 1.4.0 (unreleased)
+## 1.4.0 (2026-12-29)
 
 A shorter setup: it asks for what only you know, and shows the defaults for the rest.
 
