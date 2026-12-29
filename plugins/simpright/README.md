@@ -6,7 +6,7 @@ The setup and the check of a [SimpRight Kit](https://github.com/Zaytsman/SimpRig
 
 | In a project | As a plugin | What it does |
 |---|---|---|
-| `/simpright-setup [change]` | `/simpright:setup` | In a fresh copy of the template: an interview in seven rounds (the app, the parts, the login and roles, the folders and examples, CI and runs, the portal, GitHub), then `simpright init` and `simpright apply`, each after you've seen its changes; a first test run; the project's README and CLAUDE.md; and the GitHub settings, one at a time. In a project already set up: turns a part on or off, changes the runs or the portal, points the agents' exemplars at your own files |
+| `/simpright-setup [change]` | `/simpright:setup` | In a fresh copy of the template: a short interview (the app, where the tests run, GitHub, the login; the rest has defaults you see before anything is written), then `simpright init` and `simpright apply`, each after you've seen its changes; a first test run; the project's README and CLAUDE.md; and on GitHub the repository, if you don't have one, and its settings, from one list. In a project already set up: turns a part on or off, adds a login, changes the runs or the portal, points the agents' exemplars at your own files |
 | `/simpright-doctor [--offline]` | `/simpright:doctor` | `simpright doctor`, each problem explained with its fix, plus the GitHub settings the parts need (the secrets by name, Actions, Pages, the wiki, the rulesets) checked with `gh`; then the fixes you pick |
 
 ## What it needs
@@ -20,7 +20,7 @@ It reads and writes `simpright.yml` (every key: [the reference](../../docs/simpr
 ## How it works
 
 - **The CLI does the work:** the skill writes the interview's answers to a file for `simpright init --answers`, and later changes go into `simpright.yml` for `simpright apply`. The same answers give the same project, and everything the skill does can be done by hand with the same commands.
-- **You approve each step:** nothing is written before you've seen it, and each commit, push or GitHub setting waits for your yes. Secrets never go through the chat: you type them in your own terminal (`gh secret set`) or on GitHub.
+- **You approve each step:** nothing is written before you've seen it, and each commit waits for your yes, as do the new repository and the list of GitHub settings, the push among them. Secrets never go through the chat: you type them in your own terminal (`gh secret set`) or on GitHub.
 - **It runs in the main conversation,** since it asks you things, and it names the QA agents' commands as a project has them (`/simpright-qa-<skill>`).
 - **Shared files:** `shared/how-to-ask.md`, the same rules as the QA plugin's (a test keeps the two copies equal), and `shared/github.md`, the GitHub settings with their checks, click paths and `gh` commands, which both skills read.
 

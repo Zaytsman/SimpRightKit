@@ -22,7 +22,7 @@ npm install
 claude                 # or open the folder in the Claude desktop app
 ```
 
-and run `/simpright-setup` in Claude Code. It asks about your app, the layers you test, the login, the parts you want (scenarios, the page inspector, the QA agents, CI with test runs, the portal, a wiki) and your GitHub repository. It does the rest with the kit's commands, which also work by hand:
+and run `/simpright-setup` in Claude Code. It asks for your app's URLs, where the tests should run (on GitHub, with scheduled runs, a portal and a wiki, or locally), whether you want the QA agents, and how your app logs users in. It does the rest with the kit's commands, which also work by hand:
 
 ```bash
 npx simpright init --answers answers.yml --dry-run   # the template becomes your project; without --dry-run, written

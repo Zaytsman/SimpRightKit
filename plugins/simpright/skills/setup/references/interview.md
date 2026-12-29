@@ -1,122 +1,160 @@
 # The interview
 
-Seven rounds. Each is one AskUserQuestion call with up to four questions (round 3's roles and users come in a second call, and only with a login), then, when the round has values to type, one plain message listing them. The recommended options are the defaults: taking all of them gives a project that works, with the template's examples.
+Four steps: the app, where the tests run, GitHub (only for tests that run there), the login. Ask only what the user knows and only what an earlier answer leaves open; the rest gets a default, and the summary shows every one. The recommended options give a project that works.
 
-**Read first,** so the defaults are this project's: `simpright.yml` (`paths`, `roles`, `parts`, `ci`), `src/envs/TEST.json` (the URLs), `testIdAttribute` in `src/config/project.ts`, the scripts in `package.json`, and with `gh` logged in `gh repo view --json nameWithOwner,visibility,hasWikiEnabled,defaultBranchRef`.
+Two kinds of asking: AskUserQuestion for the questions with options below, and a plain chat message for text (URLs, names), which that tool has no field for. Use the questions' and options' texts as they stand here, in the user's language.
+
+**Read first,** so the defaults are this project's: `simpright.yml` (`paths`, `roles`, `parts`, `ci`), `src/envs/TEST.json` (the URLs), the scripts in `package.json`, `git remote get-url origin`, and with a remote and `gh` logged in `gh repo view --json nameWithOwner,visibility,isInOrganization,hasWikiEnabled,defaultBranchRef`. An origin that is SimpRightTemplate itself counts as no remote.
 
 **The answers file** (`node_modules/simpright/init-answers.schema.json`): each answer fills one key; a key left out keeps the template's choice. Its `config` block holds `simpright.yml`'s own `parts`, `ci`, `runs` and `portal`, each a whole value in that file's schema (`node_modules/simpright/simpright.schema.json`): `ci` always with `node` and `secrets`, `portal` always with a `title`. `parts` is merged key by key, so list only the parts that change.
 
-## Round 1: the app
+## Step 1: the app
 
-1. **Layers:** "API and UI (Recommended)", "API only", "UI only". → `layers: [api]` or `[ui]`; leave it out for both.
-2. **The app:** "My own app" (description: its URLs, its login and tests of its own; the examples' site too, when it's the app to test with a login or new tests), "The examples, as they are" (description: try the kit first: the template's examples against their site, in `src/envs/TEST.json`, logged out and unchanged). No recommendation: it's what the user is here for. The labels say what each keeps, because "which app" alone has two right answers when the user's app is the examples' site. With the examples as they are, the URLs stay, the login is none, and the examples stay (rounds 3 and 4 then only confirm).
-3. **Test ids** (with the UI layer and an own app): the attribute the app's elements carry for tests: "data-test", "data-testid", "data-qa", "data-cy", the current one first. Recommend one only when the user knows the app uses it; the page inspector shows the elements that carry it once the URL is set. → `app.testIdAttribute`.
+**A message,** nothing else with it:
 
-To type, for an own app:
-1. The app's URL (with the UI layer) and the API's URL (with the API layer). → `app.baseUrl`, `app.apiBaseUrl`.
-2. Other environments, optional: a name and its URLs each (e.g. STAGING). → `src/envs/<NAME>.json` after init, picked with `TEST_ENV=<NAME>`; not in the answers.
-3. What tests should know about the app, optional: what does lasting harm (e.g. failed logins that lock an account, data that can't be deleted), and how it misbehaves for a while (a data reset, rate limits, caches, a slow or unstable area). → the app section of `CLAUDE.md`, and with the agents part one sentence each in `agents.liveApi` (after init, which empties `transient` when the URLs change): lasting harm in `dangerous`, which the agents never do (the API engineer never runs it, the scenario writer flags it, the healer never calls it), the rest in `transient`, so the agents tell those failures from bugs. A note with both, such as a lockout from failed logins, goes in `dangerous`.
-4. Where the app's source code is, optional: a checkout on this machine, relative to the repository's root (e.g. `../shop`). The QA agents read it, read-only: the contract writer's default source, and a second source for the UI agents, the reviewer, the healer and the bug reporter. Offer it when the user has the code (their own app, or a public one they can clone next to the project). → `app.source`, which init writes as `paths.appSource`.
+> **What do you want to test?** Send the URLs of your app's **test environment**, not production, because tests can create and change data. Leave out the one you don't need:
+> - **App URL**, for UI tests: `https://...`
+> - **API URL**, for API tests: `https://...`
+>
+> Just want to see how the framework works? Answer **example**, and I'll set it up with the demo shop its sample tests use.
 
-## Round 2: the parts
+- **URLs** → `app.baseUrl`, `app.apiBaseUrl`. The ones given settle the layers: both, UI only (`layers: [ui]`) or API only (`layers: [api]`). Confirm it in one line that offers the other layer, e.g. "UI tests only, since you gave no API URL. Want API tests too? Send its URL." A user who wants API tests but doesn't know the API's URL finds it in the browser's developer tools: the requests the app sends (the Network tab, Fetch/XHR).
+- **An own app** gets `examples: remove`: the examples would fail on it. With the QA agents they move to `docs/exemplars/`, whose style the agents copy until the project has its own files. A URL typed by the user is always an own app, the examples' site included.
+- **"example"** keeps the template's URLs, examples and test-id attribute, logged out, with both layers: skip the next question and step 4.
+- **The test-id attribute** isn't asked. With the UI layer, an own app gets `app.testIdAttribute: data-testid`, Playwright's own default, or the one its source code uses, when the user gives the source below. The page inspector says when a page uses another one.
 
-Show the parts first, one line each with what it needs, then two multi-select questions:
-1. **For writing tests:**
-   - "Scenarios and bugs": the YAML scenarios and bug files, checked by the validator (`npm run validate:scenarios`). On in the template.
-   - "Page inspector" (UI layer): a live page's test ids, roles and labels, read-only (`npm run inspect:ui -- <path>`). On in the template.
-   - "QA agents": Claude Code skills and agents that write API contracts, scenarios and specs, review and heal tests, and record bugs. They need the scenarios, and for the UI the page inspector.
-   Recommend the scenarios and the inspector; recommend the agents when the user will write tests with Claude Code.
-2. **CI and publishing** (needs a GitHub repository):
-   - "CI on GitHub Actions": generated workflows: the PR checks (`verify`), the test runs from round 5, Dependabot. They replace the template's own CI files (`pr-checks.yml`, `tests.yml`, `dependabot.yml`).
-   - "Portal": the dashboard with each run's report and history, and the Test Cases and Bugs pages, on GitHub Pages or, without it, on the user's machine (`npm run portal:open`). Needs CI.
-   - "Wiki": the pages of a folder, published to the repository's GitHub wiki. Needs CI.
-   Recommend CI and the portal when the repository is on GitHub; the wiki only when the user wants one.
+**Then one question, multi-select,** for an own app: "Anything to add about your app?"
+- "Nothing to add (Recommended)".
+- "Other environments": such as staging, next to the test environment.
+- "Things tests should be careful with": what does lasting harm, and how the app misbehaves for a while.
+- "The app's source code is available": a folder on this computer that the QA agents can read.
 
-→ `config.parts`: `inspector: false` or `scenarios: false` only when unticked; `agents: true`; `ci: true`; `portal: { testCases: true, bugs: true }` (round 6 may drop a page; without the scenarios part, `portal: {}`); `wiki: true`. The API coverage reporter (`parts.coverage`) needs a package of the user's own: only when they name one in "Other", as `coverage: { package: <name>, registry: <https URL, when not npmjs.org> }`.
+**A message** for what was ticked, only for that:
+- **Other environments:** a name and its URLs each (e.g. STAGING). → `src/envs/<NAME>.json` after init, picked with `TEST_ENV=<NAME>`; not in the answers.
+- **Things to be careful with:** ask with examples: failed logins that lock an account, data that can't be deleted, a data reset, rate limits, a slow or unstable area. → the app section of `CLAUDE.md`, and with the agents part one sentence each in `agents.liveApi` (after init, which empties `transient` when the URLs change): lasting harm in `dangerous`, which the agents never do (the API engineer never runs it, the scenario writer flags it, the healer never calls it), the rest in `transient`, so the agents tell those failures from bugs. A note with both, such as a lockout from failed logins, goes in `dangerous`.
+- **The source code:** its folder, relative to the repository's root (e.g. `../shop`). The QA agents read it, read-only: the contract writer's default source, and a second source for the UI agents, the reviewer, the healer and the bug reporter. → `app.source`, which init writes as `paths.appSource`. With the UI layer, look its test-id attribute up there (data-testid, data-test, data-qa, data-cy or the app's own).
 
-The parts' rules, which init and apply enforce: the agents need the scenarios, and with the UI layer the inspector; the portal and the wiki need CI; the Test Cases and Bugs pages need the scenarios; coverage needs the API layer; the wiki needs its folder (round 4).
+## Step 2: where the tests run
 
-## Round 3: the login and the roles
+Two questions in one call:
+1. "Where should your tests run?"
+   - "On GitHub (Recommended)": tests run on a schedule, pull requests are checked, and a portal shows the results. You can still run tests on your computer.
+   - "Locally": no GitHub needed. You can add it later with `/simpright:setup`.
+2. "Add the QA agents for Claude Code?"
+   - "Yes (Recommended)": they help you write scenarios and tests, review them, fix failing ones and record bugs.
+   - "No": you can add them later with `/simpright:setup`.
 
-1. **Login:** "None yet: tests run logged out", "An API login that returns a token", "A login page only (no API token)", "Something else (SSO, a cookie session, ...)". Recommend "None yet" only for the examples as they are, or an app without a login.
-   - An API token → `login.preset: bearer`, with the values below. When the token isn't a top-level field of a JSON body, or the lifetime is neither a number of seconds nor a constant, write `none` here and the login after init (`login.md`).
-   - A login page, or something else → `login: { preset: none }`, and the login after init (`login.md`).
-2. **Roles** (with a login: the users tests act as; `guest`, a logged-out visitor, is always there): "One role: default (Recommended)", "default and admin"; other names, in kebab-case, in "Other". The first is the default role. → the keys of `roles`. Ask it with question 3, in a second call once the login's answer is in. Without a login no role has a user, so the template's one role, `default`, stays: say so, and ask neither.
-3. **Users** (with a login): "A user per role in .env (Recommended)": its username and password in `.env`, never committed, and in CI secrets of the same names; "Created for each run": the project's `beforeRun` registers them through the app's API (written after init, `login.md`).
+Both places come with the scenarios and bugs, and with the UI layer the page inspector: they're on in the template, so they need no key.
+- **On GitHub** → `config.parts: { ci: true, portal: { testCases: true, bugs: true }, wiki: true }`: the generated workflows (the PR checks, the runs, Dependabot), which replace the template's own CI files; the portal with its Test Cases, Submit Scenario and Bugs pages; the wiki, except in a private repository without a paid plan (step 3).
+- **Locally** → none of them. Skip step 3.
+- **The agents** → `config.parts.agents: true`.
 
-To type, with the API token:
-1. The login endpoint, relative to the API's URL (e.g. `/auth/login`). → `login.path`.
-2. The request body's field for the username and for the password (e.g. `email`, `password`). → `login.body: { <field>: username, <field>: password }`.
-3. The response body's token field (e.g. `access_token`). → `login.tokenField`.
-4. How long a token lives: the response field with the seconds (e.g. `expires_in`), or a number of seconds. → `login.expiresInField` or `login.expiresInSeconds`.
-5. Optional, for UI tests that start logged in: the `localStorage` key where a logged-in page keeps the token. → `login.localStorageKey`. Without it, UI tests start logged out until `browserState` is written (`login.md`).
+The API coverage reporter (`parts.coverage`) needs a package of the user's own: only when they name one, as `coverage: { package: <name>, registry: <https URL, when not npmjs.org> }`.
 
-When the user doesn't know these, offer to read them from the API's OpenAPI spec or source code (a URL or a folder), or ask them to log in once with the browser's developer tools open and read the login request and the page's storage.
+The parts' rules, which init and apply enforce: the agents need the scenarios, and with the UI layer the inspector; the portal and the wiki need CI; the Test Cases and Bugs pages need the scenarios; coverage needs the API layer; the wiki needs its folder.
 
-To type, with users from `.env`: the variable names per role, by default `<ROLE>_USERNAME` and `<ROLE>_PASSWORD` in upper case. → `roles: { <role>: { username: <NAME>, password: <NAME> } }`; `{}` for a role whose user is created per run, and for every role without a login.
+## Step 3: GitHub
 
-## Round 4: the folders and the examples
+Only with "On GitHub".
 
-Show the layout as a tree: the template's, with the folders the parts chosen use.
-1. **Folders:** "The default layout (Recommended)", "My own folders" (typed below). Only the folders outside the core can move: the scenarios, the bugs, the API contracts, the user stories, the analyses and the wiki. `src/` and `tests/` keep the template's layout, since the core's files name them.
-2. **The examples** (one API spec and one UI spec, each with its scenario file and the code it uses; they test the examples' site, logged out): "Keep them", "Remove them". Recommend keeping them with the examples as they are, and removing them with an own app, where they'd fail (on the examples' site too once it has a login: they're written logged out). With the agents part, removing them moves them to `docs/exemplars/` instead: the agents copy their style until the project has its own files. → `examples: remove`; leave it out to keep them.
+**First call:**
+1. "Do you have a GitHub repository for this project?" (only without a remote)
+   - "No, create one for me (Recommended)": I'll ask for its name.
+   - "Yes": I'll ask for its link.
+   - "Not yet": I'll set everything up on this computer and list the GitHub steps for later.
+2. "When should the tests run on their own?"
+   - "Every weekday night (Recommended)", "Every night", "Only when I start them"; other days and times in "Other".
 
-→ `folders`, with a key only where the folder changes or is new: `scenarios` and `bugs` when they move; `wiki: docs/wiki` with the wiki part; with the agents part, `userStories: docs/user-stories` and `analysis: docs/analysis`, and with the API layer `contracts: docs/api/contracts`. init moves a folder that exists and creates a new one.
+**Second call:** "Will your GitHub repository be public or private?" For a repository that exists, read it instead (`gh repo view <link> --json visibility,isInOrganization,isEmpty`; ask for a "Yes" repository's link first, with the message below); a private one that belongs to an organization still leaves the choice between the last two.
+- "Public": anyone can see the code and the test results. The portal is a public web page.
+- "Private": only people with access see the code and the results.
+- "Private, with GitHub Enterprise Cloud": the portal is a web page that only people with access can open.
 
-To type, with their own folders: a path per folder, relative to the repository's root (e.g. `qa/scenarios`).
+What each means: "Public" has GitHub Pages and the wiki. "Private" has neither (`wiki: false`): Pages for a private repository needs a paid plan and is a public site on Pro and Team, so the portal opens with `npm run portal:open`; say so in the summary, and that a wiki can come later on a paid plan. "Private, with GitHub Enterprise Cloud" has the wiki, and Pages published privately, for an organization's repository. When the user wants Pages on Pro or Team anyway, do it only after saying that anyone on the internet can open the reports.
 
-## Round 5: CI and the runs
+**A message,** with what applies, numbered, each with its default:
+1. **The repository's name** ("No, create one for me"): the folder's name in kebab-case unless the user says otherwise. It's created in the account `gh` is logged in to; `<organization>/<name>` puts it in an organization. **Or its link** ("Yes"). Neither for "Not yet".
+2. **The portal's title,** shown at the top of every page: the repository's name as words (`my-shop-tests` gives "My Shop Tests"), the folder's name without one. → `config.portal.title`.
 
-Only with the CI part. Show the default runs first, as a table of the rows for the layers chosen (times in UTC and in the user's local time):
+Nothing is created now: the repository comes after the local setup (section 7 of the skill). An existing repository that isn't empty can't take the first push as it is: say so, and ask for another one or a new one.
+
+**The runs** (`config.runs`), the rows for the layers chosen:
 
 | id | label | project | when | other |
 |---|---|---|---|---|
-| `ui-regression` | UI regression | `ui` | weekdays 06:15 UTC (`15 6 * * 1-5`) | `trend: ui`, `note: Latest nightly run` |
-| `api-regression` | API regression | `api` | weekdays 02:15 UTC (`15 2 * * 1-5`) | `trend: api`, `note: Latest nightly run` |
+| `api-regression` | API regression | `api` | 02:15 at night, in the user's time zone | `trend: api`, `note: Latest nightly run` |
+| `ui-regression` | UI regression | `ui` | 04:15 at night, in the user's time zone | `trend: ui`, `note: Latest nightly run` |
 | `smoke` | Smoke | `all` (one layer: that one) | by hand | `grep: '@smoke'`, `note: UI + API` (one layer: its name) |
 | `custom-ui` | Custom UI | `ui` | by hand, with an area picker | `areaPicker: true`, `note: Latest custom run` |
 | `custom-api` | Custom API | `api` | by hand, with an area picker | `areaPicker: true`, `note: Latest custom run` |
 
-1. **Branches:** "One branch: <default branch> (Recommended)", "A work branch too (develop)": work happens on `develop`, and a pull request releases it into the default branch. → `config.ci.branches: { default: <default branch> }`, plus `work: develop`. The default branch comes from `gh repo view` (`defaultBranchRef`), else `main`.
-2. **Runs:** "The default runs (Recommended)", "My own runs" (typed below).
-3. **Reports kept per run** (with the portal): "10 (Recommended)", "5", "20". → `keep` on each run; leave it out for 10.
-4. **Node.js on CI:** "24 (Recommended)", "22". → `config.ci.node`.
-
-`config.ci.secrets` takes the variable names of round 3's users, with no question (say so): the names only, never values.
-
-To type, with their own runs, one per line: its name; its layer (`ui`, `api` or both); when (days and a local time, or by hand); what it runs (everything, a tag such as `@smoke`, some folders, or an area picked at each run). → one `config.runs` entry each:
-- `id`: the name in kebab-case; `label`: the name; `note`: optional, one line for the portal; `project`: `ui`, `api` or `all`.
-- `schedule`: a cron in UTC. Convert from the user's local time zone (`node -e "console.log(Intl.DateTimeFormat().resolvedOptions().timeZone)"`), and keep the minute off the hour (`15`): GitHub's scheduler is busiest on the hour, and scheduled runs can start late anyway.
-- `grep` for a tag, `paths` for folders (space-separated), `areaPicker: true` for a run started by hand with an area input.
-- `trend: <layer>` on one scheduled run per layer: it feeds the portal's health card and trends. `publishCoverage: true` on one API run, only with the coverage part.
+- `schedule` is a cron in UTC. Convert the night from the user's time zone (`node -e "const d = new Date(); console.log(Intl.DateTimeFormat().resolvedOptions().timeZone, -d.getTimezoneOffset() / 60)"` prints the zone and its hours ahead of UTC), and shift the days when the date changes: weekdays at 02:15 in Tokyo (UTC+9) are `15 17 * * 0-4`. Every night is `* * *` for the days. Keep the minute off the hour: GitHub's scheduler is busiest then, and scheduled runs can start late anyway. The local time moves by an hour with daylight saving time: say so once, in the summary.
+- "Only when I start them": the same runs without `schedule`, and `note: Latest run` on the regressions.
+- Runs of the user's own (asked for in the summary, or later): `id`, the name in kebab-case; `label`, the name; `project`: `ui`, `api` or `all`; `grep` for a tag, `paths` for folders (space-separated), `areaPicker: true` for a run started by hand with an area input.
+- `trend: <layer>` on one run per layer: it feeds the portal's health card and trends. `publishCoverage: true` on one API run, only with the coverage part.
 - `workflow` is the caller's file name, `<id>.yml` by default. It must not change once the workflow has run: GitHub numbers a workflow's runs per file, and the portal keeps a family's highest numbers.
 
-## Round 6: the portal
+## Step 4: the login
 
-Only with the portal part.
-1. **Pages** (multi-select, with the scenarios part): "Test Cases page" (the scenarios, by layer and area), "Submit Scenario page" (goes with Test Cases: anyone with a GitHub account can propose a scenario, which arrives as a pull request for the user to merge), "Bugs page" (the bug files and the tests they fail). All recommended. → `config.parts.portal: { testCases, bugs }`, with `submitScenario: false` when the Test Cases page is ticked and Submit Scenario isn't.
-2. **Health threshold** (the highest failure rate at which a layer's latest regression still counts as healthy; 0% means healthy only without failures): "1% (Recommended)", "0%", "5%". → `config.portal.healthThreshold: { <layer>: <n> }` for each layer whose run has a `trend`.
+**First call:** "Do your tests need to log in?"
+- "Yes, with a username and password".
+- "Yes, another way": single sign-on, one-time codes or a captcha.
+- "Not now": tests run logged out. You can add a login later with `/simpright:setup`.
 
-To type:
-1. The title, the brand on every page (default: the repository's name). → `config.portal.title`.
-2. Optional: the end of the title in the accent colour (e.g. `Right` in `SimpRight`), a tagline under it, and one sentence about the project for the side panel. → `titleAccent`, `tagline`, `description`.
+"Not now" → no `login`, and the template's one role, `default`, without a user. "Yes, another way" → `login: { preset: none }`; tests can't get through these, so say what the way out is (`login.md`, case 5), and write the login after init.
 
-## Round 7: GitHub
+**Second call,** for a username and password:
+1. "Which users should tests log in as?"
+   - "One user (Recommended)". → the role `default`.
+   - "Several users (regular, admin etc)". → ask for their names in a message, the main one first (e.g. `regular, admin`): one role each, in kebab-case, the first being the one tests use unless they say otherwise. `guest`, a logged-out visitor, is always there and never in the list.
+2. "Where do these users come from?" (with the API layer; without it, test accounts, and say so)
+   - "I have test accounts (Recommended)": you'll put their passwords in a file on your computer, never in this chat.
+   - "Create new ones for each run": the tests register them through your app's API (the project's `beforeRun`, written after init, `login.md`).
+3. "How can I learn how your login works?" (with the API layer)
+   - "From the source code": first and recommended when the user gave it in step 1, left out otherwise.
+   - "From the API docs": a link to your Swagger or OpenAPI page, or its file.
+   - "I'll describe it": I'll ask for the details one by one.
 
-Read the repository with `gh repo view` when `gh` is logged in; ask only what that doesn't say.
-1. **Visibility** (when unknown): "Public", "Private". Say what it changes: a private repository needs a paid plan for Pages, a wiki and enforced rulesets, and a Pages site is public even for a private repository, so the reports there are public (the framework masks the test users' credentials in them). The portal works without Pages: `npm run portal:open` shows it on the user's machine.
-2. **The GitHub settings:** "After the local setup, one at a time (Recommended)", "Later: list them in the report". → section 7 of the skill.
+Without the API layer the login goes through the login page: ask for its address in a message (e.g. `/login`), and write `uiLogin` after init (`login.md`, case 3).
 
-To type, when there's no GitHub remote yet: the repository the project will live in, as `<owner>/<name>`, or nothing if it isn't decided. → the portal's URL and the links in `README.md` and the wiki's `Home.md`; without it they're left out, never guessed from the `gh` login.
+**What to learn,** from the source, the docs or the user:
+1. The login endpoint, relative to the API's URL (e.g. `/auth/login`). → `login.path`.
+2. The request body's field for the username and for the password (e.g. `email`, `password`). → `login.body: { <field>: username, <field>: password }`.
+3. The response body's token field (e.g. `access_token`). → `login.tokenField`.
+4. How long a token lives: the response field with the seconds (e.g. `expires_in`), or a number of seconds. → `login.expiresInField` or `login.expiresInSeconds`.
+5. With the UI layer, where a logged-in page keeps the token: its `localStorage` key. → `login.localStorageKey`. Without it, UI tests start logged out until `browserState` is written (`login.md`).
+
+Show what you found, each value with where it comes from, and ask: "Use these (Recommended)", "Something's wrong". A user who describes it can log in once with the browser's developer tools open and read the login request and the page's storage there. Say before they start: type only the names of the fields here, never a password, a token or a copied request, which holds both.
+
+- A token as a top-level field of a JSON body, with a lifetime in seconds → `login.preset: bearer` with the values above.
+- Any other login (a token in another shape, a session cookie, a login page only) → `login: { preset: none }`, and the login after init (`login.md`). The user doesn't choose between these: it follows from what you found.
+
+**The users' variables** aren't asked: `<ROLE>_USERNAME` and `<ROLE>_PASSWORD` in upper case, `-` as `_`. → `roles: { <role>: { username: <NAME>, password: <NAME> } }`; `{}` for a role whose user is created per run, and for every role without a login. With CI, the same names go in `config.ci.secrets`: the names only, never values.
+
+## The defaults nobody is asked about
+
+The summary shows them, and "Change something" there takes any of them:
+
+| Default | Key | Also possible |
+|---|---|---|
+| The folders: the template's, plus `docs/user-stories`, `docs/analysis` and, with the API layer, `docs/api/contracts` with the agents; `docs/wiki` with the wiki | `folders`, with a key only where a folder changes or is new: `userStories`, `analysis`, `contracts`, `wiki` | Other paths, for these and for `scenarios` and `bugs`, relative to the repository's root (e.g. `qa/scenarios`): init moves a folder that exists and creates a new one. `src/` and `tests/` stay, since the core's files name them |
+| One branch: the repository's default branch, else `main` | `config.ci.branches: { default: main }` | A work branch too, `work: develop`: work happens there, and a pull request releases it into the default branch |
+| The five runs above, 10 reports kept for each | `config.runs` | Runs of the user's own; `keep` on a run |
+| Node.js 24 on CI | `config.ci.node` | 22 |
+| A layer is healthy up to 1% failures in its latest regression | `config.portal.healthThreshold: { <layer>: 1 }`, for each layer whose run has a `trend` | Any rate; 0 means healthy only without failures |
+| Every page of the portal | `config.parts.portal` | Without a page; `submitScenario: false` leaves out Submit Scenario |
+| The title alone | `config.portal.title` | `titleAccent` (the end of the title in the accent colour), `tagline`, `description` |
+| The examples as step 1 has them | `examples` | Keep or remove them |
+| The test-id attribute as step 1 has it | `app.testIdAttribute` | The app's own |
 
 ## The answers file
 
-An example: API and UI, an own app with a bearer login and two roles, the agents, CI with a work branch, the default runs and the portal.
+An example: API and UI, an own app with a bearer login and two roles, the agents, and GitHub with everything, for a user in Tokyo.
 
 ```yaml
 app:
-  baseUrl: https://shop.example.com
-  apiBaseUrl: https://api.shop.example.com
+  baseUrl: https://test.shop.example.com
+  apiBaseUrl: https://api.test.shop.example.com
   testIdAttribute: data-testid
   source: ../shop
 login:
@@ -127,21 +165,22 @@ login:
   expiresInField: expires_in
   localStorageKey: auth-token
 roles:
-  default: { username: DEFAULT_USERNAME, password: DEFAULT_PASSWORD }
+  regular: { username: REGULAR_USERNAME, password: REGULAR_PASSWORD }
   admin: { username: ADMIN_USERNAME, password: ADMIN_PASSWORD }
 examples: remove
 folders:
   userStories: docs/user-stories
   analysis: docs/analysis
   contracts: docs/api/contracts
+  wiki: docs/wiki
 config:
-  parts: { agents: true, ci: true, portal: { testCases: true, bugs: true } }
-  ci: { branches: { default: main, work: develop }, node: 24, secrets: [DEFAULT_USERNAME, DEFAULT_PASSWORD, ADMIN_USERNAME, ADMIN_PASSWORD] }
+  parts: { agents: true, ci: true, portal: { testCases: true, bugs: true }, wiki: true }
+  ci: { branches: { default: main }, node: 24, secrets: [REGULAR_USERNAME, REGULAR_PASSWORD, ADMIN_USERNAME, ADMIN_PASSWORD] }
   runs:
-    - { id: ui-regression, label: UI regression, note: Latest nightly run, project: ui, schedule: '15 6 * * 1-5', trend: ui }
-    - { id: api-regression, label: API regression, note: Latest nightly run, project: api, schedule: '15 2 * * 1-5', trend: api }
+    - { id: api-regression, label: API regression, note: Latest nightly run, project: api, schedule: '15 17 * * 0-4', trend: api }
+    - { id: ui-regression, label: UI regression, note: Latest nightly run, project: ui, schedule: '15 19 * * 0-4', trend: ui }
     - { id: smoke, label: Smoke, note: UI + API, project: all, grep: '@smoke' }
     - { id: custom-ui, label: Custom UI, note: Latest custom run, project: ui, areaPicker: true }
     - { id: custom-api, label: Custom API, note: Latest custom run, project: api, areaPicker: true }
-  portal: { title: Example Shop, titleAccent: Shop, healthThreshold: { ui: 1, api: 1 } }
+  portal: { title: My Shop Tests, healthThreshold: { ui: 1, api: 1 } }
 ```

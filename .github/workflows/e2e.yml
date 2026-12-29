@@ -58,6 +58,14 @@ jobs:
           node-version: 24
           working-directory: examples/sample-project
 
+      # As in a new project: the run passes with a warning. The smoke run after it writes the report that's published.
+      - name: Run a grep that no test matches
+        uses: ./actions/run-tests
+        with:
+          project: all
+          grep: '@no-test-has-this-tag'
+          working-directory: examples/sample-project
+
       - name: Run its smoke tests
         uses: ./actions/run-tests
         with:

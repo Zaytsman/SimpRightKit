@@ -45,6 +45,32 @@ for (const folder of ['', 'test-cases/', 'submit-scenario/', 'bugs/', 'runs-sche
   });
 }
 
+/** A title that is one long word, as a repository's name can be. */
+const LONG_TITLE = 'AutomatedTestsOfTheSampleShopAndItsApi';
+
+for (const folder of ['', 'test-cases/', 'submit-scenario/', 'bugs/', 'runs-schedule/']) {
+  for (const [where, viewport] of [['desktop', DESKTOP], ['phone', PHONE]] as const) {
+    test(`a long title wraps on /${folder} (${where})`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto(`${SAMPLE}/${folder}`);
+      const title = page.locator('#brand-name');
+      await expect(title, "The sample's title, once the page has filled it in").not.toBeEmpty();
+      // Put into the page itself: most pages have the portal's title built in.
+      await title.evaluate((name, text) => {
+        (name as unknown as { textContent: string }).textContent = text;
+      }, LONG_TITLE);
+      // The brand's side panel, or the page where it has none: neither may scroll sideways because of the title.
+      const overflow = await title.evaluate((name) => {
+        interface Box { scrollWidth: number; clientWidth: number }
+        const { document } = globalThis as unknown as { document: { documentElement: Box } };
+        const panel = (name as unknown as { closest(selector: string): Box | null }).closest('aside');
+        return [document.documentElement, ...(panel ? [panel] : [])].map((box) => box.scrollWidth - box.clientWidth);
+      });
+      expect(Math.max(...overflow), 'How far the title runs out, in px').toBe(0);
+    });
+  }
+}
+
 /** The theme the page shows. */
 const themeOf = (page: Page) => page.locator('html').getAttribute('data-theme');
 const switchTo = (page: Page, theme: 'light' | 'dark') => page.getByRole('button', { name: `Switch to the ${theme} theme` });
@@ -204,7 +230,7 @@ test.describe('the dashboard', () => {
   });
 
   test('shows a run without tests grey, and a regression without tests as neither healthy nor unhealthy', async ({ page }) => {
-    // As after a run whose grep matched no test: Playwright stopped with "No tests found", and its summary counts none.
+    // As after a run whose grep matched no test: it passed with a warning, and its summary counts none.
     const none = (stats: Record<string, number>) => ({ ...stats, expected: 0, unexpected: 0, flaky: 0, skipped: 0 });
     await withNewestRun(page, 'smoke', none);
     await withNewestRun(page, 'api-regression', none);
