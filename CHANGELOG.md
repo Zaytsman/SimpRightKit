@@ -2,7 +2,7 @@
 
 The kit's packages share one version; each release lists what changed in each of them.
 
-## 1.5.0 (unreleased)
+## 1.5.0 (2026-12-30)
 
 Shorter names for the QA agents, and a setup that looks up your app's test ids.
 
