@@ -5,8 +5,8 @@
 // - the kit's plugins as plain files in .claude/ (src/plain.ts): the setup plugin in every project, the QA agents'
 //   with parts.agents;
 // - the kit's packages and npm scripts in package.json (src/package-json.ts), entry by entry;
-// - the folders of the scenarios part: a .gitkeep in each one that's missing (it never removes a folder).
-// It removes what it wrote for a part that's off, and the .claude/settings.json entries kit 0.3.0 wrote. It records
+// - the folders of the scenarios part: a .gitkeep in each one that's missing.
+// It removes what it wrote for a part that's off (with the folders in .claude/ that this empties), and the .claude/settings.json entries kit 0.3.0 wrote. It records
 // what it wrote in .simpright/state.json (src/state.ts) and overwrites or removes a file, or an entry, only while it
 // still matches what apply last wrote; ones it didn't write, or ones changed since, stop it (`--force` overwrites, after
 // you've read the diff). `--dry-run` shows the changes and writes nothing.
@@ -15,6 +15,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import path from 'node:path';
 import { ConfigError, type Config, UsageError } from './config.ts';
 import { unifiedDiff } from './diff.ts';
+import { removeEmptyFolders } from './folders.ts';
 import { generateCi } from './generate.ts';
 import { currentKit, isNewerVersion, KIT_ACTIONS, type Kit } from './kit.ts';
 import { kitEntries, PACKAGE_FILE, planPackageJson, type PackageEntries } from './package-json.ts';
@@ -185,6 +186,7 @@ export function apply(root: string, config: Config, options: ApplyOptions = {}):
       const file = path.join(root, change.file);
       if (text === null) {
         rmSync(file, { force: true });
+        if (change.file.startsWith('.claude/')) removeEmptyFolders(path.join(root, '.claude'), [path.relative('.claude', change.file)]);
       } else {
         mkdirSync(path.dirname(file), { recursive: true });
         writeFileSync(file, text);

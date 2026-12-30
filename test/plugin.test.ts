@@ -157,7 +157,8 @@ for (const plugin of PLUGINS) {
             const pattern = new RegExp(`^${name!.replaceAll('*', '[a-z0-9-]+')}$`);
             assert.ok([...names].some((known) => pattern.test(known)), `${where}: ${plugin.name}:${name} is no agent or skill of the plugin`);
           }
-          if (/^name: /.test(line)) return;
+          // The README is for people and isn't converted: it names them as a project has them.
+          if (/^name: /.test(line) || file === 'README.md') return;
           for (const name of names) {
             // A name with a hyphen is the plugin's wherever it stands. A one-word name (setup, doctor) is also a plain
             // word, so only its command (/setup) and code (`setup`) forms count.

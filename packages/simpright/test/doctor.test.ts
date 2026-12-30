@@ -504,7 +504,7 @@ describe("simpright doctor: the files apply generates and the kit's actions", ()
   });
 
   it('finds a plain file of the QA plugin changed by hand, and says to run apply', async () => {
-    const file = '.claude/agents/simpright-qa-test-reviewer.md';
+    const file = '.claude/agents/test-reviewer.md';
     const result = await checkApplied((p) => p.write(file, `${p.read(file)}\nAlso check the comments.\n`), { before: agentsOn });
     assertProblems(result, [`${file}: differs from what simpright apply writes (kit ${VERSION})`]);
     assert.ok(result.hints.some((hint) => hint.includes("the plugins' files in .claude/")), result.hints.join('\n'));

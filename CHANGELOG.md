@@ -2,8 +2,21 @@
 
 The kit's packages share one version; each release lists what changed in each of them.
 
-## 1.4.3 (unreleased)
+## 1.5.0 (unreleased)
 
+Shorter names for the QA agents.
+
+**This release breaks a promise of 1.x:** the QA commands and agents lose the prefix `simpright-qa-`, although [versions](https://github.com/Zaytsman/SimpRightKit/blob/main/docs/versions.md) said that no name would change before 2.0. The long names were hard to read. The old ones are gone, with no aliases.
+
+To upgrade from 1.4, in a project with the QA agents: the three packages at 1.5.0 (one Dependabot pull request, group `simpright-kit`), `npm install`, then `npx simpright apply`, which renames the files in `.claude/`. Then:
+
+1. Type the short names: `/review-tests`, not `/simpright-qa-review-tests`.
+2. Search your own files for `simpright-qa-` (docs, `CLAUDE.md`, comments in `simpright.yml`) and take it out.
+3. If `apply` stops because you have a skill or an agent with the same name, rename yours and run it again. `--force` would overwrite it.
+
+- **The QA agents:** `/simpright-qa-<skill>` is `/<skill>` in a project, and `simpright-qa-<agent>` is `<agent>`. The setup's commands keep their names (`/simpright-setup`, `/simpright-doctor`), the shared files stay in `.claude/simpright-qa/`, and an installed plugin's commands still start with `/simpright-qa:`.
+- **simpright:** the README that `apply` writes next to a plugin's shared files lists the names of its skills and agents, since the names no longer say where they come from. When `apply` removes skills or agents, it removes the folders in `.claude/` that this leaves empty too.
+- **@simpright/portal, the submit-scenario action:** they name the command that automates a manual scenario by its short name.
 - **Start a project from an empty folder with Claude Code:** paste one sentence, and Claude copies the template, installs it, runs the example tests and starts the setup interview, which also puts the project on GitHub if you want that ([docs/start-with-claude.md](https://github.com/Zaytsman/SimpRightKit/blob/main/docs/start-with-claude.md)). It needs no kit upgrade.
 - **The kit's checks:** the E2E sets up SimpRightTemplate v1.4.2, the template that ships with kit 1.4.2 (`e2e/template.json`), and the `upgrade` job moves a copy of v1.4.1 to it: one core file changes, doc 09. The frozen case stays at v1.0.0.
 
