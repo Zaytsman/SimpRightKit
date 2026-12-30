@@ -2,6 +2,10 @@
 
 The kit's packages share one version; each release lists what changed in each of them.
 
+## 1.5.1 (unreleased)
+
+- **The kit's checks:** the E2E sets up SimpRightTemplate v1.5.0, the template that ships with kit 1.5.0 (`e2e/template.json`), and the `upgrade` job moves a copy of v1.4.2 to it: one core file changes, doc 09. The frozen case stays at v1.0.0.
+
 ## 1.5.0 (2026-12-30)
 
 Shorter names for the QA agents, and a setup that looks up your app's test ids.
