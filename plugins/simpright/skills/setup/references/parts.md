@@ -6,6 +6,16 @@ The rules: the agents need the scenarios, and with the UI layer the page inspect
 
 For the values (runs, the portal's text, folders, the login), ask as the interview does: `interview.md` in this folder has its questions, texts and defaults.
 
+## Your own app
+
+For a project set up with "example", which still tests the template's demo shop: the template's example specs are in `tests/`, and `src/envs/TEST.json` has the template's URLs. `init` runs here a second time, because the files it replaces are still the template's. No new folder is needed.
+1. **Git:** the changes must be apart from the user's other work, so with uncommitted files suggest committing them first.
+2. **The interview:** step 1 without the "example" line, and step 4. The rest was answered in the first setup: the parts, the QA agents, GitHub and the runs stay as `simpright.yml` has them.
+3. **The answers:** `app`, `login`, `roles` and `examples: remove`. With the CI part and users, also `config.ci`, the whole block as `simpright.yml` has it with the users' variables in `secrets`. With one layer only, `layers`, and with the CI part `config.runs`, the whole list without the other layer's runs (a run of `all` becomes one of the layer that stays). No other key.
+4. Then the skill's sections 3 to 7 as in a first setup, with these differences: the summary shows only what changes, `apply` may update the workflows it wrote before, and `README.md` and `CLAUDE.md` change only where they name the app (`project-docs.md`, "Later changes"). On GitHub, what's left is the push and the new secrets.
+
+**When `init` answers "It isn't a fresh copy of the template"**, the user has changed files it would replace, such as the examples or the fixtures. Show the files, and never restore them without a clear yes: they may hold the user's own tests. Otherwise make the same changes by hand with the user, each one shown first: the URLs in `src/envs/TEST.json`, the test-id attribute and the login in `src/config/project.ts` ("A login" below), the example files that go, and `agents.liveApi.transient`, which describes the demo shop.
+
 ## Turning a part on
 
 | Part | In `simpright.yml` | Also |

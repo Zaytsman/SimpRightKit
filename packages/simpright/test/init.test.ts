@@ -10,7 +10,7 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 import { type Answers, checkAnswers } from '../src/answers.ts';
-import { ConfigError, type Config } from '../src/config.ts';
+import { ConfigError, type Config, type Run } from '../src/config.ts';
 import { init, initReport, type InitResult } from '../src/init.ts';
 import { skipWaits } from './waits.ts';
 
@@ -204,6 +204,39 @@ describe('simpright init', () => {
     }
   });
 
+  it('swaps the app of a project already set up with the examples, and drops a layer with its health limit', async () => {
+    const project = templateCopy();
+    const api: Run = { id: 'api-regression', label: 'API regression', project: 'api', trend: 'api' };
+    const ui: Run = { id: 'ui-regression', label: 'UI regression', project: 'ui', trend: 'ui' };
+    try {
+      const first = await run(project, {
+        config: {
+          parts: { agents: true, ci: true, portal: { testCases: true, bugs: true } },
+          ci: { branches: { default: 'main' }, node: 24, secrets: [] },
+          runs: [api, ui],
+          portal: { title: 'Shop Tests', healthThreshold: { ui: 1, api: 1 } },
+        },
+      });
+      assert.deepEqual(first.problems, []);
+      const second = await run(project, {
+        layers: ['api'],
+        app: { apiBaseUrl: 'https://api.shop.example.com' },
+        examples: 'remove',
+        config: { runs: [api] },
+      });
+      assert.deepEqual(second.problems, []);
+      const config = project.config();
+      assert.deepEqual(config.portal?.healthThreshold, { api: 1 });
+      assert.deepEqual(config.runs?.map((entry) => entry.id), ['api-regression']);
+      assert.equal(config.parts?.agents, true);
+      assert.equal(project.exists('docs/exemplars/src/api/clients/ProductsClient.ts'), true);
+      assert.equal(project.exists('src/ui/pages/HomePage.ts'), false);
+      assert.match(project.read('src/envs/TEST.json'), /"apiBaseUrl": "https:\/\/api\.shop\.example\.com"/);
+    } finally {
+      project.dispose();
+    }
+  });
+
   it('writes the bearer login, its client, the roles and their users', async () => {
     const project = templateCopy();
     try {
@@ -240,6 +273,55 @@ describe('simpright init', () => {
       assert.equal(config.paths.appSource, '../shop', "the app's source, which needn't exist");
       assert.equal(result.needsEnv, true);
       assert.match(initReport(result, {}).join('\n'), /copy \.env\.example to \.env and fill in the users' values/);
+    } finally {
+      project.dispose();
+    }
+  });
+
+  it("keeps what is known about the template's app when the answers name the same app", async () => {
+    const sameApp: [string, Answers['app'], boolean][] = [
+      ['its own URL', { baseUrl: 'https://practicesoftwaretesting.com' }, true],
+      ['its own URL with a slash at the end', { baseUrl: 'https://practicesoftwaretesting.com/' }, true],
+      ['another URL', { baseUrl: 'https://shop.example.com' }, false],
+      ['another API', { baseUrl: 'https://practicesoftwaretesting.com', apiBaseUrl: 'https://api.example.com' }, false],
+    ];
+    for (const [name, app, kept] of sameApp) {
+      const project = templateCopy();
+      try {
+        const before = project.config().agents?.liveApi.transient;
+        assert.ok(before && before.length > 0);
+        await run(project, { app });
+        assert.deepEqual(project.config().agents?.liveApi.transient, kept ? before : [], name);
+      } finally {
+        project.dispose();
+      }
+    }
+  });
+
+  it("removes the template's security policy, and leaves the project's own alone", async () => {
+    const policy = 'Report it at https://github.com/Zaytsman/SimpRightTemplate/security/advisories/new\n';
+    const fetchWithPolicy = (async (url: string | URL | Request) =>
+      String(url) === `${TAG_URL}SECURITY.md` ? new Response(policy) : templateFetch()(url)) as typeof fetch;
+    const answers = checkAnswers({ folders: { userStories: 'docs/user-stories' } });
+    const project = templateCopy();
+    try {
+      project.write('SECURITY.md', policy);
+      assert.deepEqual((await init(project.root, checkAnswers({}), { fetch: fetchWithPolicy })).changes, [], 'the defaults keep the template as it is');
+
+      project.write('SECURITY.md', `${policy}Or write to us.\n`);
+      const changed = await init(project.root, answers, { fetch: fetchWithPolicy });
+      assert.deepEqual(changed.problems, ['SECURITY.md: changed since SimpRightTemplate v0.3.0']);
+      assert.equal(project.exists('SECURITY.md'), true);
+
+      project.write('SECURITY.md', policy);
+      const result = await init(project.root, answers, { fetch: fetchWithPolicy });
+      assert.deepEqual(changesOf(result, 'delete'), ['SECURITY.md']);
+      assert.equal(project.exists('SECURITY.md'), false);
+
+      project.write('SECURITY.md', 'Write to security@example.com.\n');
+      const own = await init(project.root, checkAnswers({ folders: { analysis: 'docs/analysis' } }), { fetch: fetchWithPolicy });
+      assert.deepEqual(changesOf(own, 'delete'), []);
+      assert.equal(project.exists('SECURITY.md'), true);
     } finally {
       project.dispose();
     }

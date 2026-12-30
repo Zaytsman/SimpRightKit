@@ -58,7 +58,8 @@ It turns a fresh copy of the template into your project, from the answers of the
   - **the layers:** a dropped layer's examples and keys go. The core stays whole, its other layer's files included, since `doctor` compares every core file with the template;
   - **the examples:** without them, the files that registered them (the fixtures, `src/fixtures/index.ts`, `src/data/TestConstants.ts`) become empty skeletons with a how-to comment. With the agents part (`parts.agents`) the examples move to `docs/exemplars/` instead, and the agents' exemplars point there, so the agents have a style to copy until your own files exist;
   - **the folders:** only those outside the core move (the scenarios, the bugs, the contracts, the user stories, the analyses, the wiki): their YAML files' `$schema` headers follow, and for the scenarios the specs' `// Scenarios:` comments. `src/` and `tests/` keep the template's layout;
-  - **the template's own CI** (`pr-checks.yml`, `tests.yml`, `dependabot.yml`) goes when the answers turn the CI part on, so that `apply` writes the project's.
+  - **the template's own CI** (`pr-checks.yml`, `tests.yml`, `dependabot.yml`) goes when the answers turn the CI part on, so that `apply` writes the project's;
+  - **the template's `SECURITY.md`** goes: it sends security reports to the template's repository. With `--defaults` it stays, like everything else.
 - It prints the next commands (`npm install`, then `npx simpright apply`) and runs neither.
 
 ## What `apply` writes
