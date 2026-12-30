@@ -3,7 +3,7 @@
 # with this kit's packages, packed from the working tree, the way /simpright-setup does it: init, then apply, each
 # after a dry run that must write nothing. Then the checks: the setup's skills are there, doctor --offline, the
 # typecheck, the scenario validator, the examples the case keeps (on the live app), with the UI examples the setup's look
-# at the app's start page, actionlint on the workflows apply generated, and a second apply that must change nothing. The E2E workflow runs every case; one runs here too (Git
+# at a start page (e2e/start-page.mjs), actionlint on the workflows apply generated, and a second apply that must change nothing. The E2E workflow runs every case; one runs here too (Git
 # Bash on Windows):
 #
 #   bash e2e/init-case.sh <case> <none | api | ui | all>
@@ -86,10 +86,8 @@ if [ "$TESTS" != none ]; then
 fi
 
 if [ "$TESTS" = ui ] || [ "$TESTS" = all ]; then
-  step "The setup's look at the start page, which must find the demo app's test-id attribute"
-  found=$(node .claude/skills/simpright-setup/scripts/test-ids.mjs "$(json "$PROJECT/src/envs/TEST.json" .baseUrl)") || fail "$found"
-  echo "$found"
-  [[ $found == *": data-test on "* ]] || fail "It found another attribute than data-test."
+  step "The setup's look at a start page, one of the kit's own"
+  node "$(native "$KIT/e2e/start-page.mjs")"
 fi
 
 step "actionlint on the workflows apply generated"

@@ -1,5 +1,5 @@
 // The setup skill's look at an app's start page (plugins/simpright/skills/setup/scripts/test-ids.mjs), as far as it
-// goes without a page: a wrong address, and one that doesn't open. The E2E's init cases run it on the live demo app.
+// goes without a page: a wrong address, and one that doesn't open. The E2E's init cases run it on one (e2e/start-page.mjs).
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
