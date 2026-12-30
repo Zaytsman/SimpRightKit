@@ -5,6 +5,7 @@ The kit's packages share one version; each release lists what changed in each of
 ## 1.4.3 (unreleased)
 
 - **Start a project from an empty folder with Claude Code:** paste one sentence, and Claude copies the template, installs it, runs the example tests and starts the setup interview, which also puts the project on GitHub if you want that ([docs/start-with-claude.md](https://github.com/Zaytsman/SimpRightKit/blob/main/docs/start-with-claude.md)). It needs no kit upgrade.
+- **Check the agents before you install them:** a prompt that has your own Claude review the kit's agents and skills, only reading them ([the QA agents' page](https://github.com/Zaytsman/SimpRightKit/blob/main/plugins/simpright-qa/README.md#check-them-before-you-install)). It needs no kit upgrade.
 - **The kit's checks:** the E2E sets up SimpRightTemplate v1.4.2, the template that ships with kit 1.4.2 (`e2e/template.json`), and the `upgrade` job moves a copy of v1.4.1 to it: one core file changes, doc 09. The frozen case stays at v1.0.0.
 
 ## 1.4.2 (2026-12-30)

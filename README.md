@@ -11,7 +11,7 @@ The installable parts of [SimpRight](https://github.com/Zaytsman/SimpRight), a T
 | [`simpright`, the setup plugin](plugins/simpright) | Claude Code skills that set a project up: an interview, then `init` and `apply` at your OK, a first test run, the project's docs and the GitHub settings; and a check that explains what `doctor` finds and checks the GitHub settings. `simpright apply` writes it into every kit project. | `/simpright-setup`, `/simpright-doctor` |
 | [`simpright-qa`](plugins/simpright-qa) | The QA agents and skills: analyse a story, write API contracts and test scenarios, automate them, review and heal the tests, record bugs. `simpright apply` writes them into the project (`parts.agents`). | `/simpright-qa-implement-ui-scenarios`, ... |
 
-The packages, the actions and the plugins share one version (one kit release). The packages need Node.js 22 or later, and everything reads the project's `simpright.yml`. The plugins reach a project as plain skills and agents in its `.claude/` folder, so they load in every Claude Code session (the desktop app, the terminal, VS Code, the cloud), with nothing to install and no folder to trust.
+The packages, the actions and the plugins share one version (one kit release). The packages need Node.js 22 or later, and everything reads the project's `simpright.yml`. The plugins reach a project as plain skills and agents in its `.claude/` folder, so they load in every Claude Code session (the desktop app, the terminal, VS Code, the cloud), with nothing to install and no folder to trust. Not sure about them? [Let your own Claude review them first](plugins/simpright-qa/README.md#check-them-before-you-install).
 
 ## Quick start
 
