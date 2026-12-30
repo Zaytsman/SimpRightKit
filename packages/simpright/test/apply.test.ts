@@ -711,7 +711,7 @@ describe('the simpright apply command', () => {
       const dry = cli(['apply', '--dry-run', '--kit-ref', REF, '--root', project.root]);
       assert.equal(dry.status, 0, dry.stderr);
       assert.match(dry.stdout, /^simpright apply: kit \d+\.\d+\.\d+, its actions at bbbbbbb\n {2}create {4}\.github\/dependabot\.yml\n/);
-      assert.match(dry.stdout, /Dry run, nothing written: 20 to create, 1 to update, 0 to delete\.\n$/);
+      assert.match(dry.stdout, /Dry run, nothing written: 21 to create, 1 to update, 0 to delete\.\n$/);
       assert.equal(cli(['apply', '--offline', '--root', project.root]).status, 2);
       assert.equal(cli(['doctor', '--dry-run', '--root', project.root]).status, 2);
       const noRef = cli(['apply', '--root', project.root]);

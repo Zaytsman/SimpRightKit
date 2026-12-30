@@ -23,11 +23,12 @@ examples/sample-project/  a made-up shop's simpright.yml, scenarios, bugs, specs
 docs/                     the guide (build-your-framework.md), versions.md, the pages of the wiki and coverage parts, and
                           simpright-yml.md, generated from the schema (npm run docs:build)
 e2e/                      the E2E cases: the template's tag (template.json), each init case's answers (answers/), the
-                          script that sets up and checks one case (init-case.sh), the upgrade case (upgrade-case.sh)
-                          and what both share (lib.sh)
+                          script that sets up and checks one case (init-case.sh), the upgrade case (upgrade-case.sh),
+                          what both share (lib.sh), and the page for the setup's look at a start page (start-page.mjs)
 test/helpers.ts           sampleProject(): a fresh copy of the sample project for a test to change
 test/plugin.test.ts       the plugins' checks: their fields, names, paths and simpright.yml keys, the shared files'
                           copies, the setup interview's example answers, and no app's facts
+test/setup-test-ids.test.ts   the setup's look at the start page (test-ids.mjs), without a page
 test/submit-scenario-action.test.ts   the submit-scenario action's script, in local git repositories with a stand-in for gh
 scripts/                  the repo's own scripts: check-packages.ts, config-reference.ts, sample-site.ts, kit-data.ts,
                           portal-assets.ts, release.ts, validate-plugins.ts
@@ -54,7 +55,7 @@ npm run docs:build       # docs/simpright-yml.md from simpright.yml's schema
 
 ## The E2E checks of init
 
-The **E2E** workflow's `init` job sets up a fresh copy of SimpRightTemplate for each case in its matrix, the way `/simpright-setup` does, with the packages packed from the commit: `init` from the case's answers (`e2e/answers/<case>.yml`, or `--defaults`), then `apply` (each after a dry run that must write nothing), `doctor --offline`, the typecheck, the validator, the examples the case keeps on the live app, actionlint on the generated workflows (a pinned release, its checksum checked), and a second `apply` that must change nothing. `e2e/init-case.sh` has the steps, and runs one case here too (Git Bash on Windows):
+The **E2E** workflow's `init` job sets up a fresh copy of SimpRightTemplate for each case in its matrix, the way `/simpright-setup` does, with the packages packed from the commit: `init` from the case's answers (`e2e/answers/<case>.yml`, or `--defaults`), then `apply` (each after a dry run that must write nothing), `doctor --offline`, the typecheck, the validator, the examples the case keeps on the live app, with the UI examples the setup's look at a start page (`e2e/start-page.mjs` serves one), actionlint on the generated workflows (a pinned release, its checksum checked), and a second `apply` that must change nothing. `e2e/init-case.sh` has the steps, and runs one case here too (Git Bash on Windows):
 
 ```bash
 bash e2e/init-case.sh api-only api      # <case> <none | api | ui | all>: the examples to run, by Playwright project

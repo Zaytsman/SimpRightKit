@@ -35,7 +35,15 @@ Ask the steps in order, and never two questions in one call when one's answer de
 
 ## 3. The summary
 
-One plain message that ends your turn, with all of this in it:
+**First the test-id attribute,** with the UI layer and an own app whose source code you don't have. From the project's root:
+
+```bash
+node "${CLAUDE_SKILL_DIR}/scripts/test-ids.mjs" <App URL>
+```
+
+It opens the start page once, logged out, changes nothing, and prints the test-id attributes it finds, the most used first: take the first. When there are none, or it says "Not checked" (no Chromium yet, or the page doesn't open), take `data-testid`, Playwright's own default, and install nothing for it: the page inspector says later when a page uses another one. In the summary's defaults, say where the attribute comes from: "`data-qa`, found on the start page", "`data-testid`, Playwright's default: the start page has no test ids", or "`data-testid`, Playwright's default: the start page couldn't be checked".
+
+Then one plain message that ends your turn, with all of this in it:
 1. Two short tables: what the user chose (with one layer, its row offers the other: "UI only. For API tests too, send the API's URL."), and the defaults they weren't asked about (the interview's list, only those that apply: the folders, the branch, the runs with their local times, the healthy limit, ...). With "On GitHub", also the repository to create (`<owner>/<name>`, public or private).
 2. The answers file it makes: YAML in the format of `node_modules/simpright/init-answers.schema.json`, with a key only where the answer differs from the template.
 3. What happens after the OK, all of it on this computer: `init` sets the project's files up from these answers (say what becomes of the examples, that the template's `SECURITY.md` goes because it sends security reports to the template's repository, and with "On GitHub" that the template's own CI files make way for the project's), `apply` writes the files of the parts that are on, `npm install`, the checks and a first run, and a new `README.md` and `CLAUDE.md`. Then you ask before the commit, and before anything on GitHub. The template's files stay in the first commit.

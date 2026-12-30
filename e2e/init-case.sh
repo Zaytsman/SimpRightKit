@@ -2,8 +2,8 @@
 # One case of simpright init's E2E matrix. A fresh copy of SimpRightTemplate (the tag in e2e/template.json) is set up
 # with this kit's packages, packed from the working tree, the way /simpright-setup does it: init, then apply, each
 # after a dry run that must write nothing. Then the checks: the setup's skills are there, doctor --offline, the
-# typecheck, the scenario validator, the examples the case keeps (on the live app), actionlint on the workflows apply
-# generated, and a second apply that must change nothing. The E2E workflow runs every case; one runs here too (Git
+# typecheck, the scenario validator, the examples the case keeps (on the live app), with the UI examples the setup's look
+# at a start page (e2e/start-page.mjs), actionlint on the workflows apply generated, and a second apply that must change nothing. The E2E workflow runs every case; one runs here too (Git
 # Bash on Windows):
 #
 #   bash e2e/init-case.sh <case> <none | api | ui | all>
@@ -83,6 +83,11 @@ if [ "$TESTS" != none ]; then
   projects=()
   if [ "$TESTS" != all ]; then projects=(--project="$TESTS"); fi
   CI=true npx --no-install playwright test "${projects[@]}"
+fi
+
+if [ "$TESTS" = ui ] || [ "$TESTS" = all ]; then
+  step "The setup's look at a start page, one of the kit's own"
+  node "$(native "$KIT/e2e/start-page.mjs")"
 fi
 
 step "actionlint on the workflows apply generated"
