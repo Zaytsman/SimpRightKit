@@ -102,6 +102,9 @@ export const EXEMPLARS_DIR = 'docs/exemplars';
 /** The template's own CI, hand-written: it goes when the CI part turns on, so that simpright apply writes the project's. */
 export const TEMPLATE_CI = ['.github/workflows/pr-checks.yml', '.github/workflows/tests.yml', '.github/dependabot.yml'];
 
+/** The template's security policy, and what shows that a project still has it: reports would go to the template's repository. */
+export const TEMPLATE_SECURITY = { file: 'SECURITY.md', link: `${TEMPLATE_REPO}/security/advisories` };
+
 /** The test folders the core's playwright.config.ts runs: one that the examples leave empty keeps a .gitkeep. */
 export const TEST_DIRS: Record<Layer, string> = { api: 'tests/api', ui: 'tests/ui' };
 

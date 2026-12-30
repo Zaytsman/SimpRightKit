@@ -18,10 +18,10 @@ Two kinds of asking: AskUserQuestion for the questions with options below, and a
 >
 > Just want to see how the framework works? Answer **example**, and I'll set it up with the demo shop its sample tests use.
 
-- **URLs** → `app.baseUrl`, `app.apiBaseUrl`. The ones given settle the layers: both, UI only (`layers: [ui]`) or API only (`layers: [api]`). Confirm it in one line that offers the other layer, e.g. "UI tests only, since you gave no API URL. Want API tests too? Send its URL." A user who wants API tests but doesn't know the API's URL finds it in the browser's developer tools: the requests the app sends (the Network tab, Fetch/XHR).
-- **An own app** gets `examples: remove`: the examples would fail on it. With the QA agents they move to `docs/exemplars/`, whose style the agents copy until the project has its own files. A URL typed by the user is always an own app, the examples' site included.
+- **URLs** → `app.baseUrl`, `app.apiBaseUrl`. The ones given settle the layers: both, UI only (`layers: [ui]`) or API only (`layers: [api]`). Go on to the next question without a word about it: the summary shows the layer and offers the other one. A user who wants API tests but doesn't know the API's URL finds it in the browser's developer tools: the requests the app sends (the Network tab, Fetch/XHR).
+- **An own app** gets `examples: remove`: the examples would fail on it. With the QA agents they move to `docs/exemplars/`, whose style the agents copy until the project has its own files. A URL typed by the user is always an own app, the examples' site included. For that site, though, say in the summary, above its tables, that it's the demo shop the examples test, that they go because it was typed as an own app, and that the reply **example** keeps them.
 - **"example"** keeps the template's URLs, examples and test-id attribute, logged out, with both layers: skip the next question and step 4.
-- **The test-id attribute** isn't asked. With the UI layer, an own app gets `app.testIdAttribute: data-testid`, Playwright's own default, or the one its source code uses, when the user gives the source below. The page inspector says when a page uses another one.
+- **The test-id attribute** isn't asked. With the UI layer, an own app gets `app.testIdAttribute: data-testid`, Playwright's own default, or the one its source code uses, when the user gives the source below. For the examples' site leave the key out: the template already has its attribute. The page inspector says when a page uses another one.
 
 **Then one question, multi-select,** for an own app: "Anything to add about your app?"
 - "Nothing to add (Recommended)": you can add any of these later.

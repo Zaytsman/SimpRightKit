@@ -4,6 +4,11 @@ The kit's packages share one version; each release lists what changed in each of
 
 ## 1.4.2 (unreleased)
 
+Small fixes from a live run of the 1.4.1 setup.
+
+- **simpright:** `init` removes the template's `SECURITY.md`, which would send your project's security reports to SimpRightTemplate. In a project already set up, look at yours: when it links to `Zaytsman/SimpRightTemplate`, delete it or write your own. `init --defaults` still changes nothing.
+- **simpright:** `init` keeps `agents.liveApi.transient` when the answers name the app the project already tests, and empties it only for another app.
+- **The `simpright` plugin** (the setup): the offer to add API or UI tests is in the summary, where you can answer it, not in a line before the next question. When you type the demo shop's URL as your own app, the summary says so and offers to keep its examples.
 - **The kit's checks:** the E2E sets up SimpRightTemplate v1.4.1, the template that ships with kit 1.4.1 (`e2e/template.json`), and the `upgrade` job moves a copy of v1.4.0 to it: three core files change, `src/utils/envUtils.ts` and docs 02 and 09. The frozen case stays at v1.0.0.
 
 ## 1.4.1 (2026-12-29)

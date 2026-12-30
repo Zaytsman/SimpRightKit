@@ -278,6 +278,55 @@ describe('simpright init', () => {
     }
   });
 
+  it("keeps what is known about the template's app when the answers name the same app", async () => {
+    const sameApp: [string, Answers['app'], boolean][] = [
+      ['its own URL', { baseUrl: 'https://practicesoftwaretesting.com' }, true],
+      ['its own URL with a slash at the end', { baseUrl: 'https://practicesoftwaretesting.com/' }, true],
+      ['another URL', { baseUrl: 'https://shop.example.com' }, false],
+      ['another API', { baseUrl: 'https://practicesoftwaretesting.com', apiBaseUrl: 'https://api.example.com' }, false],
+    ];
+    for (const [name, app, kept] of sameApp) {
+      const project = templateCopy();
+      try {
+        const before = project.config().agents?.liveApi.transient;
+        assert.ok(before && before.length > 0);
+        await run(project, { app });
+        assert.deepEqual(project.config().agents?.liveApi.transient, kept ? before : [], name);
+      } finally {
+        project.dispose();
+      }
+    }
+  });
+
+  it("removes the template's security policy, and leaves the project's own alone", async () => {
+    const policy = 'Report it at https://github.com/Zaytsman/SimpRightTemplate/security/advisories/new\n';
+    const fetchWithPolicy = (async (url: string | URL | Request) =>
+      String(url) === `${TAG_URL}SECURITY.md` ? new Response(policy) : templateFetch()(url)) as typeof fetch;
+    const answers = checkAnswers({ folders: { userStories: 'docs/user-stories' } });
+    const project = templateCopy();
+    try {
+      project.write('SECURITY.md', policy);
+      assert.deepEqual((await init(project.root, checkAnswers({}), { fetch: fetchWithPolicy })).changes, [], 'the defaults keep the template as it is');
+
+      project.write('SECURITY.md', `${policy}Or write to us.\n`);
+      const changed = await init(project.root, answers, { fetch: fetchWithPolicy });
+      assert.deepEqual(changed.problems, ['SECURITY.md: changed since SimpRightTemplate v0.3.0']);
+      assert.equal(project.exists('SECURITY.md'), true);
+
+      project.write('SECURITY.md', policy);
+      const result = await init(project.root, answers, { fetch: fetchWithPolicy });
+      assert.deepEqual(changesOf(result, 'delete'), ['SECURITY.md']);
+      assert.equal(project.exists('SECURITY.md'), false);
+
+      project.write('SECURITY.md', 'Write to security@example.com.\n');
+      const own = await init(project.root, checkAnswers({ folders: { analysis: 'docs/analysis' } }), { fetch: fetchWithPolicy });
+      assert.deepEqual(changesOf(own, 'delete'), []);
+      assert.equal(project.exists('SECURITY.md'), true);
+    } finally {
+      project.dispose();
+    }
+  });
+
   it('writes a fixed token lifetime, and a browser state stub without a localStorage key', async () => {
     const project = templateCopy();
     try {
