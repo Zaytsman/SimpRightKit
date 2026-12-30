@@ -107,7 +107,7 @@ function isConfigKey(key: string): boolean {
 
 for (const plugin of PLUGINS) {
   const names = new Set([...plugin.agents, ...plugin.skills]);
-  const texts = plugin.files.filter((file) => /\.(md|js|json)$/.test(file));
+  const texts = plugin.files.filter((file) => /\.(md|m?js|json)$/.test(file));
 
   describe(`the ${plugin.name} plugin`, () => {
     it('has its folder name and the kit version in its manifest', () => {
