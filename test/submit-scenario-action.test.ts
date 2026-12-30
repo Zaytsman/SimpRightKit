@@ -127,7 +127,7 @@ const test = (name: string, work: (own: ReturnType<typeof world>) => Promise<voi
 
 describe('the submit-scenario action', { concurrency: 4, skip: process.platform === 'win32' && !existsSync(BASH) && 'needs the bash that comes with Git' }, () => {
   test('opens a pull request with the scenario, says so on the issue and closes it', async ({ project, git, branches, calls, issue, run }) => {
-    project.write('.claude/skills/simpright-qa-implement-ui-scenarios/SKILL.md', 'x\n');
+    project.write('.claude/skills/implement-ui-scenarios/SKILL.md', 'x\n');
     issue(SCENARIO);
     const { status, output } = await run();
     assert.equal(status, 0, output);
@@ -138,7 +138,7 @@ describe('the submit-scenario action', { concurrency: 4, skip: process.platform 
     const said = calls();
     assert.match(said, /gh pr create --base main --head scenario\/UI-006 --title Add scenario UI-006: Removing the last product empties the cart /);
     assert.match(said, /<!-- simpright-scenario author=visitor issue=12 -->\nA manual scenario, requested in #12\.\n/);
-    assert.match(said, /automate it in Claude Code with `\/simpright-qa-implement-ui-scenarios UI-006`/);
+    assert.match(said, /automate it in Claude Code with `\/implement-ui-scenarios UI-006`/);
     assert.match(said, /gh issue comment 12 .*\nThank you! UI-006 is in https:\/\/github\.com\/acme\/shop\/pull\/7, /);
     assert.match(said, /gh issue close 12 --reason completed/);
     assert.ok(!said.includes('needs-info'), 'a request that was never refused has no label to remove');

@@ -40,7 +40,7 @@ describe('plainFiles', () => {
       assert.equal(files['.claude/agents/demo-checker.md'], '---\nname: demo-checker\nskills:\n  - demo-check\n---\n\nThe helper is `.claude/skills/demo-check/references/list.md`.\n');
       assert.equal(files['.claude/demo/rules.md'], '# Rules\n\nAsk with demo: only one question at a time.\n', '"demo:" followed by a space is no name');
       assert.match(files['.claude/demo/README.md']!, /^# Demo Tools: written by simpright apply\n/);
-      assert.match(files['.claude/demo/README.md']!, /`\/demo-<skill>`/);
+      assert.match(files['.claude/demo/README.md']!, /\n- its skills in `\.claude\/skills\/`: `\/demo-check`;\n- its agents in `\.claude\/agents\/`: `demo-checker`;\n/);
     } finally {
       plugin.dispose();
     }
@@ -63,13 +63,14 @@ describe('plainFiles', () => {
     assert.deepEqual(under('.claude/simpright-qa/').map(({ file }) => file), ['.claude/simpright-qa/how-to-ask.md', '.claude/simpright-qa/README.md']);
     for (const { file, text } of files) {
       assert.ok(!text.includes('${CLAUDE_PLUGIN_ROOT}') && !/simpright-qa:[a-z]/.test(text), `${file} names the plugin form`);
+      assert.ok(!text.includes('simpright-qa-'), `${file} has the prefix of the kits before 1.5`);
       assert.ok(!text.includes('\r'), `${file} has LF line endings`);
       if (/\/SKILL\.md$|^\.claude\/agents\//.test(file)) {
         const name = file.startsWith('.claude/agents/') ? path.basename(file, '.md') : file.split('/')[2];
         assert.match(text, new RegExp(`^name: ${name}$`, 'm'), `${file}: its name`);
       }
     }
-    const writer = files.find(({ file }) => file === '.claude/agents/simpright-qa-api-contract-writer.md')!.text;
-    assert.ok(writer.includes('`.claude/skills/simpright-qa-write-api-contracts/scripts/shape.js`'), "the contract writer's script at its project path");
+    const writer = files.find(({ file }) => file === '.claude/agents/api-contract-writer.md')!.text;
+    assert.ok(writer.includes('`.claude/skills/write-api-contracts/scripts/shape.js`'), "the contract writer's script at its project path");
   });
 });

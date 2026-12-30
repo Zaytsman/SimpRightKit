@@ -63,7 +63,7 @@ if (command === 'number') {
   write('comment.md', `This scenario can't be added yet:\n\n${fence}text\n${list}\n${fence}\n\nEdit the issue to fix it: it's checked again when you save.\n`);
 } else if (command === 'accept') {
   const { id, name, layer, file, newFile, newArea } = result().added;
-  const skill = `simpright-qa-implement-${layer}-scenarios`;
+  const skill = `implement-${layer}-scenarios`;
   write('id', id);
   write('title', `Add scenario ${id}: ${inert(name)}`.slice(0, 200));
   write(

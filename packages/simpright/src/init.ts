@@ -15,12 +15,13 @@
 // simpright.yml names, read from GitHub. Otherwise it writes nothing and names the files. It runs neither npm nor apply,
 // and says what to run next. `--dry-run` shows the changes and writes nothing.
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parse } from 'yaml';
 import type { Answers, FolderKey, Layer } from './answers.ts';
 import { checkConfig, CONFIG_FILE, ConfigError, readConfig } from './config.ts';
 import { unifiedDiff } from './diff.ts';
+import { removeEmptyFolders } from './folders.ts';
 import { partProblems } from './parts.ts';
 import { filesUnder, withLf } from './state.ts';
 import {
@@ -126,17 +127,6 @@ async function notFresh(version: string, files: string[], read: (file: string) =
     if (outcomes[i] === 'missing') return [`${file}: not in SimpRightTemplate ${version}`];
     return outcomes[i] === 'changed' ? [`${file}: changed since SimpRightTemplate ${version}`] : [];
   });
-}
-
-/** Removes the folders that `files` leave empty, up to (not including) `root`. */
-function removeEmptyFolders(root: string, files: string[]): void {
-  for (const file of files) {
-    let dir = path.dirname(path.join(root, file));
-    while (path.relative(root, dir) !== '' && existsSync(dir) && readdirSync(dir).length === 0) {
-      rmdirSync(dir);
-      dir = path.dirname(dir);
-    }
-  }
 }
 
 /** Plans (and, unless it's a dry run or the copy isn't fresh, makes) the changes the answers ask for in `root`. */

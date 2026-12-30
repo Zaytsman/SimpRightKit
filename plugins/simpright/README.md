@@ -21,7 +21,7 @@ It reads and writes `simpright.yml` (every key: [the reference](../../docs/simpr
 
 - **The CLI does the work:** the skill writes the interview's answers to a file for `simpright init --answers`, and later changes go into `simpright.yml` for `simpright apply`. The same answers give the same project, and everything the skill does can be done by hand with the same commands.
 - **You approve three things:** the summary, which says everything that will be written on your computer; the commit, once you've read the files; and the list of what changes on GitHub, the new repository and the push among it. The setup stops and asks when a step would do something else. Secrets never go through the chat: you type them in your own terminal (`gh secret set`) or on GitHub.
-- **It runs in the main conversation,** since it asks you things, and it names the QA agents' commands as a project has them (`/simpright-qa-<skill>`).
+- **It runs in the main conversation,** since it asks you things, and it names the QA agents' commands as a project has them (`/review-tests`, without the plugin's name).
 - **Shared files:** `shared/how-to-ask.md`, the same rules as the QA plugin's (a test keeps the two copies equal), and `shared/github.md`, the GitHub settings with their checks, click paths and `gh` commands, which both skills read.
 
 ## Install

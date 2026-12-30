@@ -1228,7 +1228,7 @@
             `Spec: ${specLink}<br>Run it locally: <span class="code">${escapeHtml(command)}</span>${runHint}`,
             actions));
         } else {
-          const skill = catalog.layer === 'api' ? '/simpright-qa-implement-api-scenarios' : '/simpright-qa-implement-ui-scenarios';
+          const skill = catalog.layer === 'api' ? '/implement-api-scenarios' : '/implement-ui-scenarios';
           banners.appendChild(banner('manual', 'Manual',
             `Not automated yet. Run it by hand with <strong>Execute</strong> below, or automate it with <span class="code">${escapeHtml(`${skill} ${sc.id}`)}</span>.`,
             []));

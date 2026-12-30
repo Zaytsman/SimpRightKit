@@ -2,10 +2,12 @@
 // declared marketplace or a folder under .claude/skills/) only in a folder the user trusted, and the desktop app never
 // shows the trust dialog; plain project skills and agents load in any session. So simpright apply writes each plugin a
 // project uses into .claude/ (kit Phase 6, decided 2026-11-17 after a pilot):
-// - skills/<s>/      -> .claude/skills/<plugin>-<s>/    (the frontmatter's name becomes <plugin>-<s>)
-// - agents/<a>.md    -> .claude/agents/<plugin>-<a>.md  (name: <plugin>-<a>)
+// - skills/<s>/      -> .claude/skills/<prefix><s>/    (the frontmatter's name becomes <prefix><s>)
+// - agents/<a>.md    -> .claude/agents/<prefix><a>.md  (name: <prefix><a>)
 // - shared/          -> .claude/<plugin>/, with a README that says where the files come from
-// In every text, `<plugin>:<name>` (how the plugin names its own skills and agents) becomes `<plugin>-<name>`, and
+// The prefix is `simpright-` for the setup plugin, whose skills have everyday names (setup, doctor), and nothing for the
+// QA plugin since kit 1.5. In every text, `<plugin>:<name>` (how the plugin names its own skills and agents) becomes
+// `<prefix><name>`, and
 // ${CLAUDE_PLUGIN_ROOT}/shared/ and ${CLAUDE_PLUGIN_ROOT}/skills/<s>/ become those project paths. ${CLAUDE_SKILL_DIR}
 // stays: a plain skill has it too.
 
@@ -20,8 +22,8 @@ import { withLf } from './state.ts';
 export const SETUP_PLUGIN = 'simpright';
 export const AGENTS_PLUGIN = 'simpright-qa';
 
-/** The folders and files of .claude/ that the plugin's plain files take: what apply owns there. */
-export const plainPaths = (plugin: string) => [`.claude/skills/${plugin}-*/`, `.claude/agents/${plugin}-*.md`, `.claude/${plugin}/`];
+/** What the plugin's skills and agents have before their names in a project. */
+const namePrefix = (plugin: string) => (plugin === AGENTS_PLUGIN ? '' : `${plugin}-`);
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&');
 
@@ -49,14 +51,15 @@ function renamed(text: string, name: string, file: string): string {
 }
 
 /** The README apply writes into .claude/<plugin>/, so that someone who finds the files knows where they come from. */
-function readme(name: string, displayName: string): string {
+function readme(name: string, displayName: string, skills: string[], agents: string[]): string {
+  const list = (names: string[], before = '') => names.map((entry) => `\`${before}${entry}\``).join(', ');
   return [
     `# ${displayName}: written by simpright apply`,
     '',
     `\`simpright apply\` writes the SimpRight Kit's \`${name}\` plugin into this project as plain files, which Claude Code loads in every session, a folder you never trusted included:`,
     '',
-    `- its skills in \`.claude/skills/${name}-*/\`, which you run as \`/${name}-<skill>\`;`,
-    `- its agents in \`.claude/agents/${name}-*.md\`;`,
+    `- its skills in \`.claude/skills/\`: ${list(skills, '/')};`,
+    ...(agents.length > 0 ? [`- its agents in \`.claude/agents/\`: ${list(agents)};`] : []),
     '- its shared files in this folder.',
     '',
     "Don't edit them: `apply` stops on a file that changed since it wrote it. The parts in `simpright.yml` say which plugins the project gets, and a kit upgrade, followed by `npm run apply`, brings their new versions.",
@@ -70,29 +73,35 @@ function readme(name: string, displayName: string): string {
  */
 export function plainFiles(pluginDir: string): GeneratedFile[] {
   const { name, displayName } = manifest(pluginDir);
+  const prefix = namePrefix(name);
   const scoped = new RegExp(`${escape(name)}:(?=[a-z])`, 'g');
   const rewrite = (text: string) =>
     withLf(text)
       .replace(/\$\{CLAUDE_PLUGIN_ROOT\}\/shared\//g, `.claude/${name}/`)
-      .replace(/\$\{CLAUDE_PLUGIN_ROOT\}\/skills\/([a-z0-9-]+)\//g, (_, skill: string) => `.claude/skills/${name}-${skill}/`)
-      .replace(scoped, `${name}-`);
+      .replace(/\$\{CLAUDE_PLUGIN_ROOT\}\/skills\/([a-z0-9-]+)\//g, (_, skill: string) => `.claude/skills/${prefix}${skill}/`)
+      .replace(scoped, prefix);
   const read = (file: string) => readFileSync(path.join(pluginDir, file), 'utf8');
 
   const files: GeneratedFile[] = [];
+  const skills = new Set<string>();
+  const agents: string[] = [];
   for (const file of filesUnder(path.join(pluginDir, 'skills'))) {
     const [skill, ...rest] = file.split('/');
-    const target = `.claude/skills/${name}-${skill}/${rest.join('/')}`;
+    const plainName = `${prefix}${skill}`;
+    skills.add(plainName);
+    const target = `.claude/skills/${plainName}/${rest.join('/')}`;
     const text = rewrite(read(`skills/${file}`));
-    files.push({ file: target, text: rest.join('/') === 'SKILL.md' ? renamed(text, `${name}-${skill}`, `skills/${file}`) : text });
+    files.push({ file: target, text: rest.join('/') === 'SKILL.md' ? renamed(text, plainName, `skills/${file}`) : text });
   }
   for (const file of filesUnder(path.join(pluginDir, 'agents')).filter((entry) => entry.endsWith('.md') && !entry.includes('/'))) {
-    const agent = `${name}-${file.replace(/\.md$/, '')}`;
+    const agent = `${prefix}${file.replace(/\.md$/, '')}`;
+    agents.push(agent);
     files.push({ file: `.claude/agents/${agent}.md`, text: renamed(rewrite(read(`agents/${file}`)), agent, `agents/${file}`) });
   }
   for (const file of filesUnder(path.join(pluginDir, 'shared'))) {
     files.push({ file: `.claude/${name}/${file}`, text: rewrite(read(`shared/${file}`)) });
   }
-  files.push({ file: `.claude/${name}/README.md`, text: readme(name, displayName) });
+  files.push({ file: `.claude/${name}/README.md`, text: readme(name, displayName, [...skills], agents) });
 
   const left = files.filter(({ text }) => text.includes('${CLAUDE_PLUGIN_ROOT}') || new RegExp(`${escape(name)}:(?=[a-z])`).test(text));
   if (left.length > 0) throw new Error(`The ${name} plugin's plain files still name plugin paths: ${left.map(({ file }) => file).join(', ')}`);

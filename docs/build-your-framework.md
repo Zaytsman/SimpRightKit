@@ -83,11 +83,11 @@ A test starts as a scenario: a YAML file of steps in plain words, then a spec th
 **With the agents** (`parts.agents`), each command does one step and stops for your OK before it writes anything ([all the commands](../plugins/simpright-qa#the-commands)):
 
 ```text
-a user story or a bug   →  /simpright-qa-analyze-requirements      →  API and UI scenarios
-the API's source or spec →  /simpright-qa-write-api-contracts      →  /simpright-qa-write-api-scenarios-from-contract
-test cases you have      →  /simpright-qa-write-api-scenarios-from-steps, /simpright-qa-write-ui-scenarios-from-steps
-scenarios                →  /simpright-qa-implement-api-scenarios, /simpright-qa-implement-ui-scenarios   →  specs
-then                     →  /simpright-qa-review-tests;  a red run: /simpright-qa-heal-tests;  an app bug: /simpright-qa-report-bug
+a user story or a bug   →  /analyze-requirements      →  API and UI scenarios
+the API's source or spec →  /write-api-contracts      →  /write-api-scenarios-from-contract
+test cases you have      →  /write-api-scenarios-from-steps, /write-ui-scenarios-from-steps
+scenarios                →  /implement-api-scenarios, /implement-ui-scenarios   →  specs
+then                     →  /review-tests;  a red run: /heal-tests;  an app bug: /report-bug
 ```
 
 A failing test that hits a real bug gets a bug file and a known-issue line, so it stays green while the bug is there and fails when it's fixed. Tag your critical happy paths `@smoke`: `npm run test:smoke` runs them in a few minutes.
@@ -125,7 +125,7 @@ What a release may change, and the steps: [versions and upgrades](versions.md).
 ## 9. When something fails
 
 - **`doctor` fails:** `/simpright-doctor` explains each problem and offers the fix. After a change to `simpright.yml`, a new test folder or a kit upgrade, `npm run apply` is the usual one.
-- **A red run:** check the app first: a live app resets its data, limits its rate and has slow hours, and GitHub can start a scheduled run late. Then `/simpright-qa-heal-tests <run>` diagnoses the failures and fixes the tests' faults with your OK; an app bug becomes a bug file.
+- **A red run:** check the app first: a live app resets its data, limits its rate and has slow hours, and GitHub can start a scheduled run late. Then `/heal-tests <run>` diagnoses the failures and fixes the tests' faults with your OK; an app bug becomes a bug file.
 - **A test passes locally and fails on CI:** a site behind a bot check may challenge GitHub's runners on direct page loads; reach the page by clicking through the app instead ([UI specs](https://github.com/Zaytsman/SimpRightTemplate/blob/main/docs/framework/07-ui-specs.md#things-that-bite)).
 - **Flaky tests:** a test that shares data with others or other runs ([test data](https://github.com/Zaytsman/SimpRightTemplate/blob/main/docs/framework/08-test-data.md#shared-data-safety)), or an action that doesn't wait for the app's signal ([the UI layer](https://github.com/Zaytsman/SimpRightTemplate/blob/main/docs/framework/06-ui-layer.md#waiting-for-the-app)).
 

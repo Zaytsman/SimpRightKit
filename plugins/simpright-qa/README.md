@@ -8,20 +8,20 @@ As a kit project has them:
 
 | Command | What it does | Agent |
 |---|---|---|
-| `/simpright-qa-analyze-requirements <story or bug>` | Plans the tests of a user story, bug report or feature by layer (API first), writes the analysis, then has the scenario writers write the scenarios | `simpright-qa-requirements-analyst`, then both scenario writers |
-| `/simpright-qa-write-api-contracts [update] [source] [spec] [areas]` | Writes or updates API contracts from the API's source code, its OpenAPI spec or both | `simpright-qa-api-contract-writer` |
-| `/simpright-qa-write-api-scenarios-from-contract <contract>` | API scenarios from a contract, endpoint by endpoint | `simpright-qa-api-scenario-writer` |
-| `/simpright-qa-write-api-scenarios-from-steps <steps, JSON or Bruno>` | API scenarios from test cases you already have, checked against the contracts | `simpright-qa-api-scenario-writer` |
-| `/simpright-qa-write-ui-scenarios-from-steps <steps>` | UI scenarios from plain-text test steps, with the labels checked in the live app | `simpright-qa-ui-scenario-writer` |
-| `/simpright-qa-implement-api-scenarios <IDs, file or area>` | Automates API scenarios as specs | `simpright-qa-api-test-engineer` |
-| `/simpright-qa-implement-ui-scenarios <IDs, file or area>` | Automates UI scenarios as browser specs | `simpright-qa-ui-test-engineer` |
-| `/simpright-qa-review-tests [spec, IDs, area or commit]` | Reviews tests against their scenarios and the conventions, then applies the findings you pick | `simpright-qa-test-reviewer` |
-| `/simpright-qa-heal-tests [CI run, PR, spec or IDs]` | Diagnoses failing tests, then fixes the ones you approve | `simpright-qa-test-healer` |
-| `/simpright-qa-report-bug <description, IDs, import or recheck>` | Records bugs as bug files and links the scenarios that hit them; also imports a contract's suspected bugs and re-checks open bugs | `simpright-qa-bug-reporter` |
+| `/analyze-requirements <story or bug>` | Plans the tests of a user story, bug report or feature by layer (API first), writes the analysis, then has the scenario writers write the scenarios | `requirements-analyst`, then both scenario writers |
+| `/write-api-contracts [update] [source] [spec] [areas]` | Writes or updates API contracts from the API's source code, its OpenAPI spec or both | `api-contract-writer` |
+| `/write-api-scenarios-from-contract <contract>` | API scenarios from a contract, endpoint by endpoint | `api-scenario-writer` |
+| `/write-api-scenarios-from-steps <steps, JSON or Bruno>` | API scenarios from test cases you already have, checked against the contracts | `api-scenario-writer` |
+| `/write-ui-scenarios-from-steps <steps>` | UI scenarios from plain-text test steps, with the labels checked in the live app | `ui-scenario-writer` |
+| `/implement-api-scenarios <IDs, file or area>` | Automates API scenarios as specs | `api-test-engineer` |
+| `/implement-ui-scenarios <IDs, file or area>` | Automates UI scenarios as browser specs | `ui-test-engineer` |
+| `/review-tests [spec, IDs, area or commit]` | Reviews tests against their scenarios and the conventions, then applies the findings you pick | `test-reviewer` |
+| `/heal-tests [CI run, PR, spec or IDs]` | Diagnoses failing tests, then fixes the ones you approve | `test-healer` |
+| `/report-bug <description, IDs, import or recheck>` | Records bugs as bug files and links the scenarios that hit them; also imports a contract's suspected bugs and re-checks open bugs | `bug-reporter` |
 
-The two test engineers preload the skills that hold how the framework builds its code: `simpright-qa-api-scaffolding` and `simpright-qa-api-test-from-scenario` for the API, `simpright-qa-ui-scaffolding` and `simpright-qa-ui-test-from-scenario` for the UI. A plain request ("automate UI-012") starts the matching skill too, from its description. SimpRight's wiki has a page for each command, with an example of its run on a real app: [the skills](https://github.com/Zaytsman/SimpRight/wiki#skills).
+The two test engineers preload the skills that hold how the framework builds its code: `api-scaffolding` and `api-test-from-scenario` for the API, `ui-scaffolding` and `ui-test-from-scenario` for the UI. A plain request ("automate UI-012") starts the matching skill too, from its description. SimpRight's wiki has a page for each command, with an example of its run on a real app: [the skills](https://github.com/Zaytsman/SimpRight/wiki#skills).
 
-Installed as a plugin instead (below), the same commands and agents carry the plugin's prefix with a colon: `/simpright-qa:analyze-requirements`, `simpright-qa:requirements-analyst`. That's how the plugin's own files name them; `apply` turns the colon into a hyphen.
+Installed as a plugin instead (below), the same commands and agents carry the plugin's prefix with a colon: `/simpright-qa:analyze-requirements`, `simpright-qa:requirements-analyst`. That's how the plugin's own files name them; `apply` leaves the prefix out.
 
 ## What it needs
 
@@ -41,7 +41,7 @@ Every key the agents read is in [the `simpright.yml` reference](../../docs/simpr
 
 In a kit project, turn the agents part on: `parts.agents: true` in `simpright.yml`, with the agents' facts under `agents` (`/simpright-setup` asks for them and does the rest). Then `npx simpright apply` writes the plugin into `.claude/` as plain files:
 
-- its skills as folders named `simpright-qa-<skill>` and its agents as files named `simpright-qa-<agent>.md`, in the skills and agents folders there, next to any of your own;
+- its skills and agents under the names above, in the skills and agents folders there, next to any of your own. When one of yours already has the same name, `apply` stops and writes nothing: rename yours, since `--force` would overwrite it;
 - its shared rules in `.claude/simpright-qa/`.
 
 Commit them: everyone who clones the project has the agents in their next session, in the desktop app, the terminal, VS Code or the cloud, with no install and no folder to trust. Never edit them by hand. `apply` writes them again for each kit version, and stops with the diff when one has changed; `npx simpright doctor` checks them. With `parts.agents: false`, `apply` removes them.

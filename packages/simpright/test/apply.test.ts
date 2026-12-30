@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { parse } from 'yaml';
@@ -300,11 +300,11 @@ describe('simpright apply: the QA plugin as plain files in .claude/', () => {
       const written = changesUnder(first, '.claude/');
       assert.deepEqual(written.map((change) => change.file), [...SETUP_PATHS, ...QA_FILES.map(({ file }) => file)]);
       assert.ok(written.every((change) => change.action === 'create'));
-      const engineer = project.read('.claude/agents/simpright-qa-ui-test-engineer.md');
-      assert.match(engineer, /^name: simpright-qa-ui-test-engineer$/m);
-      assert.match(engineer, /^ {2}- simpright-qa-ui-scaffolding$/m, 'the preloaded skills by their plain names');
-      const review = project.read('.claude/skills/simpright-qa-review-tests/SKILL.md');
-      assert.match(review, /^name: simpright-qa-review-tests$/m);
+      const engineer = project.read('.claude/agents/ui-test-engineer.md');
+      assert.match(engineer, /^name: ui-test-engineer$/m);
+      assert.match(engineer, /^ {2}- ui-scaffolding$/m, 'the preloaded skills by their plain names');
+      const review = project.read('.claude/skills/review-tests/SKILL.md');
+      assert.match(review, /^name: review-tests$/m);
       assert.ok(review.includes('`.claude/simpright-qa/how-to-ask.md`'), 'the shared file at its project path');
       assert.ok(review.includes('${CLAUDE_SKILL_DIR}/references/'), "a plain skill's own folder");
       assert.ok(existsSync(path.join(project.root, '.claude/simpright-qa/README.md')));
@@ -320,11 +320,59 @@ describe('simpright apply: the QA plugin as plain files in .claude/', () => {
     }
   });
 
+  it("stops on a project's own skill that has the name of one of the plugin's, and leaves it as it is", () => {
+    const project = freshProject(agentsOn);
+    try {
+      const file = '.claude/skills/review-tests/SKILL.md';
+      const own = '---\nname: review-tests\ndescription: Our own review.\n---\n\nOur own steps.\n';
+      project.write(file, own);
+      const stopped = run(project);
+      assert.equal(stopped.written, false);
+      assert.deepEqual({ action: changeOf(stopped, file)?.action, why: changeOf(stopped, file)?.why }, { action: 'conflict', why: "simpright apply didn't write it" });
+      assert.equal(project.read(file), own);
+    } finally {
+      project.dispose();
+    }
+  });
+
+  it("renames the files of a kit before 1.5, which had the plugin's name before theirs", () => {
+    const project = freshProject(agentsOn);
+    try {
+      run(project);
+      // The project as kit 1.4 left it, for one agent and one skill: the same files and records, under the old names.
+      const state = JSON.parse(project.read(STATE_FILE)) as { files: Record<string, string> };
+      const renames = [['.claude/agents/test-reviewer.md', '.claude/agents/simpright-qa-test-reviewer.md'], ['.claude/skills/review-tests/SKILL.md', '.claude/skills/simpright-qa-review-tests/SKILL.md']] as const;
+      for (const [now, before] of renames) {
+        project.write(before, project.read(now));
+        rmSync(path.join(project.root, now));
+        state.files[before] = state.files[now]!;
+        delete state.files[now];
+      }
+      project.write(STATE_FILE, `${JSON.stringify(state, null, 2)}\n`);
+      const result = run(project);
+      assert.equal(result.written, true);
+      for (const [now, before] of renames) {
+        assert.equal(changeOf(result, now)?.action, 'create', now);
+        assert.equal(changeOf(result, before)?.action, 'delete', before);
+        assert.equal(existsSync(path.join(project.root, before)), false, `${before} is gone`);
+      }
+      assert.equal(existsSync(path.join(project.root, '.claude/skills/simpright-qa-review-tests')), false, 'and the folder it leaves empty');
+      // A folder with a file of the project's own stays.
+      project.write('.claude/skills/heal-tests/our-notes.md', 'Ours.\n');
+      agentsOff(project);
+      run(project);
+      assert.deepEqual(readdirSync(path.join(project.root, '.claude/skills')).sort(), ['heal-tests', 'simpright-doctor', 'simpright-setup']);
+      assert.equal(project.read('.claude/skills/heal-tests/our-notes.md'), 'Ours.\n');
+    } finally {
+      project.dispose();
+    }
+  });
+
   it('stops on a file someone changed, and --force overwrites it', () => {
     const project = freshProject(agentsOn);
     try {
       run(project);
-      const file = '.claude/agents/simpright-qa-test-reviewer.md';
+      const file = '.claude/agents/test-reviewer.md';
       const original = project.read(file);
       project.write(file, `${original}\nAlso check the comments.\n`);
       const stopped = run(project);
@@ -344,7 +392,7 @@ describe('simpright apply: the QA plugin as plain files in .claude/', () => {
       agentsOff(project);
       const removed = run(project);
       assert.ok(changesUnder(removed, '.claude/').every((change) => change.action === (SETUP_PATHS.includes(change.file) ? 'unchanged' : 'delete')));
-      assert.equal(existsSync(path.join(project.root, '.claude/agents/simpright-qa-ui-test-engineer.md')), false);
+      assert.equal(existsSync(path.join(project.root, '.claude/agents/ui-test-engineer.md')), false);
       assert.deepEqual(Object.keys(readState(project.root)?.files ?? {}).filter((file) => file.startsWith('.claude/')).sort(), [...SETUP_PATHS].sort(), "only the setup plugin's files stay");
 
       agentsOn(project);
