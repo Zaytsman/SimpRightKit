@@ -9,7 +9,8 @@
 //   the agents part, where the agents' exemplars then point; the files that register them become empty skeletons;
 // - the folders outside the core: an existing one moves (its YAML files' $schema headers follow, and for the scenarios
 //   the specs' `// Scenarios:` comments), a new one is made;
-// - the template's own CI, removed when the CI part turns on, so that simpright apply writes the project's.
+// - the template's own CI, removed when the CI part turns on, so that simpright apply writes the project's;
+// - the template's SECURITY.md, removed: it sends security reports to the template's repository.
 // It works only in a fresh copy: every file it replaces, moves or removes must still be the template's at the version
 // simpright.yml names, read from GitHub. Otherwise it writes nothing and names the files. It runs neither npm nor apply,
 // and says what to run next. `--dry-run` shows the changes and writes nothing.
@@ -34,6 +35,7 @@ import {
   sameAsTemplate,
   SHARED_REGISTRATIONS,
   TEMPLATE_CI,
+  TEMPLATE_SECURITY,
   TEST_DIRS,
 } from './template.ts';
 import { YamlText } from './yaml-text.ts';
@@ -82,6 +84,12 @@ const ROLES_FILE = 'src/config/roles.ts';
 const AUTH_CLIENT = 'src/api/clients/AuthClient.ts';
 /** The template's .env.example says the examples need no secret; that goes once the roles have users. */
 const NO_SECRETS = ' The examples log no one in, so they need none.';
+
+/** Whether an answered URL names another app than the one configured (a slash at the end doesn't count). */
+function isAnotherUrl(answer: string | undefined, current: unknown): boolean {
+  const bare = (url: unknown) => String(url).replace(/\/+$/, '');
+  return answer !== undefined && bare(answer) !== bare(current);
+}
 
 /** A YAML file's `$schema` header (yaml-language-server) pointed at the same schema from `to`; undefined when it doesn't change. */
 function withSchemaFrom(text: string, from: string, to: string): string | undefined {
@@ -212,10 +220,11 @@ export async function init(root: string, answers: Answers, options: InitOptions 
   const env = JSON.parse(envBefore ?? '{}') as Record<string, unknown>;
   const app = answers.app ?? {};
   if (app.baseUrl !== undefined || app.apiBaseUrl !== undefined) {
+    // The template's app misbehaves in its own ways (its hourly re-seed); another one's are still to be learned.
+    const anotherApp = isAnotherUrl(app.baseUrl, env.baseUrl) || isAnotherUrl(app.apiBaseUrl, env.apiBaseUrl);
+    if (anotherApp && yaml.has(['agents', 'liveApi', 'transient'])) yaml.set(['agents', 'liveApi', 'transient'], []);
     env.baseUrl = app.baseUrl ?? (layers.includes('ui') ? env.baseUrl : app.apiBaseUrl);
     env.apiBaseUrl = app.apiBaseUrl ?? (layers.includes('api') ? env.apiBaseUrl : app.baseUrl);
-    // The template's app misbehaves in its own ways (its hourly re-seed); this one's are still to be learned.
-    if (yaml.has(['agents', 'liveApi', 'transient'])) yaml.set(['agents', 'liveApi', 'transient'], []);
   }
   if (app.source !== undefined) yaml.set(['paths', 'appSource'], app.source);
   if (answers.login || app.testIdAttribute !== undefined || app.baseUrl !== undefined || app.apiBaseUrl !== undefined) {
@@ -269,6 +278,11 @@ export async function init(root: string, answers: Answers, options: InitOptions 
         if (next !== text) write(spec, next, 'its // Scenarios: comment follows paths.scenarios', false);
       }
     }
+  }
+
+  // The template's security policy goes with the first answer; without any, init keeps the template as it is.
+  if (Object.keys(answers).length > 0 && read(TEMPLATE_SECURITY.file)?.includes(TEMPLATE_SECURITY.link)) {
+    planned.push({ file: TEMPLATE_SECURITY.file, action: 'delete', why: "the template's own: it sends security reports to the template's repository", fromTemplate: true, diff: '' });
   }
 
   // The template's own CI goes when the CI part turns on, and simpright.yml's parts, ci, runs and portal.

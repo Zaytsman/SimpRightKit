@@ -36,12 +36,12 @@ Ask the steps in order, and never two questions in one call when one's answer de
 ## 3. The summary
 
 One plain message that ends your turn, with all of this in it:
-1. Two short tables: what the user chose, and the defaults they weren't asked about (the interview's list, only those that apply: the folders, the branch, the runs with their local times, the healthy limit, ...). With "On GitHub", also the repository to create (`<owner>/<name>`, public or private).
+1. Two short tables: what the user chose (with one layer, its row offers the other: "UI only. For API tests too, send the API's URL."), and the defaults they weren't asked about (the interview's list, only those that apply: the folders, the branch, the runs with their local times, the healthy limit, ...). With "On GitHub", also the repository to create (`<owner>/<name>`, public or private).
 2. The answers file it makes: YAML in the format of `node_modules/simpright/init-answers.schema.json`, with a key only where the answer differs from the template.
-3. What happens after the OK, all of it on this computer: `init` sets the project's files up from these answers (say what becomes of the examples, and with "On GitHub" that the template's own CI files make way for the project's), `apply` writes the files of the parts that are on, `npm install`, the checks and a first run, and a new `README.md` and `CLAUDE.md`. Then you ask before the commit, and before anything on GitHub. The template's files stay in the first commit.
+3. What happens after the OK, all of it on this computer: `init` sets the project's files up from these answers (say what becomes of the examples, that the template's `SECURITY.md` goes because it sends security reports to the template's repository, and with "On GitHub" that the template's own CI files make way for the project's), `apply` writes the files of the parts that are on, `npm install`, the checks and a first run, and a new `README.md` and `CLAUDE.md`. Then you ask before the commit, and before anything on GitHub. The template's files stay in the first commit.
 4. The last line: "Reply **go** to set it up, or write what to change."
 
-After a change, send the message again. Any clear yes is the OK.
+After a change, send the message again. A URL for the other layer adds that layer: with a login, first ask step 4's questions that now apply. Any clear yes is the OK.
 
 Then write the answers to `.simpright/init-answers.yml`.
 
@@ -76,7 +76,7 @@ Read `${CLAUDE_SKILL_DIR}/references/project-docs.md`. Write the project's `READ
 
 ## 7. Commit, push and GitHub
 
-1. **Commit:** `git status --short`, then ask in one question that names what's in the commit, `README.md` and `CLAUDE.md` first, since the user hasn't read them yet: "Commit the setup? README.md and CLAUDE.md are new: open them in this folder to read them first." Link both files in the message before it. Options: "Commit the setup (Recommended)" (one commit, on this computer only; its message lists what the setup did), "Change something" (what, in "Other"), "I'll commit it myself". Nothing is pushed yet.
+1. **Commit:** `git status --short`, then ask in one question that names what's in the commit, `README.md` and `CLAUDE.md` first, since the user hasn't read them yet: "Commit the setup? README.md and CLAUDE.md are new: open them in this folder to read them first." Options: "Commit the setup (Recommended)" (one commit, on this computer only; its message lists what the setup did), "Change something" (what, in "Other"), "I'll commit it myself". Nothing is pushed yet.
 2. **GitHub,** with the CI part: read `${CLAUDE_PLUGIN_ROOT}/shared/github.md`. Everything that will change on GitHub goes in one list with one OK, as it says: the new repository when the user asked for one, the push, the settings. The secrets' values and the wiki's first page stay with the user.
 3. After "Not yet", or with `gh` missing or logged out and the user not wanting to log in now, list the steps that apply with their click paths, for later.
 
