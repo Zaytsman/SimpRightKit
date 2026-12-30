@@ -2,9 +2,11 @@
 
 The kit's packages share one version; each release lists what changed in each of them.
 
-## 1.4.2 (unreleased)
+## 1.4.2 (2026-12-30)
 
 Small fixes from a live run of the 1.4.1 setup.
+
+To upgrade from 1.4.1: the three packages at 1.4.2 (one Dependabot pull request, group `simpright-kit`), `npm install`, then `npx simpright apply`, which rewrites the setup's files in `.claude/` and, with the CI part, the actions' pins. Nothing in `simpright.yml` has to change.
 
 - **simpright:** `init` removes the template's `SECURITY.md`, which would send your project's security reports to SimpRightTemplate. In a project already set up, look at yours: when it links to `Zaytsman/SimpRightTemplate`, delete it or write your own. `init --defaults` still changes nothing.
 - **simpright:** `init` keeps `agents.liveApi.transient` when the answers name the app the project already tests, and empties it only for another app.
