@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- test-cases/<layer>/: the layer's own page until kit 1.1.0, so links to it are around. It forwards them to the
+       Test Cases page, with the scenario they name, or else the layer (this page's folder). -->
+  <title>Test Cases</title>
+  <script>
+    (function () {
+      const layer = /\/([^/]+)\/(?:index\.html)?$/.exec(location.pathname)?.[1] ?? '';
+      const hash = location.hash.startsWith('#scenario=') ? location.hash : `#layer=${layer}`;
+      // From disk, a folder's address doesn't open its index.html.
+      location.replace(`${location.protocol === 'file:' ? '../index.html' : '../'}${hash}`);
+    })();
+  </script>
+</head>
+<body>
+  <p>The test cases are on one page now: <a href="../index.html">Test Cases</a>.</p>
+</body>
+</html>
